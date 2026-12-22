@@ -1,0 +1,50 @@
+export const KEY = "butterfly-mart-v1";
+
+export function defaults() {
+    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30};
+}
+
+function validRecord(r) {
+    return r && Number.isInteger(r.stage) && r.stage > 0 &&
+        [30,22].includes(r.wait) &&
+        Number.isFinite(r.score) && r.score >= 0 &&
+        Number.isFinite(r.duration) && r.duration >= 0 &&
+        ["성공","완벽","실패"].includes(r.result) &&
+        typeof r.reason === "string";
+}
+
+export function decode(raw) {
+    try {
+        const v = JSON.parse(raw);
+        if (!v || v.version !== 1) return defaults();
+        const d = defaults();
+        d.stage = Number.isInteger(v.stage) && v.stage >= 0 ? v.stage : 0;
+        d.loops = Number.isSafeInteger(v.loops) && v.loops >= 0 ? v.loops : 0;
+        d.best = Number.isFinite(v.best) && v.best >= 0 ? v.best : 0;
+        d.wait = [30,22].includes(v.wait) ? v.wait : 30;
+        d.reduced = v.reduced === true;
+        if (v.notes && typeof v.notes === "object") {
+            for (const [id, notes] of Object.entries(v.notes)) {
+                if (/^\d+$/.test(id) && Array.isArray(notes)) {
+                    d.notes[id] = [...new Set(notes.filter(n => typeof n === "string"))].slice(0,50);
+                }
+            }
+        }
+        d.records = Array.isArray(v.records) ? v.records.filter(validRecord).slice(-300) : [];
+        return d;
+    } catch {
+        return defaults();
+    }
+}
+
+export function load() {
+    try { return decode(localStorage.getItem(KEY)); }
+    catch { return defaults(); }
+}
+
+export function save(data) {
+    try {
+        localStorage.setItem(KEY, JSON.stringify(data));
+        return true;
+    } catch { return false; }
+}
