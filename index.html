@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="작은 선택으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
+    <meta name="theme-color" content="#152e30">
+    <title>Butterfly Mart</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/game.css">
+</head>
+<body>
+    <header class="header">
+        <div class="brand">
+            <div class="logo" aria-hidden="true">🦋</div>
+            <div>
+                <h1>Butterfly Mart</h1>
+                <p>오늘의 작은 선택이 누군가의 내일을 바꾼다.</p>
+            </div>
+        </div>
+        <nav class="header-actions" aria-label="게임 메뉴">
+            <button id="notes">기억 노트</button>
+            <button id="pause">일시정지</button>
+            <button id="settings">설정</button>
+        </nav>
+    </header>
+    <main class="game-layout">
+        <section class="game-panel">
+            <div class="game-hud">
+                <div class="episode">
+                    <small id="episode">EPISODE 01</small>
+                    <h2 id="episode-title">마지막 버스</h2>
+                </div>
+                <div class="timer">
+                    <small>남은 근무 시간</small>
+                    <strong id="time">01:00</strong>
+                    <div class="progress"><div id="time-bar"></div></div>
+                </div>
+                <div class="stat"><small>시간선</small><strong id="loop">1</strong></div>
+                <div class="stat"><small>매출</small><strong id="money">₩0</strong></div>
+                <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
+            </div>
+            <div class="game-viewport" id="viewport">
+                <canvas id="world" aria-label="3D 편의점 매장"></canvas>
+                <div id="world-labels"></div>
+                <div class="location-badge" id="store-name">밤비마트</div>
+                <div class="weather-badge">☾ 비 오는 밤</div>
+                <div id="interaction-hint">WASD 이동 · E 상호작용</div>
+                <div id="toast" role="status" hidden></div>
+                <div id="flash"></div>
+                <div class="game-overlay" id="overlay">
+                    <div class="overlay-card">
+                        <p id="overlay-eyebrow">BUTTERFLY MART</p>
+                        <h2 id="overlay-title">오늘은 평범한 밤일까요?</h2>
+                        <p id="overlay-description"></p>
+                        <button id="start" class="primary">근무 시작</button>
+                    </div>
+                </div>
+            </div>
+            <div class="game-controls">
+                <div class="stage-controls">
+                    <button id="previous-stage">이전 단계</button>
+                    <select id="stage-select" aria-label="스테이지 선택"></select>
+                    <button id="next-stage">다음 단계</button>
+                </div>
+                <button id="interact" class="primary">E · 상호작용</button>
+            </div>
+            <div class="keyboard-guide">
+                <span><kbd>W A S D</kbd> 이동</span>
+                <span><kbd>E</kbd> 상호작용</span>
+                <span><kbd>N</kbd> 기억 노트</span>
+                <span><kbd>ESC</kbd> 일시정지</span>
+                <span>마우스 클릭으로 이동 가능</span>
+            </div>
+        </section>
+        <aside class="sidebar">
+            <section class="panel mission-panel">
+                <small>오늘의 근무</small>
+                <h2 id="mission-title"></h2>
+                <p id="mission-description"></p>
+            </section>
+            <section class="panel">
+                <h3>재고 및 소지품</h3>
+                <div id="inventory"></div>
+            </section>
+            <section class="panel">
+                <h3>해야 할 일</h3>
+                <div id="tasks"></div>
+            </section>
+            <section class="panel dialogue-panel">
+                <div class="speaker">
+                    <div id="speaker-avatar">☾</div>
+                    <div>
+                        <h3 id="speaker-name">밤비마트</h3>
+                        <small id="speaker-role">근무 시작 전</small>
+                    </div>
+                </div>
+                <p id="dialogue">오늘도 무사히 근무를 마치길.</p>
+                <div id="choices"></div>
+            </section>
+            <section class="panel">
+                <h3>방금 있었던 일</h3>
+                <div id="event-log"></div>
+            </section>
+        </aside>
+    </main>
+    <footer class="page-footer">
+        <span>Butterfly Mart</span>
+        <div><button id="help">게임 규칙</button><button id="test">플레이 테스트</button></div>
+    </footer>
+    <dialog id="modal">
+        <div class="modal-header">
+            <h2 id="modal-title"></h2>
+            <button id="close-modal">닫기 ✕</button>
+        </div>
+        <div id="modal-content"></div>
+    </dialog>
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>
