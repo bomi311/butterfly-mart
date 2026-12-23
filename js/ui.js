@@ -23,10 +23,17 @@ export class UI {
         for(const [i,s] of STAGES.entries()){
             const o=node("option",s.id+". "+s.store);o.value=i;$("stage-select").append(o);
         }
-        $("stage-select").onchange=e=>game.switchStage(Number(e.target.value));
+        $("stage-select").onchange=e=>{game.switchStage(Number(e.target.value));e.target.blur();};
         $("previous-stage").onclick=()=>game.switchStage(game.stageIndex-1);
         $("next-stage").onclick=()=>game.switchStage(game.stageIndex+1);
-        $("start").onclick=()=>game.phase==="paused"?game.resume():game.start();
+        $("start").onclick=()=>{
+            if(game.phase==="paused")game.resume();
+            else if(game.phase==="ready"&&!game.data.tutorialDone)game.startTutorial();
+            else game.start();
+        };
+        $("secondary-start").onclick=()=>game.tutorial?game.exitTutorial():game.data.tutorialDone?game.startTutorial():game.start();
+        $("tutorial").onclick=()=>game.tutorial?game.exitTutorial():game.startTutorial();
+        $("guide-target").onclick=()=>{const id=game.tutorial?.view(game)?.target;if(id)game.navigate(id);};
         $("pause").onclick=()=>game.phase==="paused"?game.resume():game.pause();
         $("interact").onclick=()=>game.interact();
         $("drop").onclick=()=>game.drop();
@@ -48,20 +55,23 @@ export class UI {
         $("episode-title").textContent=s.title;
         $("store-name").textContent=s.store;
         $("stage-select").value=g.stageIndex;
-        $("previous-stage").disabled=g.stageIndex===0;
-        $("next-stage").disabled=g.stageIndex===STAGES.length-1;
+        $("stage-select").disabled=!!g.tutorial;
+        $("previous-stage").disabled=!!g.tutorial||g.stageIndex===0;
+        $("next-stage").disabled=!!g.tutorial||g.stageIndex===STAGES.length-1;
         const time=Math.ceil(Math.max(0,DURATION-g.elapsed));
-        $("time").textContent=String(Math.floor(time/60)).padStart(2,"0")+":"+String(time%60).padStart(2,"0");
-        $("time-bar").style.width=(time/DURATION*100)+"%";
-        $("time-bar").classList.toggle("urgent",time<=15);
+        $("time").textContent=g.tutorial?"연습 · ∞":String(Math.floor(time/60)).padStart(2,"0")+":"+String(time%60).padStart(2,"0");
+        $("time-bar").style.width=g.tutorial?"100%":(time/DURATION*100)+"%";
+        $("time-bar").classList.toggle("urgent",!g.tutorial&&time<=15);
         $("loop").textContent=g.data.loops||1;
         $("money").textContent=money(i?.money||0);
-        $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",success:"성공",failure:"실패"}[g.phase];
-        $("mission-description").textContent=r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 안에 잃어버린 물건을 주인에게 돌려주세요.";
+        $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",success:"성공",failure:"실패",tutorialComplete:"연습 완료"}[g.phase];
+        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 안에 잃어버린 물건을 주인에게 돌려주세요.";
         $("inventory").textContent=g.hand;
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][g.stageIndex])+"개";
         $("queue-count").textContent="계산 대기 "+(r?.queue.length||0)+"명";
-        this.renderMap();
+        $("tutorial").textContent=g.tutorial?"연습 종료":"연습하기";
+        $("tutorial").disabled=!g.tutorial&&["running","paused"].includes(g.phase);
+        this.renderGuide();this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
         $("rotate-left").disabled=$("rotate-right").disabled=g.phase!=="running";
         $("notes").textContent="기억 노트 "+g.notes.length;
@@ -77,6 +87,29 @@ export class UI {
         this.renderDialogue();this.renderOverlay();
     }
 
+    renderGuide(){
+        const g=this.g,r=g.run,v=g.tutorial?.view(g);
+        const running=g.phase==="running";
+        $("guide-card").hidden=!running;
+        if(!running)return;
+        const label=$("guide-label"),title=$("guide-title"),desc=$("guide-text"),target=$("guide-target");
+        target.hidden=true;
+        if(v){
+            label.textContent="첫 근무 연습 · "+v.number+" / "+v.total;
+            title.textContent=v.title;desc.textContent=v.text;
+            const p=v.target&&g.point(v.target);
+            if(p){
+                target.hidden=false;
+                const distance=Math.hypot(p.x-g.player.x,p.z-g.player.z);
+                target.textContent="↗ "+p.name+" · "+(distance<1.4?"가까이 도착":distance.toFixed(1)+"m")+" · 클릭해 이동/행동";
+            }
+        }else{
+            label.textContent="오늘의 사건";
+            title.textContent=r.returned?"사건 해결!":r.clues.claim?"분실물의 주인을 찾아라":"근무하며 이상한 일을 발견하세요";
+            desc.textContent=r.returned?"다른 손님도 도와 더 좋은 결말을 만들 수 있어요.":
+                r.clues.claim?(r.clues.item?"발견한 물건과 손님의 말을 비교하고 직접 건네세요. (N: 기억 노트)":"손님의 진술과 주변 물건·목격자 단서를 확인하세요. (N: 기억 노트)"):"재고를 채우고 계산하세요. 손님의 말과 행동이 사건의 실마리예요.";
+        }
+    }
     toggleMap(){this.mapOpen=!this.mapOpen;this.renderMap();}
     renderMap(){
         const g=this.g,l=g.layout,f=$("map-floor");
@@ -93,7 +126,13 @@ export class UI {
             for(const o of l.shelves)box(o.x,o.z,o.w,o.d,({noodles:"라면",snacks:"과자",supplies:"생활",gift:"시즌",bread:"빵"})[o.id],"shelf");
             box(l.counter.x,l.counter.z,l.counter.w,l.counter.d,"계산대","counter");
             box(l.entrance.x,6.0,2,.42,"입구","door");
+            this.mapTarget=node("div","◎","map-target");f.append(this.mapTarget);
             this.mapPlayer=node("div","▲","map-player");f.append(this.mapPlayer);
+        }
+        if(this.mapTarget){
+            const id=g.tutorial?.view(g)?.target,p=id&&g.point(id);
+            this.mapTarget.hidden=!p||g.phase!=="running";
+            if(p){this.mapTarget.style.left=(100*(p.x+8.55)/17.1)+"%";this.mapTarget.style.top=(100*(p.z+6.45)/12.9)+"%";}
         }
         if(this.mapPlayer){
             this.mapPlayer.style.left=(100*(g.player.x+8.55)/17.1)+"%";
@@ -111,12 +150,23 @@ export class UI {
     }
 
     renderOverlay(){
-        const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops].join(".");
+        const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops,g.data.tutorialDone,!!g.tutorial,g.serial].join(".");
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
         $("overlay").hidden=g.phase==="running";
         let title="",desc="",btn="근무 시작";
-        if(g.phase==="ready"){title="오늘은 평범한 밤일까요?";desc="손님은 스스로 쇼핑합니다. 진열대 재고를 채우고 계산대에서 결제하세요. 60초 동안 일하며 누군가의 미래를 바꿔 보세요.";}
-        if(g.phase==="paused"){title="시간이 멈췄어요";desc="남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn="근무 계속";}
+        const secondary=$("secondary-start");secondary.hidden=true;
+        if(g.phase==="ready"){
+            title=g.data.tutorialDone?"오늘은 평범한 밤일까요?":"처음 출근하셨나요?";
+            desc=g.data.tutorialDone?"60초 동안 매장에서 일하며 분실물 사건을 해결하세요. 기억 노트로 단서를 비교하고 작은 행동으로 미래를 바꿔 보세요.":"시간 제한 없이 이동, 계산, 재고 정리, 실제 분실물 추리까지 연습하고 60초 실전 근무를 시작해요.";
+            btn=g.data.tutorialDone?"근무 시작":"튜토리얼 시작";
+            secondary.hidden=false;secondary.textContent=g.data.tutorialDone?"튜토리얼 다시 하기":"바로 근무하기";
+        }
+        if(g.phase==="tutorialComplete"){
+            title="첫 근무 연습 완료!";
+            desc="진술을 듣고, 증거를 비교하고, 직접 전달하는 방법을 익혔어요. 이제 60초 실전에서 스스로 단서를 찾으세요. 연습은 플레이 기록에 포함되지 않습니다.";
+            btn="실전 근무 시작";secondary.hidden=false;secondary.textContent="스테이지 선택으로 돌아가기";
+        }
+        if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.tutorial?"연습 계속":"근무 계속";}
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
             desc=r.result.reason+" · "+r.result.score.toLocaleString()+"점. 발견한 기억은 다음 근무에도 유지됩니다.";
@@ -135,8 +185,17 @@ export class UI {
         content.replaceChildren();
         $("modal-title").textContent={notes:"기억 노트",settings:"설정",help:"게임 규칙",test:"플레이 테스트"}[type];
         if(type==="notes"){
-            content.append(node("p",g.notes.length?"다음 시간선에서도 이 단서들은 사라지지 않습니다.":"아직 발견한 단서가 없습니다."));
-            for(const n of g.notes)content.append(node("p",n,"note-card"));
+            content.append(node("p","손님이 설명한 물건과 실제 발견한 물건을 비교하세요. 진술, 내용물, 이름·번호가 서로 맞는지 살펴보세요."));
+            const fields={claim:"손님 진술",witness:"목격자 증언",item:"발견한 물건",decoy:"다른 물건",notice:"매장 안내문"};
+            const clues=g.run?.clues||{};
+            for(const [k,label] of Object.entries(fields)){
+                const card=node("div","","note-card");
+                card.append(node("strong",label),node("p",clues[k]||"아직 확인하지 않았어요."));
+                content.append(card);
+            }
+            const other=g.notes.filter(n=>!Object.values(clues).includes(n));
+            if(other.length){content.append(node("strong",g.tutorial?"연습 중 발견한 기억":"이전 단서와 기억"));for(const n of other)content.append(node("p",n,"note-card"));}
+            content.append(node("p",g.tutorial?"연습 중 발견한 단서는 본편에 저장되지 않습니다.":"발견한 단서는 다음 시간선에도 남습니다."));
         }
         if(type==="help"){
             for(const t of [
@@ -163,7 +222,7 @@ export class UI {
             }));
         }
         if(type==="test"){
-            content.append(node("p","첫 손님의 기본 대기 시간만 변경됩니다. 같은 스테이지에서 10회씩 플레이하세요."));
+            content.append(node("p","분실물 손님의 기본 대기 시간만 변경됩니다. 같은 스테이지에서 10회씩 플레이하세요."));
             const label=node("label","난이도 설정 (다음 판부터) ","setting");
             const sel=document.createElement("select");
             for(const w of [30,22]){const o=node("option",w+"초");o.value=w;sel.append(o);}

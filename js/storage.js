@@ -1,8 +1,8 @@
-export const KEY = "butterfly-mart-v3";
-const LEGACY_KEYS=["butterfly-mart-v2","butterfly-mart-v1"];
+export const KEY = "butterfly-mart-v4";
+const LEGACY_KEYS=["butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30};
+    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30,tutorialDone:false};
 }
 
 function validRecord(r) {
@@ -24,6 +24,7 @@ export function decode(raw) {
         d.best = Number.isFinite(v.best) && v.best >= 0 ? v.best : 0;
         d.wait = [30,22].includes(v.wait) ? v.wait : 30;
         d.reduced = v.reduced === true;
+        d.tutorialDone = v.tutorialDone === true;
         if (v.notes && typeof v.notes === "object") {
             for (const [id, notes] of Object.entries(v.notes)) {
                 if (/^\d+$/.test(id) && Array.isArray(notes)) {

@@ -7,6 +7,8 @@ export default {
     shelves:[{x:-2.7,z:-1.25,w:1.35,d:2.45},{x:-.2,z:.8,w:2.35,d:1.2}],
     drink:"코코아",item:"노란 입장권",gift:"따뜻한 손난로",
     itemLocation:"stock",evidence:"finder",
+    itemDetail: "노란 입장권 뒷면: 수아 / 저녁 공연",
+    decoyDetail: "보라색 쿠폰: 할인권",
     itemClue:"창고 상자 안에서 수아의 노란 입장권을 찾았다.",
     guest:{name:"수아",role:"공연을 기다리는 손님",color:"#d3a0c8",arrival:5,x:2.05,z:2.5,
         line:"어? 공연 입장권이 없어요. 노란 입장권인데 혹시 못 보셨어요?"},

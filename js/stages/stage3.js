@@ -7,6 +7,8 @@ export default {
     shelves:[{x:-2.75,z:-1.5,w:1.35,d:2.2},{x:-.1,z:.8,w:2.2,d:1.25}],
     drink:"밀크티",item:"초록 봉투",gift:"따뜻한 차",
     itemLocation:"counter",evidence:"window",
+    itemDetail: "초록 봉투: 초대 번호 B-07 / 새벽 전시회 도장",
+    decoyDetail: "빨간 봉투 안쪽: 배송 전표",
     itemClue:"창문에 붙은 안내문과 봉투 이름이 일치한다. 하린의 초대장이다.",
     guest:{name:"하린",role:"전시회를 준비하는 손님",color:"#bd887c",arrival:10,x:2.05,z:2.5,
         line:"초록 봉투가 없어졌어요. 전시 초대장이 들어 있는데... 혹시 보셨나요?"},
@@ -14,7 +16,7 @@ export default {
         line:"계산대에 초록 봉투를 올려뒀어요. 창문 안내문을 확인하면 주인을 알 수 있어요.",
         giftLine:"새벽 배달이라 몸이 너무 차가워졌어요."},
     visitor:{name:"지안",role:"야간 근무자",color:"#d8ab75",arrival:37,x:-2.05,z:2.65},
-    windowClue:"전시회 안내문에 초대장 주인 하린의 이름과 출발 시간이 적혀 있다.",
+    windowClue:"전시회 안내문: 초대 번호 B-07 — 하린 / 새벽 전시회. 23:59 마지막 셔틀.",
     ending:"하린이 초대장을 되찾아 전시회에 갈 수 있게 됐다.",
     perfect:"시우에게 따뜻한 차까지 건네 모두의 새벽이 바뀌었다."
 };

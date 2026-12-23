@@ -7,6 +7,8 @@ export default {
     shelves: [{x:-2.7,z:.25,w:1.35,d:2.45},{x:-.25,z:-1.1,w:1.35,d:2.45}],
     drink: "병커피", item: "파란 봉투", gift: "투명 우산",
     itemLocation: "lost", evidence: null,
+    itemDetail: "파란 봉투 안쪽: 민아 / 오디션 참가 확인서",
+    decoyDetail: "주황 봉투 안쪽: 마트 영수증",
     itemClue: "분실물 보관대의 파란 봉투에는 민아의 이름이 있다.",
     guest: { name:"민아", role:"오디션을 앞둔 학생", color:"#e9aa78",
         arrival:7,x:2.05,z:2.5, line:"앗, 오디션 참가 확인서가 든 파란 봉투가 없어졌어요. 혹시 본 적 있으세요?" },

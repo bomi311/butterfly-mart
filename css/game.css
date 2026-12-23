@@ -75,3 +75,13 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 .map-zone.door{background:#608875;color:#fff;font-size:7px;}
 .map-player{position:absolute;color:#ed6335;font-size:17px;font-weight:900;line-height:1;text-shadow:0 1px #fffbe0;z-index:3;pointer-events:none;}
 @media(max-width:700px){.minimap{width:139px;top:49px;right:7px}.map-zone{font-size:6px}.world-sign{padding:4px 6px}.map-title{font-size:9px}}
+/* Compact practice directions; the world stays directly playable. */
+.guide-card{position:absolute;z-index:4;left:13px;top:49px;width:min(300px,35%);padding:11px 13px;background:#173632ed;border:1px solid #bbd2ad8f;border-radius:12px;box-shadow:0 4px 12px #132e2990;color:#ecf3dd;pointer-events:none;}
+.guide-card small{display:block;color:#f4d88b;font-weight:800;font-size:11px;margin-bottom:4px;}
+.guide-card strong{display:block;font-size:15px;line-height:1.3;margin-bottom:5px;}
+.guide-card p{font-size:12px;line-height:1.55;color:#d3e4cf;}
+#guide-target{pointer-events:auto;display:block;width:100%;margin-top:8px;padding:6px 9px;font-size:11px;text-align:left;background:#315d4c;color:#fee5a2;border:1px solid #91b391;}
+#guide-target[hidden]{display:none;}
+.map-target{position:absolute;transform:translate(-50%,-50%);color:#fff5a7;background:#476d57;border:1px solid #345245;border-radius:50%;width:20px;height:20px;text-align:center;line-height:17px;font-size:18px;z-index:4;}
+#secondary-start{margin-top:8px;width:100%;background:transparent;color:#3f6b51;border:1px solid #9bb49a;padding:9px;font-size:13px;}
+@media(max-width:700px){.guide-card{left:7px;top:49px;width:calc(100% - 155px);padding:8px;}.guide-card strong{font-size:12px;}.guide-card p{font-size:11px;line-height:1.3;}.guide-card small{font-size:10px;}.page-footer{flex-wrap:wrap;}}

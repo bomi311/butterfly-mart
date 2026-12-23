@@ -71,16 +71,16 @@ export function checkout(g){
 }
 function customerLoss(g,a){
     const r=g.run;
-    if(a.id!=="guest"||r.returned||a.lossAsked||g.elapsed<(g.stage.guest.arrival+11))return;
+    if(a.id!=="guest"||r.returned||a.lossAsked||!g.canHearLoss())return;
     if(g.canTalk(a.id,2.6)&&g.elapsed-a.talkedAt>=3.4&&g.elapsed>=(r.bubbles[a.id]?.until||0)&&!g.speechBusy(a.id)){
-        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak(a.id,g.stage.guest.line);g.remember(g.stage.guest.line);
+        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak(a.id,g.stage.guest.line);g.recordClue("claim",g.stage.guest.line);
     }
 }
 function tickShopper(g,a,dt){
     const r=g.run,i=r.inventory,t=g.elapsed,l=g.layout,id=a.id,guest=id==="guest";
     const shelf=guest?l.points.fridge:l.customerSnack;
     if(a.state==="enter"){setState(a,"browse",t);return;}
-    if(guest&&a.deadline!==null&&t>a.deadline&&!r.returned){leave(g,id);return;}
+    if(!g.tutorial&&guest&&a.deadline!==null&&t>a.deadline&&!r.returned){leave(g,id);return;}
     if(guest&&r.returned&&a.paid&&a.state!=="leaving"){leave(g,id);return;}
     switch(a.state){
         case "browse":
@@ -144,7 +144,7 @@ function tickShopper(g,a,dt){
 }
 function tickFinder(g,a,dt){
     const t=g.elapsed,r=g.run,s=g.stage,l=g.layout;
-    if(t>=s.finder.leave||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id);return;}
+    if(!g.tutorial&&t>=s.finder.leave||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id);return;}
     if(a.state==="enter"){setState(a,"deliver",t);return;}
     if(a.state==="deliver"){
         // Courier carries the envelope/package to the actual drop-off point.
@@ -154,7 +154,7 @@ function tickFinder(g,a,dt){
         }
     }else if(a.state==="report"){
         if(seek(g,a,dt,true)){
-            if(!a.reported&&!g.speechBusy(a.id)){a.reported=true;r.finderTalked=true;a.talkedAt=t;g.speak(a.id,s.finder.line);g.remember(s.finder.line);}
+            if(!a.reported&&!g.speechBusy(a.id)){a.reported=true;r.finderTalked=true;a.talkedAt=t;g.speak(a.id,s.finder.line);g.recordClue("witness",s.finder.line);}
             else if(a.reported&&t-a.talkedAt>4.2&&!g.speechBusy(a.id)){a.giftAsked=true;a.talkedAt=t;g.speak(a.id,s.finder.giftLine);g.remember(s.finder.giftLine);setState(a,"waitGift",t);}
         }
     }else if(a.state==="waitGift"){
@@ -166,7 +166,7 @@ export function tickCustomers(g,dt){
     const r=g.run;
     for(const id of actorIds){
         const info=actorInfo(g.stage,id);
-        if(!r.arrived[id]&&g.elapsed>=info.arrival)spawn(g,id);
+        if(!r.arrived[id]&&(g.tutorial?g.tutorial.canSpawn(id):g.elapsed>=info.arrival))spawn(g,id);
         if(!r.present[id])continue;
         const a=r.actors[id];
         if(a.state==="leaving"){
