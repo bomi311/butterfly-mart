@@ -18,7 +18,7 @@ function button(label,fn,cls=""){
 
 export class UI {
     constructor(game){
-        this.g=game;this.taskSignature="";this.dialogSignature="";
+        this.g=game;this.dialogSignature="";
         this.logSignature="";this.overlaySignature="";this.resumeOnClose=false;
         for(const [i,s] of STAGES.entries()){
             const o=node("option",s.id+". "+s.store);o.value=i;$("stage-select").append(o);
@@ -29,6 +29,9 @@ export class UI {
         $("start").onclick=()=>game.phase==="paused"?game.resume():game.start();
         $("pause").onclick=()=>game.phase==="paused"?game.resume():game.pause();
         $("interact").onclick=()=>game.interact();
+        $("drop").onclick=()=>game.drop();
+        $("rotate-left").onclick=()=>game.rotate(-Math.PI/4);
+        $("rotate-right").onclick=()=>game.rotate(Math.PI/4);
         for(const id of ["notes","settings","help","test"])$(id).onclick=()=>this.open(id);
         $("close-modal").onclick=()=>$("modal").close();
         $("modal").addEventListener("close",()=>{
@@ -53,54 +56,31 @@ export class UI {
         $("loop").textContent=g.data.loops||1;
         $("money").textContent=money(i?.money||0);
         $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",success:"성공",failure:"실패"}[g.phase];
-        $("mission-title").textContent=r?.returned?"시간선이 바뀌었다!":s.title;
-        $("mission-description").textContent=r?.returned?"사건 해결 완료. 근무 종료까지 남은 일을 처리하세요.":s.intro;
-        $("inventory").textContent=s.drink+" "+(i?.drinks||0)+"개 · "+s.gift+" "+(i?.gifts??1)+"개 · "+(i?.item?s.item+" 보유":"분실물 없음");
+        $("mission-description").textContent=r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 안에 잃어버린 물건을 주인에게 돌려주세요.";
+        $("inventory").textContent=g.hand;
+        $("stock-count").textContent="냉장고 "+(i?.drinks||0)+"개";
+        $("drop").disabled=g.phase!=="running"||!i?.hand;
+        $("rotate-left").disabled=$("rotate-right").disabled=g.phase!=="running";
         $("notes").textContent="기억 노트 "+g.notes.length;
         $("pause").textContent=g.phase==="paused"?"계속":"일시정지";
         $("pause").disabled=!["running","paused"].includes(g.phase);
         $("interact").disabled=g.phase!=="running";
+        const p=g.nearest();
         $("interaction-hint").textContent=g.pending?"이동 중 · WASD로 취소":
-            g.nearest()?"[E] "+g.nearest().name+" 상호작용":"WASD 이동 · E 상호작용";
+            p?"[E] "+p.name+" · "+g.hint(p.id):"WASD 이동 · Q/R 카메라 회전";
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
-        this.renderTasks();this.renderDialogue();this.renderLog();this.renderOverlay();
-    }
-
-    renderTasks(){
-        const tasks=this.g.tasks(),sig=JSON.stringify([tasks,this.g.phase]);
-        if(sig===this.taskSignature)return;this.taskSignature=sig;
-        $("tasks").replaceChildren();
-        for(const task of tasks){
-            const row=node("div","","task");
-            row.append(node("span",task.text),button("이동",()=>this.g.navigate(task.id)));
-            row.lastChild.disabled=this.g.phase!=="running";
-            $("tasks").append(row);
-        }
+        this.renderDialogue();this.renderOverlay();
     }
 
     renderDialogue(){
-        const d=this.g.dialogue,sig=JSON.stringify([d,this.g.phase]);
-        if(sig===this.dialogSignature)return;this.dialogSignature=sig;
-        $("speaker-name").textContent=d.name;$("speaker-role").textContent=d.role;
-        $("speaker-avatar").textContent=d.name[0];$("dialogue").textContent=d.text;
-        $("choices").replaceChildren();
-        for(const c of d.choices){
-            const b=button(c.label,()=>this.g.choose(c.id));
-            b.disabled=this.g.phase!=="running";$("choices").append(b);
-        }
-    }
-
-    renderLog(){
-        const sig=JSON.stringify(this.g.events);
-        if(sig===this.logSignature)return;this.logSignature=sig;
-        $("event-log").replaceChildren();
-        for(const e of this.g.events.slice(0,6)){
-            const row=node("div","","event");
-            row.append(node("small","+"+String(e.time).padStart(2,"0")+"s"),node("span",e.text));
-            $("event-log").append(row);
-        }
+        const g=this.g,d=g.line;
+        const visible=g.phase==="running"&&d&&d.until>g.elapsed;
+        $("subtitle").hidden=!visible;
+        if(!visible)return;
+        $("speaker-name").textContent=d.name;
+        $("dialogue").textContent=d.text;
     }
 
     renderOverlay(){
@@ -108,7 +88,7 @@ export class UI {
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
         $("overlay").hidden=g.phase==="running";
         let title="",desc="",btn="근무 시작";
-        if(g.phase==="ready"){title="오늘은 평범한 밤일까요?";desc=s.intro+" 60초 동안 손님을 응대하고 시간선의 결과를 바꾸세요.";}
+        if(g.phase==="ready"){title="오늘은 평범한 밤일까요?";desc="60초 동안 편의점에서 일하세요. 손님의 말을 듣고 물건을 직접 찾아 사건의 결과를 바꾸세요.";}
         if(g.phase==="paused"){title="시간이 멈췄어요";desc="남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn="근무 계속";}
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
@@ -135,7 +115,9 @@ export class UI {
             for(const t of [
                 "60초 동안 손님을 응대하고 분실물을 찾아 주인에게 돌려주세요.",
                 "주인에게 돌려주면 성공, 놓치면 실패합니다. 음료를 판매하고 다른 손님도 도우면 완벽한 시간선에 도달합니다.",
-                "WASD 또는 방향키로 이동하고 E로 상호작용합니다. 할 일 목록이나 매장 클릭으로 자동 이동할 수도 있습니다.",
+                "WASD 또는 방향키로 카메라 기준 이동. Q/R로 카메라 회전. 물건과 손님 가까이에서 E를 누르거나 클릭하면 상황에 맞는 행동을 합니다.",
+                "재고 상자를 집어 냉장고에 채우고, 음료를 꺼내 계산대에서 스캔한 뒤 손님에게 직접 건네세요. F로 물건을 내려놓고 다시 주울 수 있습니다.",
+                "손님 대화는 자동으로 화면에 나타납니다. 주변을 조사하고 단서를 기억하세요. 선택지 메뉴는 없습니다.",
                 "실패 또는 성공 뒤 다시 근무하면 현재 판은 초기화되지만 기억과 기록은 남습니다.",
                 "이전·다음 단계 또는 선택 메뉴로 언제든 편의점을 바꿀 수 있습니다."
             ])content.append(node("p",t));

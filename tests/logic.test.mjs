@@ -1,31 +1,43 @@
 import assert from "node:assert/strict";
 import {Game} from "../js/game.js";
 import {defaults,decode} from "../js/storage.js";
-
-// Programmatic core tests. They do not fabricate the user's play-test records.
+import {Camera} from "../js/camera.js";
+// Programmatic tests; records created here are not real player evidence.
 for(let k=0;k<3;k++){
     const game=new Game(defaults());game.switchStage(k);game.start();
-    const advance=(seconds)=>{for(let j=0;j<Math.round(seconds*30);j++)game.tick(1/30);};
-    const until=(predicate,max=6)=>{for(let j=0;j<max*30&&!predicate();j++)game.tick(1/30);assert(predicate(),"Stage "+(k+1)+" timed out");};
-    const interact=id=>{game.navigate(id);until(()=>game.dialogTarget===id,8);};
-    interact("stock");game.choose("restock");assert.equal(game.run.inventory.drinks,3);
-    until(()=>game.run.present.guest,12);interact("guest");game.choose("sell");game.choose("wait");
-    until(()=>game.run.present.finder,18);interact("finder");game.choose("gift");
-    if(game.stage.evidence==="window")interact("window");
-    interact(game.stage.itemLocation);game.choose("take");assert(game.run.inventory.item);
-    interact("guest");game.choose("return");assert(game.run.returned);
+    const advance=t=>{for(let j=0;j<Math.round(t*30);j++)game.tick(1/30);};
+    const until=(predicate,max=8)=>{
+        for(let j=0;j<max*30&&!predicate();j++)game.tick(1/30);
+        assert(predicate(),"Stage "+(k+1)+" timed out at "+game.elapsed.toFixed(1));
+    };
+    const interact=id=>{
+        const before=game.inputCount;
+        game.navigate(id);until(()=>game.inputCount>before,10);
+        assert.equal(game.inputCount,before+1);assert.equal(game.lastInteraction,id);
+    };
+    interact("stock");assert.equal(game.run.inventory.hand,"box");
+    interact("fridge");assert.equal(game.run.inventory.drinks,3);
+    interact("fridge");assert.equal(game.run.inventory.hand,"drink");
+    interact("counter");assert.equal(game.run.inventory.hand,"paidDrink");
+    until(()=>game.run.present.guest,12);interact("guest");
     assert.equal(game.run.inventory.money,2000);
+    assert(game.run.held);assert(game.line.text);
+    until(()=>game.run.present.finder,18);interact("finder");
+    if(game.stage.evidence==="window")interact("window");
+    interact("evidence");assert(game.run.inventory.item);
+    interact("guest");assert(game.run.returned);
+    interact("gift");assert.equal(game.run.inventory.hand,"gift");
+    interact("finder");assert(game.run.gifted);
+    console.log("Stage",k+1,"perfect actions at",game.elapsed.toFixed(1),"s");
     const t=game.elapsed;game.pause();advance(3);assert.equal(game.elapsed,t);game.resume();
-    until(()=>game.phase==="success",60);assert.equal(game.run.result.result,"완벽");
-    assert.equal(game.run.result.score,10000);
-    assert.equal(game.data.records.length,1);
-    game.tick(100);assert.equal(game.data.records.length,1);
+    until(()=>game.phase==="success",61);
+    assert.equal(game.run.result.result,"완벽");assert.equal(game.run.result.score,10000);
+    assert.equal(game.data.records.length,1);game.tick(100);assert.equal(game.data.records.length,1);
     const notes=game.notes.length;game.start();assert.equal(game.notes.length,notes);
     assert.equal(game.run.inventory.money,0);assert.equal(game.run.inventory.drinks,0);assert.equal(game.elapsed,0);
-    advance(61);assert.equal(game.phase,"failure");
-    game.start();assert.equal(game.phase,"running");assert.equal(game.elapsed,0);
+    advance(61);assert.equal(game.phase,"failure");game.start();assert.equal(game.phase,"running");assert.equal(game.elapsed,0);
     const decoded=decode(JSON.stringify(game.data));assert.equal(decoded.records.length,2);
-    console.log("PASS stage "+(k+1)+" – navigation, stock, sale, clue, perfect ending, pause, failure and restart");
+    console.log("PASS stage "+(k+1)+" – movement, physical actions, clues, perfect ending, pause, failure and restart");
 }
 assert.equal(decode("{bad").records.length,0);
 assert.equal(decode(null).loops,0);
@@ -33,4 +45,18 @@ assert.equal(decode('{"version":1,"records":"oops"}').records.length,0);
 const game=new Game(defaults());game.start();const n=game.inputCount;
 for(let i=0;i<10;i++)game.interact("counter");
 assert.equal(game.inputCount-n,10);
-console.log("PASS empty and corrupt storage, 10 valid interactions");
+game.run.inventory.take("box");game.drop();assert.equal(game.run.inventory.hand,null);
+game.interact(game.run.inventory.dropped[0].id);assert.equal(game.run.inventory.hand,"box");
+const cam=new Camera();cam.update(game,16/9);
+const p=cam.project([game.player.x,0,game.player.z],1366,768);assert(p.visible);
+const q=cam.ground(p.x,p.y,1366,768);assert(Math.hypot(q.x-game.player.x,q.z-game.player.z)<1e-6);
+game.rotate(Math.PI/2);game.data.reduced=true;cam.update(game,16/9);
+assert(cam.project([game.player.x,1,game.player.z],1366,768).visible);
+console.log("PASS storage recovery, 10 interactions, drop/pickup, perspective camera");
+const wrong=new Game(defaults());wrong.start();
+wrong.player.x=3.0;wrong.player.z=1.9;wrong.interact("decoy");assert.equal(wrong.run.inventory.hand,"decoy");
+for(let i=0;i<11*30;i++)wrong.tick(1/30);
+wrong.player.x=2.05;wrong.player.z=2.5;wrong.interact("guest");
+assert.equal(wrong.run.returned,false);assert.equal(wrong.run.inventory.hand,"decoy");
+wrong.drop();wrong.interact("drop-1");assert.equal(wrong.run.inventory.hand,"decoy");
+console.log("PASS wrong-object rejection and persistent dropped item");

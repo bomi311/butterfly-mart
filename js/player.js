@@ -5,7 +5,7 @@ export class Player {
     constructor() {
         this.x = 4.15;
         this.z = 2.45;
-        this.face = 0;
+        this.face = Math.PI;
         this.walk = 0;
         this.route = [];
     }
@@ -23,7 +23,7 @@ export class Player {
     move(dx,dz,dt,obstacles) {
         const length = Math.hypot(dx,dz);
         if (!length) { this.walk = 0; return; }
-        const step = Math.min(length,dt*5.1);
+        const step = Math.min(length,dt*6.2);
         const nx = clamp(this.x+dx/length*step,-5.2,5.2);
         const nz = clamp(this.z+dz/length*step,-4.25,4.4);
         if (!this.blocked(nx,this.z,obstacles,0.05)) this.x=nx;

@@ -1,7 +1,9 @@
 {
   "name": "butterfly-mart",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "scripts": {"test": "node tests/logic.test.mjs"}
+  "scripts": {
+    "test": "node tests/logic.test.mjs && node tests/screen.test.mjs"
+  }
 }
