@@ -6,8 +6,8 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#152e30">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=2">
-    <link rel="stylesheet" href="./css/game.css?v=2">
+    <link rel="stylesheet" href="./css/style.css?v=3">
+    <link rel="stylesheet" href="./css/game.css?v=3">
 </head>
 <body>
     <header class="header">
@@ -45,11 +45,15 @@
                 <div id="world-labels"></div>
                 <div class="location-badge" id="store-name">밤비마트</div>
                 <div class="weather-badge">☾ 비 오는 밤</div>
+                <div class="minimap" id="minimap" aria-label="편의점 안내도">
+                    <div class="map-title"><span>매장 안내도</span><button id="map-toggle" aria-label="지도 접기">M −</button></div>
+                    <div id="map-floor" class="map-floor"></div>
+                </div>
                 <div class="subtitle" id="subtitle" hidden role="status">
                     <strong id="speaker-name"></strong><p id="dialogue"></p>
                 </div>
                 <div class="play-hud">
-                    <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">냉장고 0개</small></div>
+                    <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small></div>
                     <div id="interaction-hint">WASD 이동 · E 상호작용</div>
                     <div class="view-controls">
                         <button id="rotate-left" title="카메라 왼쪽 회전" aria-label="카메라 왼쪽 회전">Q ↶</button>
@@ -80,7 +84,7 @@
                 <span><kbd>E</kbd> 집기·건네기·조사</span>
                 <span><kbd>F</kbd> 내려놓기</span>
                 <span><kbd>Q R</kbd> 카메라 회전</span>
-                <span><kbd>N</kbd> 기억 노트</span>
+                <span><kbd>N</kbd> 기억 노트</span><span><kbd>M</kbd> 지도</span>
                 <span><kbd>ESC</kbd> 일시정지</span>
                 <span>물건·손님 클릭으로 이동 및 행동</span>
             </div>
@@ -98,6 +102,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=2"></script>
+    <script type="module" src="./js/main.js?v=3"></script>
 </body>
 </html>

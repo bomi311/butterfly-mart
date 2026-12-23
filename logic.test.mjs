@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import {Game} from "../js/game.js";
+import {defaults,decode} from "../js/storage.js";
+import {Camera} from "../js/camera.js";
+import {actorIds} from "../js/customers.js";
+
+const step=g=>g.tick(1/30);
+const until=(g,p,max=10)=>{
+    for(let j=0;j<max*30&&!p()&&g.phase==="running";j++)step(g);
+    assert(p(),"stage "+g.stage.id+" timeout at "+g.elapsed.toFixed(1)+" / "+g.pending+" / "+JSON.stringify(Object.values(g.run.actors).map(a=>[a.id,a.state])));
+};
+const moveAct=(g,id)=>{
+    const n=g.inputCount;g.navigate(id);until(g,()=>g.inputCount>n,11);
+    assert.equal(g.inputCount,n+1);assert.equal(g.lastInteraction,id);
+};
+const advance=(g,t)=>{for(let j=0;j<Math.round(t*30);j++)step(g);};
+for(let k=0;k<3;k++){
+    const g=new Game(defaults());g.switchStage(k);g.start();
+    advance(g,2);assert.equal(g.line,null,"No greeting monologue on entry");
+    assert.equal(g.run.actors.regular.state,"browse");
+    until(g,()=>g.checkoutCustomer,10);assert.equal(g.checkoutCustomer.id,"regular");
+    moveAct(g,"counter");assert.equal(g.run.inventory.money,1200);
+    if(k===0){
+        until(g,()=>g.run.actors.guest?.stockAsked,15);
+        assert(g.line.text.includes("재고"));assert.equal(g.run.inventory.drinks,0);
+        moveAct(g,"stock");assert.equal(g.run.inventory.hand,"box");
+        moveAct(g,"fridge");assert.equal(g.run.inventory.drinks,3);
+    }
+    let tries=0;
+    while(!g.run.served.guest&&tries++<4){
+        moveAct(g,"counter");until(g,()=>g.checkoutCustomer||g.run.served.guest,15);
+        if(g.checkoutCustomer)g.interact("counter");
+    }
+    assert(g.run.served.guest);assert.equal(g.run.inventory.money,3200);
+    if(k!==0)assert.equal(g.run.actors.guest.stockAsked,false,"In-stock shopper doesn't request restock");
+    until(g,()=>g.run.foundAvailable,20);
+    if(k===1&&!g.run.finderTalked)moveAct(g,"finder");
+    if(k===2)moveAct(g,"window");
+    moveAct(g,"evidence");assert(g.run.inventory.item);
+    moveAct(g,"guest");assert(g.run.returned);
+    moveAct(g,"gift");assert.equal(g.run.inventory.hand,"gift");
+    moveAct(g,"finder");assert(g.run.gifted);
+    console.log("Stage",k+1,"success actions completed at",g.elapsed.toFixed(1),"s");
+    const t=g.elapsed;g.pause();advance(g,3);assert.equal(g.elapsed,t);g.resume();
+    until(g,()=>g.phase==="success",61);assert.equal(g.run.result.result,"완벽");assert(g.run.result.score>=10000);
+    assert.equal(g.data.records.length,1);g.tick(100);assert.equal(g.data.records.length,1);
+    const notes=g.notes.length;g.start();assert.equal(g.notes.length,notes);assert.equal(g.run.inventory.money,0);assert.equal(g.elapsed,0);
+    assert.equal(g.run.inventory.drinks,[0,2,1][k]);assert.equal(g.run.queue.length,0);
+    advance(g,61);assert.equal(g.phase,"failure");g.start();assert.equal(g.phase,"running");assert.equal(g.elapsed,0);
+    assert.equal(decode(JSON.stringify(g.data)).records.length,2);
+}
+const absent=new Game(defaults());absent.start();absent.moveTo(-1.9,1.8);
+until(absent,()=>absent.run.actors.regular?.state==="seekCashier",12);
+const x=absent.run.actors.regular.x;
+until(absent,()=>absent.line?.text.includes("계산 좀"),10);
+assert(Math.abs(absent.run.actors.regular.x-x)>1);
+moveAct(absent,"counter");until(absent,()=>absent.checkoutCustomer,10);absent.interact("counter");
+assert(absent.run.served.regular);
+console.log("PASS ordinary shopper leaves queue, walks to missing cashier, requests checkout, returns and pays");
+assert.equal(decode("{bad").records.length,0);
+assert.equal(decode(null).loops,0);
+assert.equal(decode('{"version":1,"records":"oops"}').records.length,0);
+const g=new Game(defaults());g.start();const n=g.inputCount;for(let i=0;i<10;i++)g.interact("counter");assert.equal(g.inputCount-n,10);
+g.run.inventory.take("box");g.drop();assert.equal(g.run.inventory.hand,null);g.interact("drop-1");assert.equal(g.run.inventory.hand,"box");
+const c=new Camera();c.update(g,16/9);const p=c.project([g.player.x,0,g.player.z],1366,768);assert(p.visible);
+const q=c.ground(p.x,p.y,1366,768);assert(Math.hypot(q.x-g.player.x,q.z-g.player.z)<1e-6);
+g.rotate(Math.PI/2);g.data.reduced=true;c.update(g,16/9);assert(c.project([g.player.x,1,g.player.z],1366,768).visible);
+console.log("PASS storage, 10 event calls, pause/restart, carry/drop, perspective camera");
+
+const wrong=new Game(defaults());wrong.start();moveAct(wrong,"decoy");assert.equal(wrong.run.inventory.hand,"decoy");
+until(wrong,()=>wrong.run.present.guest,12);moveAct(wrong,"guest");
+assert.equal(wrong.run.returned,false);assert.equal(wrong.run.inventory.hand,"decoy");wrong.drop();wrong.interact("drop-1");assert.equal(wrong.run.inventory.hand,"decoy");
+console.log("PASS wrong-object rejection and persistent dropped item");
+
+// Ten minutes of simulated time to guard long-running game state and route loops.
+// Not a substitute for a real-time browser console/viewport test.
+const long=new Game(defaults());
+for(let i=0;i<10;i++){
+    long.switchStage(i%3);long.start();
+    for(let j=0;j<60*30+1;j++)step(long);
+    assert.equal(long.phase,"failure");
+}
+assert.equal(long.data.records.length,10);
+console.log("PASS 600 seconds simulated time and ten consecutive rounds");
