@@ -9,7 +9,7 @@ export default {
     itemLocation:"counter",evidence:"window",
     itemClue:"창문에 붙은 안내문과 봉투 이름이 일치한다. 하린의 초대장이다.",
     guest:{name:"하린",role:"전시회를 준비하는 손님",color:"#bd887c",arrival:10,x:2.05,z:2.5,
-        line:"밀크티 하나 주세요. 전시 초대장이 든 초록 봉투를 찾고 있어요."},
+        line:"초록 봉투가 없어졌어요. 전시 초대장이 들어 있는데... 혹시 보셨나요?"},
     finder:{name:"시우",role:"마지막 배달원",color:"#8eaa81",arrival:22,leave:51,x:2,z:-.35,
         line:"계산대에 초록 봉투를 올려뒀어요. 창문 안내문을 확인하면 주인을 알 수 있어요.",
         giftLine:"새벽 배달이라 몸이 너무 차가워졌어요."},

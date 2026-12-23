@@ -9,7 +9,7 @@ export default {
     itemLocation:"stock",evidence:"finder",
     itemClue:"창고 상자 안에서 수아의 노란 입장권을 찾았다.",
     guest:{name:"수아",role:"공연을 기다리는 손님",color:"#d3a0c8",arrival:5,x:2.05,z:2.5,
-        line:"코코아 부탁해요. 공연 입장권이 없어서 셔틀을 못 탈 것 같아요."},
+        line:"어? 공연 입장권이 없어요. 노란 입장권인데 혹시 못 보셨어요?"},
     finder:{name:"도윤",role:"물류 기사",color:"#879bbf",arrival:16,leave:46,x:2,z:-.35,
         line:"입장권이 배송 상자에 붙어 있었어요. 상자는 창고에 넣어뒀습니다.",
         giftLine:"손이 너무 시려서 마지막 배송이 걱정이에요."},

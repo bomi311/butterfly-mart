@@ -1,10 +1,12 @@
+import {BOUNDS,CASHIER} from "./stages/layout.js";
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
 export class Player {
-    constructor() {
-        this.x = 4.15;
-        this.z = 2.45;
+    constructor(x=CASHIER.x,z=CASHIER.z,speed=6.2) {
+        this.x=x;
+        this.z=z;
+        this.speed=speed;
         this.face = Math.PI;
         this.walk = 0;
         this.route = [];
@@ -23,11 +25,15 @@ export class Player {
     move(dx,dz,dt,obstacles) {
         const length = Math.hypot(dx,dz);
         if (!length) { this.walk = 0; return; }
-        const step = Math.min(length,dt*6.2);
-        const nx = clamp(this.x+dx/length*step,-5.2,5.2);
-        const nz = clamp(this.z+dz/length*step,-4.25,4.4);
-        if (!this.blocked(nx,this.z,obstacles,0.05)) this.x=nx;
-        if (!this.blocked(this.x,nz,obstacles,0.05)) this.z=nz;
+        const step = Math.min(length,dt*this.speed);
+        // Substeps keep characters from tunnelling through thin walls on slow PCs.
+        const parts=Math.max(1,Math.ceil(step/.11));
+        for(let i=0;i<parts;i++){
+            const nx=clamp(this.x+dx/length*step/parts,BOUNDS.minX,BOUNDS.maxX);
+            const nz=clamp(this.z+dz/length*step/parts,BOUNDS.minZ,BOUNDS.maxZ);
+            if(!this.blocked(nx,this.z,obstacles,.14))this.x=nx;
+            if(!this.blocked(this.x,nz,obstacles,.14))this.z=nz;
+        }
         this.face = Math.atan2(dx,dz);
         this.walk += dt*12;
     }
@@ -35,7 +41,7 @@ export class Player {
     goTo(point,obstacles,radius=1.25) {
         this.route=[];
         if (this.near(point,radius)) return true;
-        const step=.3, minX=-5.1, minZ=-4.2, cols=35, rows=29;
+        const step=.30,minX=BOUNDS.minX,minZ=BOUNDS.minZ,cols=Math.floor((BOUNDS.maxX-minX)/step)+1,rows=Math.floor((BOUNDS.maxZ-minZ)/step)+1;
         const world=(a,b)=>({x:minX+a*step,z:minZ+b*step});
         const grid=p=>[
             clamp(Math.round((p.x-minX)/step),0,cols-1),

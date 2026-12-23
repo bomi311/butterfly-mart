@@ -1,5 +1,5 @@
-export const KEY = "butterfly-mart-v2";
-const LEGACY_KEY="butterfly-mart-v1";
+export const KEY = "butterfly-mart-v3";
+const LEGACY_KEYS=["butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
     return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30};
@@ -43,7 +43,7 @@ export function load() {
         const raw=localStorage.getItem(KEY);
         if(raw!==null)return decode(raw);
         // Retain story memories and preferences, but do not mix old gameplay scores.
-        const old=decode(localStorage.getItem(LEGACY_KEY)),next=defaults();
+        const old=decode(LEGACY_KEYS.map(k=>localStorage.getItem(k)).find(raw=>raw!==null)),next=defaults();
         next.stage=old.stage;next.loops=old.loops;next.notes=old.notes;next.reduced=old.reduced;next.wait=old.wait;
         localStorage.setItem(KEY,JSON.stringify(next));
         return next;

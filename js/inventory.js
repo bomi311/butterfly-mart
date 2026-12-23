@@ -1,6 +1,8 @@
 export class Inventory {
     constructor() {
         this.drinks=0;
+        this.snacks=18;
+        this.boxes=4;
         this.gifts=1;
         this.money=0;
         this.hand=null;

@@ -20,13 +20,26 @@ globalThis.ResizeObserver=class{observe(){}};
 let pixels;
 const ctx={createImageData:(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),putImageData:img=>{pixels=img;}};
 const canvas=ids.get("world");canvas.getContext=kind=>kind==="2d"?ctx:null;
-let size={width:1310,height:502};
-canvas.parentElement={getBoundingClientRect:()=>size};
+let size={width:1310,height:502};canvas.parentElement={getBoundingClientRect:()=>size};
 const game=new Game(defaults()),ui=new UI(game),renderer=new Renderer(canvas,ids.get("world-labels"),game);
-game.start();for(let i=0;i<9*30;i++)game.tick(1/30);
-renderer.draw();ui.render();assert.equal(ids.get("subtitle").hidden,false);
-assert(pixels.data.some((v,i)=>i%4===3&&v===255));
+const debug=(name)=>{
+    if(!process.env.PREVIEW)return;
+    const {width:w,height:h,data}=pixels,out=Buffer.alloc(w*h*3);
+    for(let i=0;i<w*h;i++)for(let c=0;c<3;c++)out[i*3+c]=data[i*4+3]?data[i*4+c]:[40,65,72][c];
+    fs.writeFileSync("/tmp/"+name+".ppm",Buffer.concat([Buffer.from("P6\n"+w+" "+h+"\n255\n"),out]));
+    console.log(name,[...renderer.labelMap.values()].filter(e=>!e.hidden).map(e=>e.textContent||e.dataset.label).join(" | "));
+};
+game.start();for(let i=0;i<3*30;i++)game.tick(1/30);
+renderer.draw();ui.render();assert.equal(ids.get("subtitle").hidden,true);
+assert(pixels.data.some((v,i)=>i%4===3&&v===255));debug("mart-register");
+for(let i=0;i<13*30;i++){
+    game.tick(1/30);if(game.checkoutCustomer)game.interact("counter");
+}
+renderer.draw();ui.render();assert.equal(ids.get("subtitle").hidden,false);debug("mart-customer");
+game.player.x=5.5;game.player.z=-2.4;game.data.reduced=true;renderer.draw();ui.render();debug("mart-coffee");
+game.player.x=-6.45;game.player.z=-3.25;renderer.draw();ui.render();debug("mart-stock");
+game.data.reduced=false;
 size={width:1650,height:800};renderer.resize();renderer.draw();ui.render();
 game.rotate(Math.PI/2);renderer.draw();game.pause();ui.render();assert.equal(ids.get("overlay").hidden,false);
 game.switchStage(2);renderer.draw();ui.render();assert.equal(ids.get("store-name").textContent,"새벽상점");
-console.log("PASS mock DOM, automatic dialogue, canvas fallback, two viewport sizes, pause, stage switch (not real browser)");
+console.log("PASS mock DOM, contextual speech, canvas fallback, two camera viewport sizes, pause, stage switch");

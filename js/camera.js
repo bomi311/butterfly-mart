@@ -4,7 +4,7 @@ const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class Camera {
-    constructor(){this.serial=-1;this.near=.14;this.far=35;this.fov=58*Math.PI/180;}
+    constructor(){this.serial=-1;this.near=.14;this.far=35;this.fov=65*Math.PI/180;}
     update(g,aspect,dt=.04){
         const snap=this.serial!==g.serial||g.data.reduced||this.x===undefined;
         const f=snap?1:1-Math.exp(-dt*17);this.serial=g.serial;
@@ -12,9 +12,23 @@ export class Camera {
         this.z=snap?g.player.z:this.z+(g.player.z-this.z)*f;
         this.angle=snap?g.cameraAngle:this.angle+angleDiff(this.angle,g.cameraAngle)*f;
         const s=Math.sin(this.angle),c=Math.cos(this.angle);
-        // Slight shoulder offset and only 3.4 world units behind the avatar.
-        this.eye=[this.x+s*3.4+c*.52,2.64,this.z+c*3.4-s*.52];
-        this.target=[this.x-s*.92+c*.16,1.04,this.z-c*.92-s*.16];
+        // Slight shoulder offset and 4.1 world units behind the avatar.
+        this.eye=[this.x+s*4.1+c*.48,2.90,this.z+c*4.1-s*.48];
+        // Keep the camera inside the shop when a normal shoulder shot fits.
+        const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+        const ix=clamp(this.eye[0],-8.31,8.31),iz=clamp(this.eye[2],-6.29,6.29);
+        if(Math.hypot(ix-this.x,iz-this.z)>1.65){this.eye[0]=ix;this.eye[2]=iz;}
+        // If a shelf sits directly in the sightline, move the camera in before
+        // resorting to a cutaway (stockroom partitions are the exception).
+        const start=[...this.eye];
+        for(let attempt=0;attempt<5;attempt++){
+            const blockers=g.layout.obstacles.filter(o=>o.type!=="wall"&&this.blocksPlayer(o,g.player));
+            if(!blockers.length)break;
+            const factor=1-(attempt+1)*.11;
+            if(Math.hypot((start[0]-this.x)*factor,(start[2]-this.z)*factor)<1.65)break;
+            this.eye=[this.x+(start[0]-this.x)*factor,2.90,this.z+(start[2]-this.z)*factor];
+        }
+        this.target=[this.x-s*1.45+c*.16,1.22,this.z-c*1.45-s*.16];
         this.forward=norm(this.target.map((v,i)=>v-this.eye[i]));
         this.right=norm(cross(this.forward,[0,1,0]));this.up=cross(this.right,this.forward);
         this.sy=1/Math.tan(this.fov/2);this.sx=this.sy/Math.max(.2,aspect);

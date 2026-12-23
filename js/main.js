@@ -8,10 +8,11 @@ const movements=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arro
 window.addEventListener("keydown",e=>{
     const k=e.key.toLowerCase();
     if(e.target.matches("input,select,textarea"))return;
-    if(movements.has(k)||["e","f","q","r","n","escape"].includes(k)){
+    if(movements.has(k)||["e","f","q","r","n","m","escape"].includes(k)){
         if(document.getElementById("modal").open&&k==="escape")return;
         e.preventDefault();if(e.repeat)return;
         if(k==="n"){ui.toggleNotes();return;}
+        if(k==="m"){ui.toggleMap();return;}
         if(document.getElementById("modal").open)return;
         if(k==="escape"){game.phase==="paused"?game.resume():game.pause();return;}
         if(k==="e"){game.interact();return;}

@@ -18,7 +18,7 @@ function button(label,fn,cls=""){
 
 export class UI {
     constructor(game){
-        this.g=game;this.dialogSignature="";
+        this.g=game;this.mapStage=0;this.mapOpen=true;this.dialogSignature="";
         this.logSignature="";this.overlaySignature="";this.resumeOnClose=false;
         for(const [i,s] of STAGES.entries()){
             const o=node("option",s.id+". "+s.store);o.value=i;$("stage-select").append(o);
@@ -30,6 +30,7 @@ export class UI {
         $("pause").onclick=()=>game.phase==="paused"?game.resume():game.pause();
         $("interact").onclick=()=>game.interact();
         $("drop").onclick=()=>game.drop();
+        $("map-toggle").onclick=()=>this.toggleMap();
         $("rotate-left").onclick=()=>game.rotate(-Math.PI/4);
         $("rotate-right").onclick=()=>game.rotate(Math.PI/4);
         for(const id of ["notes","settings","help","test"])$(id).onclick=()=>this.open(id);
@@ -58,7 +59,9 @@ export class UI {
         $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",success:"성공",failure:"실패"}[g.phase];
         $("mission-description").textContent=r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 안에 잃어버린 물건을 주인에게 돌려주세요.";
         $("inventory").textContent=g.hand;
-        $("stock-count").textContent="냉장고 "+(i?.drinks||0)+"개";
+        $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][g.stageIndex])+"개";
+        $("queue-count").textContent="계산 대기 "+(r?.queue.length||0)+"명";
+        this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
         $("rotate-left").disabled=$("rotate-right").disabled=g.phase!=="running";
         $("notes").textContent="기억 노트 "+g.notes.length;
@@ -74,6 +77,30 @@ export class UI {
         this.renderDialogue();this.renderOverlay();
     }
 
+    toggleMap(){this.mapOpen=!this.mapOpen;this.renderMap();}
+    renderMap(){
+        const g=this.g,l=g.layout,f=$("map-floor");
+        f.hidden=!this.mapOpen;$("map-toggle").textContent=this.mapOpen?"M −":"M +";
+        if(this.mapStage!==g.stage.id){
+            this.mapStage=g.stage.id;f.replaceChildren();
+            const pct=(x,z)=>[100*(x+8.55)/17.1,100*(z+6.45)/12.9];
+            const box=(x,z,w,d,label,cls)=>{
+                const e=node("div",label,"map-zone "+cls),[a,b]=pct(x,z);
+                e.style.left=a+"%";e.style.top=b+"%";e.style.width=(w/17.1*100)+"%";e.style.height=(d/12.9*100)+"%";f.append(e);
+            };
+            box(-6.65,-4.48,3.65,3.9,"창고","staff");
+            for(const o of l.coolers)box(o.x,o.z,o.w,o.d,o.id==="coffee"?g.stage.drink:o.id==="food"?"간편식":"음료",o.id==="coffee"?"coffee":"cool");
+            for(const o of l.shelves)box(o.x,o.z,o.w,o.d,({noodles:"라면",snacks:"과자",supplies:"생활",gift:"시즌",bread:"빵"})[o.id],"shelf");
+            box(l.counter.x,l.counter.z,l.counter.w,l.counter.d,"계산대","counter");
+            box(l.entrance.x,6.0,2,.42,"입구","door");
+            this.mapPlayer=node("div","▲","map-player");f.append(this.mapPlayer);
+        }
+        if(this.mapPlayer){
+            this.mapPlayer.style.left=(100*(g.player.x+8.55)/17.1)+"%";
+            this.mapPlayer.style.top=(100*(g.player.z+6.45)/12.9)+"%";
+            this.mapPlayer.style.transform="translate(-50%,-50%) rotate("+(g.cameraAngle*180/Math.PI)+"deg)";
+        }
+    }
     renderDialogue(){
         const g=this.g,d=g.line;
         const visible=g.phase==="running"&&d&&d.until>g.elapsed;
@@ -88,7 +115,7 @@ export class UI {
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
         $("overlay").hidden=g.phase==="running";
         let title="",desc="",btn="근무 시작";
-        if(g.phase==="ready"){title="오늘은 평범한 밤일까요?";desc="60초 동안 편의점에서 일하세요. 손님의 말을 듣고 물건을 직접 찾아 사건의 결과를 바꾸세요.";}
+        if(g.phase==="ready"){title="오늘은 평범한 밤일까요?";desc="손님은 스스로 쇼핑합니다. 진열대 재고를 채우고 계산대에서 결제하세요. 60초 동안 일하며 누군가의 미래를 바꿔 보세요.";}
         if(g.phase==="paused"){title="시간이 멈췄어요";desc="남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn="근무 계속";}
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
@@ -116,7 +143,9 @@ export class UI {
                 "60초 동안 손님을 응대하고 분실물을 찾아 주인에게 돌려주세요.",
                 "주인에게 돌려주면 성공, 놓치면 실패합니다. 음료를 판매하고 다른 손님도 도우면 완벽한 시간선에 도달합니다.",
                 "WASD 또는 방향키로 카메라 기준 이동. Q/R로 카메라 회전. 물건과 손님 가까이에서 E를 누르거나 클릭하면 상황에 맞는 행동을 합니다.",
-                "재고 상자를 집어 냉장고에 채우고, 음료를 꺼내 계산대에서 스캔한 뒤 손님에게 직접 건네세요. F로 물건을 내려놓고 다시 주울 수 있습니다.",
+                "손님은 입장해 상품을 직접 고릅니다. 품절일 때 직원을 찾아와 물어보고, 직원이 없으면 계산을 요청하러 매장을 돌아다닙니다.",
+                "창고의 상자를 집어 지정 상품 진열대에 채우세요. 계산대 안쪽으로 이동해 E를 누르면 대기 손님이 담은 상품을 결제합니다.",
+                "M으로 매장 안내도를 펼치거나 접습니다. 분실물은 지도에 표시되지 않습니다. F로 손에 든 물건을 내려놓을 수 있습니다.",
                 "손님 대화는 자동으로 화면에 나타납니다. 주변을 조사하고 단서를 기억하세요. 선택지 메뉴는 없습니다.",
                 "실패 또는 성공 뒤 다시 근무하면 현재 판은 초기화되지만 기억과 기록은 남습니다.",
                 "이전·다음 단계 또는 선택 메뉴로 언제든 편의점을 바꿀 수 있습니다."
