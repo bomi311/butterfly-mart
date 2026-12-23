@@ -30,7 +30,7 @@ function seek(g,a,dt,staff=false){
     if(!staff&&p.x<-4.82&&p.z<-2.5)target=l.stockDoor;
     if(!staff&&p.x>4.85&&p.z>3.6)target=l.queue[0];
     if(g.canTalk(a.id,2.65)){face(a,p);return true;}
-    travel(g,a,target,dt,{radius:target===p?1.20:.25,staff,repath:true});
+    travel(g,a,target,dt,{radius:target===p?(distance(a,p)<2.65?.30:1.20):.25,staff,repath:true});
     return g.canTalk(a.id,2.65);
 }
 function goQueue(g,a){if(!g.run.queue.includes(a.id))g.run.queue.push(a.id);setState(a,"queue",g.elapsed);}

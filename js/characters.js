@@ -36,9 +36,9 @@ export function person(m,p,c,isPlayer=false){
 export function prop(m,kind,x,y,z,s){
     if(kind==="box"){
         m.box(x,y,z,.55,.39,.43,"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
-    }else if(kind==="lost"||kind==="decoy"){
-        m.box(x,y,z,.40,.045,.28,(kind==="lost"?["#7da9d5","#edc25e","#8dbf94"]:["#df9767","#ba91d7","#d87d79"])[s.id-1]);
-        m.box(x,y+.028,z,.20,.013,.12,"#fff1cc");
+    }else if(kind==="lost"||kind==="decoy"||kind.startsWith("paper-")){
+        m.box(x,y,z,.25,.045,.23,["#7da9d5","#edc25e","#8dbf94"][s.id-1]);
+        m.box(x,y+.028,z,.16,.013,.11,"#fff1cc");
     }else if(kind==="gift"&&s.id===1){
         m.box(x,y,z,.045,.57,.045,"#e5d2a7");m.sphere(x,y+.245,z,.21,.09,.21,"#d7e3c7");
     }else if(kind==="gift"){

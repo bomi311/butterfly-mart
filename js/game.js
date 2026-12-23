@@ -3,6 +3,7 @@ import {Player} from "./player.js";
 import {Inventory,itemName} from "./inventory.js";
 import {actionHint} from "./dialogue.js";
 import {actorIds,actorInfo,tickCustomers,payable,checkout} from "./customers.js";
+import {caseFor,isPaper,paperLabel,paperMatches,noticeText} from "./cases.js";
 import {Tutorial} from "./tutorial.js";
 import {load,save,defaults} from "./storage.js";
 export const DURATION=60;
@@ -12,7 +13,7 @@ export class Game{
         this.data=data;this.stageIndex=Math.min(Math.max(data.stage,0),STAGES.length-1);
         this.layout=layoutFor(this.stage);this.phase="ready";this.player=new Player();this.run=null;
         this.pending=null;this.events=[];this.toast="";this.toastUntil=0;this.inputCount=0;
-        this.tutorial=null;this.practiceStage=0;this.cameraAngle=0;this.lastInteraction=null;this.serial=0;
+        this.tutorial=null;this.inspection=null;this.practiceStage=0;this.cameraAngle=0;this.lastInteraction=null;this.serial=0;
     }
     get stage(){return STAGES[this.stageIndex];}
     get notes(){return this.tutorial?(this.run?.tutorialNotes||[]):(this.data.notes[this.stage.id]||[]);}
@@ -34,7 +35,7 @@ export class Game{
     }
     switchStage(index){
         if(!Number.isInteger(index)||!STAGES[index])return;
-        this.tutorial=null;this.stageIndex=index;this.layout=layoutFor(this.stage);this.data.stage=index;this.save();
+        this.tutorial=null;this.inspection=null;this.stageIndex=index;this.layout=layoutFor(this.stage);this.data.stage=index;this.save();
         this.phase="ready";this.run=null;this.player=new Player();this.cameraAngle=0;
         this.pending=null;this.events=[];this.toast="";this.serial++;
     }
@@ -54,14 +55,57 @@ export class Game{
         this.player.route=[];this.player.walk=0;this.pending=null;this.run.speech=null;
     }
     beginRun(){
-        this.player=new Player();this.cameraAngle=0;
+        this.inspection=null;this.player=new Player();this.cameraAngle=0;
         this.pending=null;this.events=[];this.toast="";this.serial++;
         this.run={elapsed:0,inventory:new Inventory(),wait:this.data.wait,present:{},arrived:{},
             served:{},actors:{},queue:[],held:false,returned:false,gifted:false,foundAvailable:false,
-            finderTalked:false,windowChecked:false,decoyTaken:false,recorded:false,speech:null,bubbles:{},clues:{},restocked:0,tutorialNotes:[]};
+            finderTalked:false,windowChecked:false,recorded:false,speech:null,bubbles:{},clues:{},restocked:0,tutorialNotes:[],case:caseFor(this.stage),taken:{},observed:{},wrongReturns:0};
         this.run.inventory.drinks=[0,2,1][this.stageIndex];
         this.phase="running";this.log("새 근무 시작");
     }
+    paper(id){return this.run?.case.papers.find(p=>p.id===id);}
+    paperRead(id){const o=this.run?.observed[id];return !!(o?.code&&o?.mark);}
+    openInspection(view){
+        this.inspection=view;this.phase="inspecting";this.player.walk=0;this.player.route=[];this.pending=null;
+    }
+    inspectTray(){
+        if(this.phase!=="running"||!this.run.foundAvailable)return;
+        this.openInspection({kind:"tray"});
+    }
+    readNotice(){
+        const r=this.run;r.windowChecked=true;this.recordClue("notice",noticeText(r.case));
+        this.openInspection({kind:"notice"});
+    }
+    choosePaper(id){
+        if(this.phase!=="inspecting"||this.inspection?.kind!=="tray"||!this.paper(id)||this.run.taken[id])return;
+        this.inspection={kind:"paper",id,side:"front",fromTray:true};
+        this.observePaper();
+    }
+    inspectHeld(){
+        if(this.phase!=="running"||!isPaper(this.run?.inventory.hand))return;
+        this.openInspection({kind:"paper",id:this.run.inventory.hand,side:"front",fromTray:false});
+        this.observePaper();
+    }
+    observePaper(){
+        const v=this.inspection,p=this.paper(v?.id);
+        if(!p)return;
+        const r=this.run,o=r.observed[p.id]||(r.observed[p.id]={});
+        const key=v.side==="front"?"code":"mark";
+        o[key]=p[key];
+        this.remember(p.label+" · "+(key==="code"?"접수 번호 "+p.code:"뒷면 도장 "+p.mark));
+    }
+    flipInspection(){
+        if(this.phase!=="inspecting"||this.inspection?.kind!=="paper")return;
+        this.inspection.side=this.inspection.side==="front"?"back":"front";this.observePaper();
+    }
+    takeInspected(){
+        if(this.phase!=="inspecting"||this.inspection?.kind!=="paper"||!this.inspection.fromTray)return false;
+        const id=this.inspection.id,r=this.run;
+        if(r.taken[id]||!this.paperRead(id)||!r.inventory.take(id))return false;
+        r.taken[id]=true;this.closeInspection();this.announce(paperLabel(id)+" 집음 · 손님에게 직접 건네세요.");return true;
+    }
+    backToTray(){if(this.phase==="inspecting"&&this.inspection?.fromTray)this.inspection={kind:"tray"};}
+    closeInspection(){if(this.phase==="inspecting"){this.inspection=null;this.phase="running";}}
     pause(){if(this.phase==="running"){this.phase="paused";this.player.walk=0;}}
     resume(){if(this.phase==="paused")this.phase="running";}
     resetData(){this.data=defaults();this.switchStage(0);}
@@ -81,9 +125,8 @@ export class Game{
     atRegister(){return this.player.z>3.61&&dist(this.player,this.layout.cashier)<1.5;}
     point(id){
         const r=this.run,l=this.layout;
-        if(id==="evidence"&&r?.foundAvailable&&!r.inventory.item&&!r.returned)
-            return {id,name:"종이 물건",...l.item.approach,visualX:l.item.x,visualZ:l.item.z,y:l.item.y};
-        if(id==="decoy"&&r&&!r.decoyTaken)return {id,name:"종이 물건",...l.decoy.approach,visualX:l.decoy.x,visualZ:l.decoy.z,y:l.decoy.y};
+        if(id==="evidence"&&r?.foundAvailable&&r.case.papers.some(doc=>!r.taken[doc.id]))
+            return {id,name:"분실물 서류 "+r.case.papers.filter(doc=>!r.taken[doc.id]).length+"장",...l.item.approach,visualX:l.item.x,visualZ:l.item.z,y:l.item.y+.18};
         if(l.points[id]){
             const p={id,...l.points[id]};
             if(id==="counter")Object.assign(p,{visualX:l.counter.x,visualZ:l.counter.z});
@@ -98,7 +141,7 @@ export class Game{
         const d=r?.inventory.dropped.find(d=>d.id===id);
         return d?{...d,name:itemName(d.kind,this.stage),y:.27}:null;
     }
-    points(){return [...Object.keys(this.layout.points),"evidence","decoy",...actorIds,...(this.run?.inventory.dropped||[]).map(d=>d.id)].map(id=>this.point(id)).filter(Boolean);}
+    points(){return [...Object.keys(this.layout.points),"evidence",...actorIds,...(this.run?.inventory.dropped||[]).map(d=>d.id)].map(id=>this.point(id)).filter(Boolean);}
     hint(id){return actionHint(this,id);}
     inRange(p,radius=1.28){
         if(p.id==="counter")return this.atRegister();
@@ -110,7 +153,7 @@ export class Game{
         if(guided&&this.phase==="running"){const q=this.point(guided);if(q&&this.inRange(q,1.42))return q;}
         if(this.phase==="running"&&this.atRegister()&&this.checkoutCustomer)return this.point("counter");
         const h=this.run?.inventory.hand;
-        const weight=q=>dist(this.player,q)-(h==="box"&&q.id==="fridge"?.8:h==="gift"&&q.id==="finder"?.7:h==="lost"&&q.id==="guest"?.8:q.id==="counter"&&this.checkoutCustomer?.65:!h&&["evidence","decoy"].includes(q.id)?.34:0);
+        const weight=q=>dist(this.player,q)-(h==="box"&&q.id==="fridge"?.8:h==="gift"&&q.id==="finder"?.7:isPaper(h)&&q.id==="guest"?.8:q.id==="counter"&&this.checkoutCustomer?.65:q.id==="evidence"?.84:0);
         return this.points().filter(p=>this.inRange(p,1.42)).sort((a,b)=>weight(a)-weight(b))[0]||null;
     }
     navigate(id){
@@ -118,7 +161,7 @@ export class Game{
         const p=this.point(id);if(!p)return;
         if(this.inRange(p)){this.interact(id);return;}
         this.pending=id;this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;
-        this.player.goTo(p,this.obstacles,id==="counter"?.38:.85);
+        this.player.goTo(p,this.obstacles,id==="counter"?.38:actorIds.includes(id)?.35:.85);
     }
     moveTo(x,z){
         if(this.phase!=="running")return;
@@ -161,25 +204,25 @@ export class Game{
                 if(i.gifts&&!h){i.gifts--;take("gift");}else this.announce(h?"손이 차 있어요.":"상품이 없어요.");
                 break;
             case "snack":this.announce("과자 재고 "+i.snacks+"개");break;
-            case "lost":this.announce("보관대를 살펴보세요.");break;
-            case "window":r.windowChecked=true;this.recordClue("notice",s.windowClue);tell(s.windowClue);break;
-            case "evidence":
-                if(!h){
-                    take("lost");
-                    this.recordClue("item",s.itemDetail);this.announce(s.itemDetail);
-                }else this.announce("손이 차 있어요.");
-                break;
-            case "decoy":
-                if(!h){r.decoyTaken=true;take("decoy");this.recordClue("decoy",s.decoyDetail);this.announce(s.decoyDetail);}
-                else this.announce("손이 차 있어요.");
-                break;
+            case "lost":if(s.itemLocation==="lost"&&r.foundAvailable)this.inspectTray();else this.announce("보관대를 살펴보세요.");break;
+            case "window":this.readNotice();break;
+            case "evidence":this.inspectTray();break;
             case "guest":
-                if(h==="lost"&&!r.returned){
-                    const verified=s.evidence==="window"?r.windowChecked:s.evidence==="finder"?r.finderTalked:true;
-                    if(!verified){this.speak(id,"이게 제 물건인지 확실하지 않아요. 조금 더 확인해 주실래요?");break;}
-                    i.consume();r.returned=true;this.remember(s.itemClue);
+                if(isPaper(h)&&!r.returned){
+                    const doc=this.paper(h);
+                    if(!r.clues.claim&&this.canHearLoss()){
+                        a.lossAsked=true;a.talkedAt=this.elapsed;this.speak(id,s.guest.line);this.recordClue("claim",s.guest.line);
+                        break;
+                    }
+                    if(!(r.clues.claim||this.notes.includes(s.guest.line))||!(r.clues.notice||this.notes.includes(noticeText(r.case)))){this.announce("손님 진술과 창문 안내문을 확인해 번호와 도장을 대조하세요.");break;}
+                    if(r.case.needsWitness&&!(r.clues.witness||this.notes.includes(s.finder.line))){this.announce("정보가 하나 부족해요. 배달원에게 증언을 들어 보세요.");break;}
+                    if(!this.paperRead(h)){this.announce("I로 서류 앞뒤를 조사하세요.");break;}
+                    if(!paperMatches(r.case,doc)){
+                        r.wrongReturns++;this.speak(id,"이 서류는 제 것이 아니에요. 번호와 도장을 다시 비교해 주세요.");tell("잘못된 서류 · F로 내려놓고 다른 서류를 찾아보세요.");break;
+                    }
+                    i.consume();r.returned=true;this.remember("주인에게 분실물을 돌려줬다.");
                     this.speak(id,"제 물건이 맞아요! 정말 고맙습니다.");tell("시간선이 바뀌었다!");
-                }else if(h==="decoy")this.speak(id,"제 물건은 "+s.item+"이에요. 이건 아닌 것 같아요.");
+                }
                 else if(this.canHearLoss()&&!r.returned){a.lossAsked=true;a.talkedAt=this.elapsed;this.speak(id,s.guest.line);this.recordClue("claim",s.guest.line);}
                 else if(a.state==="seekStock")this.speak(id,s.drink+" 더 있나요?");
                 else if(a.basket&&!a.paid)this.speak(id,"계산대에서 결제할게요.");
@@ -214,16 +257,17 @@ export class Game{
             else{
                 if(p&&actorIds.includes(p.id)&&dist(p,this.pendingGoal)>.7&&this.elapsed-this.pendingAt>.45){
                     this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;
-                    this.player.goTo(p,this.obstacles,.85);
+                    this.player.goTo(p,this.obstacles,.35);
                 }
                 if(this.player.follow(dt,this.obstacles)&&this.pending){
                     if(p&&this.inRange(p,1.5))this.interact(this.pending);
                     else if(p&&actorIds.includes(p.id)&&this.elapsed-this.pendingAt>.45){
-                        this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;this.player.goTo(p,this.obstacles,.95);
+                        this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;this.player.goTo(p,this.obstacles,.22);
                     }else if(!p||!actorIds.includes(p.id)){this.pending=null;this.announce("직접 가까이 이동해 보세요.");}
                 }
             }
         }
+        if(this.phase!=="running")return;
         tickCustomers(this,dt);
         this.tutorial?.update(this);
     }
@@ -231,7 +275,7 @@ export class Game{
         const r=this.run,s=this.stage;if(!r||r.recorded)return;r.recorded=true;
         const success=r.returned,perfect=success&&r.gifted&&r.served.guest;
         const result=perfect?"완벽":success?"성공":"실패";
-        const reason=perfect?s.perfect:success?s.ending:r.inventory.item?"물건을 찾았지만 주인에게 전달하지 못했다.":"물건을 주인에게 돌려주지 못했다.";
+        const reason=perfect?s.perfect:success?s.ending:r.inventory.item?"서류를 조사했지만 주인에게 돌려주지 못했다.":"물건을 주인에게 돌려주지 못했다.";
         const score=r.inventory.money+(success?5000:0)+(perfect?3000:0);
         r.result={result,reason,score};this.phase=success?"success":"failure";
         this.player.route=[];this.player.walk=0;this.pending=null;r.speech=null;

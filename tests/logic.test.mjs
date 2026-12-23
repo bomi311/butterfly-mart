@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {Game} from "../js/game.js";
 import {defaults,decode} from "../js/storage.js";
+import {paperMatches} from "../js/cases.js";
 import {Camera} from "../js/camera.js";
 import {actorIds} from "../js/customers.js";
 
@@ -34,10 +35,18 @@ for(let k=0;k<3;k++){
     assert(g.run.served.guest);assert.equal(g.run.inventory.money,3200);
     if(k!==0)assert.equal(g.run.actors.guest.stockAsked,false,"In-stock shopper doesn't request restock");
     until(g,()=>g.run.foundAvailable,20);
-    if(k===1&&!g.run.finderTalked)moveAct(g,"finder");
-    if(k===2)moveAct(g,"window");
-    moveAct(g,"evidence");assert(g.run.inventory.item);
+    if(!g.run.clues.claim)moveAct(g,"guest");
+    until(g,()=>g.run.clues.claim,15);
+    if(g.run.case.needsWitness&&!g.run.clues.witness)moveAct(g,"finder");
+    moveAct(g,"window");assert.equal(g.phase,"inspecting");g.closeInspection();
+    moveAct(g,"evidence");assert.equal(g.inspection.kind,"tray");
+    const doc=g.run.case.papers.find(p=>paperMatches(g.run.case,p));
+    g.choosePaper(doc.id);assert.equal(g.run.observed[doc.id].mark,undefined);
+    assert.equal(g.takeInspected(),false);
+    const at=g.elapsed;g.tick(10);assert.equal(g.elapsed,at);
+    g.flipInspection();assert(g.takeInspected());assert(g.run.inventory.item);
     moveAct(g,"guest");assert(g.run.returned);
+
     moveAct(g,"gift");assert.equal(g.run.inventory.hand,"gift");
     moveAct(g,"finder");assert(g.run.gifted);
     console.log("Stage",k+1,"success actions completed at",g.elapsed.toFixed(1),"s");
@@ -67,10 +76,17 @@ const q=c.ground(p.x,p.y,1366,768);assert(Math.hypot(q.x-g.player.x,q.z-g.player
 g.rotate(Math.PI/2);g.data.reduced=true;c.update(g,16/9);assert(c.project([g.player.x,1,g.player.z],1366,768).visible);
 console.log("PASS storage, 10 event calls, pause/restart, carry/drop, perspective camera");
 
-const wrong=new Game(defaults());wrong.start();moveAct(wrong,"decoy");assert.equal(wrong.run.inventory.hand,"decoy");
-until(wrong,()=>wrong.run.present.guest,12);moveAct(wrong,"guest");
-assert.equal(wrong.run.returned,false);assert.equal(wrong.run.inventory.hand,"decoy");wrong.drop();wrong.interact("drop-1");assert.equal(wrong.run.inventory.hand,"decoy");
-console.log("PASS wrong-object rejection and persistent dropped item");
+const wrong=new Game(defaults());wrong.start();
+until(wrong,()=>wrong.checkoutCustomer,10);wrong.interact("counter");
+until(wrong,()=>wrong.run.actors.guest?.stockAsked,15);moveAct(wrong,"stock");moveAct(wrong,"fridge");
+moveAct(wrong,"counter");until(wrong,()=>wrong.checkoutCustomer,15);wrong.interact("counter");
+until(wrong,()=>wrong.run.foundAvailable,20);if(!wrong.run.clues.claim)moveAct(wrong,"guest");until(wrong,()=>wrong.run.clues.claim,15);
+moveAct(wrong,"window");wrong.closeInspection();moveAct(wrong,"evidence");
+const bad=wrong.run.case.papers.find(p=>!paperMatches(wrong.run.case,p));wrong.choosePaper(bad.id);wrong.flipInspection();assert(wrong.takeInspected());
+moveAct(wrong,"guest");assert.equal(wrong.run.returned,false);assert.equal(wrong.run.inventory.hand,bad.id);assert.equal(wrong.run.wrongReturns,1);
+wrong.drop();wrong.interact("drop-1");assert.equal(wrong.run.inventory.hand,bad.id);
+wrong.inspectHeld();assert.equal(wrong.inspection.id,bad.id);wrong.closeInspection();
+console.log("PASS wrong-document rejection, dropped paper recovery, reinspection");
 
 // Ten minutes of simulated time to guard long-running game state and route loops.
 // Not a substitute for a real-time browser console/viewport test.

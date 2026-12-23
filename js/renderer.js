@@ -29,8 +29,7 @@ export class Renderer{
         if(this.camera.eye[2]<6.40)meshes.push(front);
         for(const f of fixtures)if(!this.camera.blocksPlayer(f,g.player)){meshes.push(f.mesh);this.visibleFixtures.push(f);}
         const m=new Mesh();
-        if(r?.foundAvailable&&!r.inventory.item&&!r.returned){const p=l.item;prop(m,"lost",p.x,p.y,p.z,s);}
-        if(r&&!r.decoyTaken){const p=l.decoy;prop(m,"decoy",p.x,p.y,p.z,s);}
+        if(r?.foundAvailable)r.case.papers.forEach((doc,j)=>{if(!r.taken[doc.id]){const p=l.documents[j];prop(m,doc.id,p.x,p.y,p.z,s);}});
         const gifts=r?.inventory.gifts??1;
         if(gifts>0){
             if(s.id===3)prop(m,"gift",l.hot.x,1.26,l.hot.z-.39,s);
@@ -89,10 +88,10 @@ export class Renderer{
             const actor=actorIds.includes(p.id),x=p.visualX??p.x,z=p.visualZ??p.z,y=p.y||1.6;
             const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player);
             const speech=actor&&r?.bubbles[p.id],bubble=speech&&speech.until>g.elapsed?speech.text:"";
-            const isPaper=p.id==="evidence"||p.id==="decoy",fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation,decoy:g.stage.id===1?"counter":"lost"})[p.id]||"";
+            const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation,decoy:g.stage.id===1?"counter":"lost"})[p.id]||"";
             // Only actionable nearby objects get floating labels. Distant navigation comes from signs.
             const visible=q.visible&&q.x>24&&q.x<this.cssW-24&&q.y>45&&q.y<this.cssH-56&&
-                d<(isPaper?2.25:actor?7.7:3.1)&&(!this.occluded(x,y,z,fixture)||d<1.6);
+                d<(isPaper?3.3:actor?7.7:3.1)&&(!this.occluded(x,y,z,fixture)||d<1.6);
             e.hidden=!visible;if(!visible)continue;
             e.style.left=q.x+"px";e.style.top=q.y+"px";
             e.classList.toggle("near",near?.id===p.id);e.classList.toggle("actor-label",actor);e.classList.toggle("evidence-label",isPaper);

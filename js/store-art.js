@@ -146,6 +146,7 @@ export function makeStore(s,l){
     // Printed notice on the inside of the window.
     front.box(-2.05,1.85,6.30,.70,.83,.06,"#f9efce");
     for(let k=0;k<4;k++)front.box(-2.05,2.04-k*.13,6.25,.49,.035,.018,"#749184");
+    signs.push({id:"sign-notice",text:"창문 안내문 · 조사",x:-2.05,y:2.30,z:5.95,type:"notice",target:"window"});
     for(const o of l.partitions){
         const mesh=new Mesh();mesh.box(o.x,o.height/2,o.z,o.w,o.height,o.d,t.wall);
         mesh.box(o.x,.18,o.z,o.w+.03,.19,o.d+.03,t.trim);
@@ -186,6 +187,7 @@ export function makeStore(s,l){
         m.box(o.x,.49,o.z,o.w,.89,o.d,"#ad987a");m.box(o.x,.99,o.z,o.w+.10,.13,o.d+.10,"#e5d1ac");
         m.box(o.x,1.09,o.z,.82,.07,.60,"#91ad9a");
     });
+    signs.push({id:"sign-lost",text:"분실물 보관대",x:l.lost.x,y:1.55,z:l.lost.z,type:"aisle",target:"lost",fixture:"lost"});
     add(l.stock,(m,o)=>{
         m.box(o.x,.56,o.z,o.w,1.0,o.d,"#998a70");m.box(o.x,1.10,o.z,o.w,.13,o.d,"#d3b386");
         boxPack(m,o.x-.68,1.36,o.z);boxPack(m,o.x-.05,1.36,o.z);boxPack(m,o.x+.66,1.36,o.z);

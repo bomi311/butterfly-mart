@@ -8,10 +8,10 @@ const STEPS=[
     {title:"학생 손님 계산하기",text:"손님은 커피를 직접 가져옵니다. 계산대로 돌아가 준비된 상품을 E로 결제하세요.",target:"counter",done:g=>g.run.served.guest},
     {title:"사건 발생 · 분실물",text:"손님이 가방을 확인하다가 잃어버린 물건을 알아챕니다. 민아에게 가까이 가서 진술을 듣고, 어떤 물건인지 기억하세요. N을 누르면 기억 노트를 볼 수 있어요.",target:"guest",done:g=>g.run.clues.claim},
     {title:"목격자에게 단서 듣기",text:"배달원이 발견한 물건을 내려놓은 뒤 이야기를 해 줍니다. 가까이 가거나 E로 말을 걸어 어디에 두었는지 확인하세요.",target:"finder",done:g=>g.run.clues.witness},
-    {title:"다른 물건도 확인하기",text:"계산대의 종이 물건을 E로 집어 보세요. 색과 내용이 민아의 진술과 일치하는지 확인하세요. N으로 진술과 비교할 수 있어요.",target:"decoy",kind:"decoy",done:g=>g.run.clues.decoy},
-    {title:"단서 비교하기",text:"주황 봉투에는 마트 영수증이 들어 있어요. 민아가 말한 오디션 확인서와 다르죠? F로 내려놓으세요.",done:g=>g.run.inventory.hand!=="decoy"},
-    {title:"일치하는 증거 찾기",text:"배달원이 말한 분실물 보관대를 찾아 종이 물건을 E로 확인하세요. 이름과 내용이 모두 일치하는지 보세요.",target:"evidence",kind:"lost",done:g=>g.run.inventory.hand==="lost"||g.run.returned},
-    {title:"주인에게 직접 돌려주기",text:"봉투의 이름은 민아, 내용은 오디션 참가 확인서입니다. 민아에게 가서 E로 건네면 사건 해결!",target:"guest",kind:"lost",done:g=>g.run.returned},
+    {title:"예약 번호 찾기",text:"민아가 기억한 예약 시간은 00:20. 창문 안내문을 E로 조사해서 그 시간의 접수 번호를 찾아보세요.",target:"window",done:g=>g.run.clues.notice},
+    {title:"서류 3장 비교하기",text:"보관대의 서류를 E로 펼치세요. 각 서류를 클릭하고 뒤집어 번호와 도장을 확인하세요. N에 정보가 기록돼요.",target:"evidence",done:g=>g.run.case.papers.every(p=>g.paperRead(p.id))},
+    {title:"추리한 서류 집기",text:"안내문에서 찾은 접수 번호와 민아가 말한 별 도장, 두 조건이 모두 맞는 서류를 집으세요. 한 쪽만 맞으면 다른 사람 물건이에요.",target:"evidence",done:g=>g.run.returned||g.run.inventory.hand?.startsWith("paper-")},
+    {title:"주인에게 직접 확인받기",text:"선택한 서류를 들고 민아에게 가서 E를 누르세요. 틀렸다면 F로 내려놓고 다시 조사하거나 I로 손에 든 서류를 확인하세요.",target:"guest",done:g=>g.run.returned},
     {title:"또 다른 미래 바꾸기",text:"배달원은 비를 맞고 가야 해요. 생활용품 진열대에서 투명 우산을 E로 집으세요. 작은 도움으로 더 좋은 결말을 만들 수 있어요.",target:"gift",kind:"gift",done:g=>g.run.inventory.hand==="gift"||g.run.gifted},
     {title:"우산을 건네기",text:"배달원 준에게 다가가 E로 우산을 건네세요.",target:"finder",kind:"gift",done:g=>g.run.gifted}
 ];
@@ -28,6 +28,17 @@ export class Tutorial{
         const s=STEPS[this.step];if(!s)return null;
         const i=g.run.inventory;
         let target=s.target,text=s.text;
+        if(this.step===11&&!i.hand&&!g.run.returned){
+            target="evidence";text="다른 서류를 확인하고 집으세요. "+text;
+            if(!g.point(target)){
+                const dropped=i.dropped.find(p=>p.kind.startsWith("paper-"));
+                if(dropped)target=dropped.id;
+            }
+        }
+        if(this.step===10&&!g.point(target)&&!i.hand){
+            const dropped=i.dropped.find(p=>p.kind.startsWith("paper-"));
+            if(dropped)target=dropped.id;
+        }
         // Recover dropped objects, or clear the hand if another item is held.
         if(s.kind&&i.hand!==s.kind){
             if(i.hand){

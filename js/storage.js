@@ -1,5 +1,5 @@
-export const KEY = "butterfly-mart-v4";
-const LEGACY_KEYS=["butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
+export const KEY = "butterfly-mart-v5";
+const LEGACY_KEYS=["butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
     return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30,tutorialDone:false};
@@ -43,9 +43,9 @@ export function load() {
     try {
         const raw=localStorage.getItem(KEY);
         if(raw!==null)return decode(raw);
-        // Retain story memories and preferences, but do not mix old gameplay scores.
+        // Preserve preferences; old case clues and scores do not match the new investigation.
         const old=decode(LEGACY_KEYS.map(k=>localStorage.getItem(k)).find(raw=>raw!==null)),next=defaults();
-        next.stage=old.stage;next.loops=old.loops;next.notes=old.notes;next.reduced=old.reduced;next.wait=old.wait;
+        next.stage=old.stage;next.loops=old.loops;next.notes={};next.reduced=old.reduced;next.wait=old.wait;
         localStorage.setItem(KEY,JSON.stringify(next));
         return next;
     }catch{return defaults();}

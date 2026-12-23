@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {Game} from "../js/game.js";
+import {paperMatches} from "../js/cases.js";
 import {defaults,decode} from "../js/storage.js";
 const g=new Game(defaults());
 const tick=()=>g.tick(1/30);
@@ -19,12 +20,15 @@ goStep(3);assert(g.run.actors.guest.stockAsked);
 action("stock");goStep(4);
 action("fridge");goStep(5);
 action("counter");until(()=>g.checkoutCustomer);g.interact("counter");goStep(6);
-goStep(7);assert(g.run.clues.claim.includes("확인서"));
+goStep(7);assert(g.run.clues.claim.includes("00:20"));
 goStep(8);assert(g.run.clues.witness.includes("보관대"));
-action("decoy");goStep(9);assert(g.run.clues.decoy.includes("영수증"));
-g.drop();goStep(10);
-action("evidence");goStep(11);assert(g.run.clues.item.includes("민아"));
-g.drop();assert(g.tutorial.view(g).target.startsWith("drop-"));action(g.tutorial.view(g).target);
+action("window");assert.equal(g.phase,"inspecting");assert(g.run.clues.notice.includes("A-07"));g.closeInspection();goStep(9);
+action("evidence");assert.equal(g.inspection.kind,"tray");
+for(const doc of g.run.case.papers){g.choosePaper(doc.id);assert.equal(g.run.observed[doc.id].code,doc.code);g.flipInspection();assert.equal(g.run.observed[doc.id].mark,doc.mark);g.backToTray();}
+const doc=g.run.case.papers.find(p=>paperMatches(g.run.case,p));
+g.choosePaper(doc.id);g.closeInspection();goStep(10);
+action("evidence");g.choosePaper(doc.id);assert(g.takeInspected());goStep(11);
+g.drop();g.interact("drop-1");assert.equal(g.run.inventory.hand,doc.id);
 action("guest");goStep(12);assert(g.run.returned);
 action("gift");goStep(13);action("finder");
 assert.equal(g.phase,"tutorialComplete");assert(g.data.tutorialDone);

@@ -43,13 +43,12 @@ export function layoutFor(s){
         snack:{name:"과자 진열대",x:snacks.x+snacks.w/2+.24,z:snacks.z+.2,y:1.43}
     };
     const item={lost:{x:7.63,z:-.63,y:1.10,approach:{x:6.72,z:-.42}},stock:{x:-6.91,z:-5.36,y:1.42,approach:{x:-6.65,z:-4.55}},counter:{x:7.38,z:3.05,y:1.11,approach:{x:7.38,z:3.94}}}[s.itemLocation];
-    const decoy=s.id===1?{x:5.10,z:3.02,y:1.12,approach:{x:5.1,z:3.96}}:{x:7.64,z:-.65,y:1.10,approach:{x:6.72,z:-.42}};
+    const documents=[-.31,0,.31].map(offset=>({...item,x:s.itemLocation==="lost"?item.x:item.x+offset,z:s.itemLocation==="lost"?item.z+offset:item.z}));
     return {bounds:BOUNDS,entrance:ENTRANCE,cashier:CASHIER,queue:QUEUE_POINTS,stockDoor:STOCK_DOOR,
-        shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,points,item,decoy,
+        shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,points,item,documents,
         guestWait:{x:-3.3,z:4.94},finderWait:{x:5.1,z:.57},customerSnack:{x:snacks.x+snacks.w/2+.26,z:snacks.z+.55},
         fixtures:[...shelves,...coolers,counter,lost,stock,stockSide,bench,hot],
         obstacles:[...shelves,...coolers,...partitions,counter,lost,stock,stockSide,bench,hot],
         customerObstacles:[...shelves,...coolers,...partitions,counter,lost,stock,stockSide,bench,hot,
             {x:-6.44,z:-2.56,w:2.3,d:.20},{x:6.62,z:4.18,w:3.04,d:2.2}]};
 }
-export function decoyName(s){return ["주황 봉투","보라색 쿠폰","빨간 봉투"][s.id-1];}

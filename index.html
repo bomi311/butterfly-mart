@@ -6,8 +6,8 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#152e30">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=4">
-    <link rel="stylesheet" href="./css/game.css?v=4">
+    <link rel="stylesheet" href="./css/style.css?v=5">
+    <link rel="stylesheet" href="./css/game.css?v=5">
 </head>
 <body>
     <header class="header">
@@ -59,7 +59,7 @@
                     <strong id="speaker-name"></strong><p id="dialogue"></p>
                 </div>
                 <div class="play-hud">
-                    <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small></div>
+                    <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small><button id="inspect-held" hidden>I · 서류 조사</button></div>
                     <div id="interaction-hint">WASD 이동 · E 상호작용</div>
                     <div class="view-controls">
                         <button id="rotate-left" title="카메라 왼쪽 회전" aria-label="카메라 왼쪽 회전">Q ↶</button>
@@ -68,6 +68,18 @@
                 </div>
                 <div id="toast" role="status" hidden></div>
                 <div id="flash"></div>
+                <section id="inspection" class="inspection" role="dialog" aria-label="단서 조사" hidden>
+                    <div class="inspection-window">
+                        <header class="inspection-header">
+                            <div><small>현장 조사 · 시간 정지</small><h3 id="inspection-title">서류 조사</h3></div>
+                            <button id="inspection-close">닫기 · ESC</button>
+                        </header>
+                        <div class="inspection-body">
+                            <section id="inspection-content"></section>
+                            <aside id="inspection-clues"></aside>
+                        </div>
+                    </div>
+                </section>
                 <div class="game-overlay" id="overlay">
                     <div class="overlay-card">
                         <p id="overlay-eyebrow">BUTTERFLY MART</p>
@@ -89,7 +101,7 @@
             <div class="keyboard-guide">
                 <span><kbd>W A S D</kbd> 이동</span>
                 <span><kbd>E</kbd> 집기·건네기·조사</span>
-                <span><kbd>F</kbd> 내려놓기</span>
+                <span><kbd>F</kbd> 내려놓기</span><span><kbd>I</kbd> 든 서류 조사</span>
                 <span><kbd>Q R</kbd> 카메라 회전</span>
                 <span><kbd>N</kbd> 기억 노트</span><span><kbd>M</kbd> 지도</span>
                 <span><kbd>ESC</kbd> 일시정지</span>
@@ -109,6 +121,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=4"></script>
+    <script type="module" src="./js/main.js?v=5"></script>
 </body>
 </html>
