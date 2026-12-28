@@ -1,6 +1,7 @@
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {Player} from "./player.js";
+import {milestone} from "./systems/timeline.js?v=6";
+import {Player} from "./player.js?v=6";
 export const actorIds=["regular","guest","finder","visitor"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:["현우","은서","지호"][s.id-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
@@ -37,6 +38,7 @@ function goQueue(g,a){if(!g.run.queue.includes(a.id))g.run.queue.push(a.id);setS
 function removeQueue(g,id){g.run.queue=g.run.queue.filter(k=>k!==id);}
 export function leave(g,id){
     const a=g.run.actors[id];if(!a||a.state==="leaving")return;
+    if(id==="guest"&&!g.run.returned){g.run.guestLeftAt=g.elapsed;milestone(g,"missed",g.stage.guest.name+"이 기다리다 떠남");}
     if(a.basket==="drink"&&!a.paid)g.run.inventory.drinks++;
     if(a.basket==="snack"&&!a.paid)g.run.inventory.snacks++;
     a.basket=null;removeQueue(g,id);setState(a,"leaving",g.elapsed);
@@ -57,7 +59,7 @@ export function payable(g){
 export function checkout(g){
     const a=payable(g);if(!a)return false;
     const r=g.run,id=a.id;
-    a.paid=true;r.served[id]=true;
+    a.paid=true;r.served[id]=true;milestone(g,"sale-"+id,g.info(id).name+"의 상품을 계산함");
     r.inventory.money+=a.basket==="drink"?2000:1200;
     removeQueue(g,id);
     g.announce("결제 완료 · "+(a.basket==="drink"?"₩2,000":"₩1,200"));

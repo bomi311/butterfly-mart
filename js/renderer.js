@@ -1,9 +1,9 @@
-import {Mesh} from "./mesh.js";
-import {makeStore,product} from "./store-art.js";
-import {person,prop,shadow} from "./characters.js";
-import {actorIds} from "./customers.js";
-import {Camera} from "./camera.js";
-import {Graphics} from "./graphics.js";
+import {Mesh} from "./mesh.js?v=6";
+import {makeStore,product} from "./store-art.js?v=6";
+import {person,prop,shadow} from "./characters.js?v=6";
+import {actorIds} from "./customers.js?v=6";
+import {Camera} from "./camera.js?v=6";
+import {Graphics} from "./graphics.js?v=6";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -29,6 +29,7 @@ export class Renderer{
         if(this.camera.eye[2]<6.40)meshes.push(front);
         for(const f of fixtures)if(!this.camera.blocksPlayer(f,g.player)){meshes.push(f.mesh);this.visibleFixtures.push(f);}
         const m=new Mesh();
+        if(r?.foundAvailable&&r.case.kind==="sign"){const p=l.item;prop(m,"lost",p.x,p.y,p.z,s);}
         if(r?.foundAvailable)r.case.papers.forEach((doc,j)=>{if(!r.taken[doc.id]){const p=l.documents[j];prop(m,doc.id,p.x,p.y,p.z,s);}});
         const gifts=r?.inventory.gifts??1;
         if(gifts>0){

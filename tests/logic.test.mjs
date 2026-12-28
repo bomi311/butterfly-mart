@@ -39,19 +39,37 @@ for(let k=0;k<3;k++){
     until(g,()=>g.run.clues.claim,15);
     if(g.run.case.needsWitness&&!g.run.clues.witness)moveAct(g,"finder");
     moveAct(g,"window");assert.equal(g.phase,"inspecting");g.closeInspection();
-    moveAct(g,"evidence");assert.equal(g.inspection.kind,"tray");
-    const doc=g.run.case.papers.find(p=>paperMatches(g.run.case,p));
-    g.choosePaper(doc.id);assert.equal(g.run.observed[doc.id].mark,undefined);
-    assert.equal(g.takeInspected(),false);
-    const at=g.elapsed;g.tick(10);assert.equal(g.elapsed,at);
-    g.flipInspection();assert(g.takeInspected());assert(g.run.inventory.item);
+    moveAct(g,"evidence");
+    if(k===2){
+        assert.equal(g.inspection.kind,"route");assert(g.run.clues.route);g.closeInspection();
+        moveAct(g,"window");assert.equal(g.inspection.kind,"sign");
+        const t=g.elapsed;advance(g,5);assert.equal(g.elapsed,t);
+        // Initial draft is deliberately wrong; choosing the right slot is a real operation.
+        assert.equal(g.inspection.draft.time,"00:20");
+        g.changeSign("time",1);g.changeSign("stop",-1);
+        assert.deepEqual(g.inspection.draft,g.run.case.correct);
+        assert(g.saveSign());assert(g.run.signSaved);assert.equal(g.run.returned,false);
+    }else{
+        assert.equal(g.inspection.kind,"tray");
+        const doc=g.run.case.papers.find(p=>paperMatches(g.run.case,p));
+        g.choosePaper(doc.id);assert.equal(g.run.observed[doc.id].mark,undefined);
+        assert.equal(g.takeInspected(),false);
+        const at=g.elapsed;g.tick(10);assert.equal(g.elapsed,at);
+        g.flipInspection();assert(g.takeInspected());assert(g.run.inventory.item);
+        if(k===1){
+            assert(!g.run.labelled[doc.id]);
+            moveAct(g,"counter");
+            if(g.checkoutCustomer)g.interact("counter");
+            if(!g.run.labelled[doc.id])g.interact("counter");
+            assert(g.run.labelled[doc.id]);
+        }
+    }
     moveAct(g,"guest");assert(g.run.returned);
-
     moveAct(g,"gift");assert.equal(g.run.inventory.hand,"gift");
     moveAct(g,"finder");assert(g.run.gifted);
     console.log("Stage",k+1,"success actions completed at",g.elapsed.toFixed(1),"s");
     const t=g.elapsed;g.pause();advance(g,3);assert.equal(g.elapsed,t);g.resume();
-    until(g,()=>g.phase==="success",61);assert.equal(g.run.result.result,"완벽");assert(g.run.result.score>=10000);
+    until(g,()=>g.phase==="success",61);assert.equal(g.run.result.result,"완벽");assert(g.run.result.score>=10000);assert(g.run.result.chain.some(e=>e.type==="resolved"));
     assert.equal(g.data.records.length,1);g.tick(100);assert.equal(g.data.records.length,1);
     const notes=g.notes.length;g.start();assert.equal(g.notes.length,notes);assert.equal(g.run.inventory.money,0);assert.equal(g.elapsed,0);
     assert.equal(g.run.inventory.drinks,[0,2,1][k]);assert.equal(g.run.queue.length,0);

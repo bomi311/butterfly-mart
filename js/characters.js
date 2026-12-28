@@ -1,4 +1,4 @@
-import {product} from "./store-art.js";
+import {product} from "./store-art.js?v=6";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face);
@@ -36,6 +36,8 @@ export function person(m,p,c,isPlayer=false){
 export function prop(m,kind,x,y,z,s){
     if(kind==="box"){
         m.box(x,y,z,.55,.39,.43,"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
+    }else if(s.id===2&&kind.startsWith("paper-")){
+        m.box(x,y+.11,z,.26,.23,.24,"#f0d8ac");m.box(x,y+.233,z,.27,.045,.25,"#ffffe8");m.box(x,y+.259,z,.06,.015,.24,"#b68ea9");
     }else if(kind==="lost"||kind==="decoy"||kind.startsWith("paper-")){
         m.box(x,y,z,.25,.045,.23,["#7da9d5","#edc25e","#8dbf94"][s.id-1]);
         m.box(x,y+.028,z,.16,.013,.11,"#fff1cc");

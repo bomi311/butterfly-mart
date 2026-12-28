@@ -1,4 +1,4 @@
-import {BOUNDS,CASHIER} from "./stages/layout.js";
+import {BOUNDS,CASHIER} from "./stages/layout.js?v=6";
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -22,10 +22,10 @@ export class Player {
             Math.abs(z-o.z) < o.d/2+margin);
     }
 
-    move(dx,dz,dt,obstacles) {
+    move(dx,dz,dt,obstacles,multiplier=1) {
         const length = Math.hypot(dx,dz);
         if (!length) { this.walk = 0; return; }
-        const step = Math.min(length,dt*this.speed);
+        const step = Math.min(length,dt*this.speed*multiplier);
         // Substeps keep characters from tunnelling through thin walls on slow PCs.
         const parts=Math.max(1,Math.ceil(step/.11));
         for(let i=0;i<parts;i++){
@@ -35,7 +35,7 @@ export class Player {
             if(!this.blocked(this.x,nz,obstacles,.14))this.z=nz;
         }
         this.face = Math.atan2(dx,dz);
-        this.walk += dt*12;
+        this.walk += dt*12*multiplier;
     }
 
     goTo(point,obstacles,radius=1.25) {

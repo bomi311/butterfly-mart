@@ -1,7 +1,8 @@
-import {isPaper,markSymbol} from "./cases.js";
-import {STAGES} from "./stages/index.js";
-import {decode} from "./storage.js";
-import {DURATION} from "./game.js";
+import {isPaper} from "./cases.js?v=6";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=6";
+import {STAGES} from "./stages/index.js?v=6";
+import {decode} from "./storage.js?v=6";
+import {DURATION} from "./game.js?v=6";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -20,7 +21,7 @@ function button(label,fn,cls=""){
 export class UI {
     constructor(game){
         this.g=game;this.mapStage=0;this.mapOpen=true;this.dialogSignature="";
-        this.logSignature="";this.overlaySignature="";this.resumeOnClose=false;this.inspectionSignature="";
+        this.logSignature="";this.overlaySignature="";this.resumeOnClose=false;this.inspectionSignature="";this.modalType="";
         for(const [i,s] of STAGES.entries()){
             const o=node("option",s.id+". "+s.store);o.value=i;$("stage-select").append(o);
         }
@@ -32,7 +33,11 @@ export class UI {
             else if(game.phase==="ready"&&!game.data.tutorialDone)game.startTutorial();
             else game.start();
         };
-        $("secondary-start").onclick=()=>game.tutorial?game.exitTutorial():game.data.tutorialDone?game.startTutorial():game.start();
+        $("secondary-start").onclick=()=>{
+            if(game.phase==="success"&&game.stageIndex<STAGES.length-1)game.switchStage(game.stageIndex+1);
+            else if(game.tutorial)game.exitTutorial();
+            else if(game.data.tutorialDone)game.startTutorial();else game.start();
+        };
         $("tutorial").onclick=()=>game.tutorial?game.exitTutorial():game.startTutorial();
         $("guide-target").onclick=()=>{const id=game.tutorial?.view(game)?.target;if(id)game.navigate(id);};
         $("pause").onclick=()=>game.phase==="paused"?game.resume():game.pause();
@@ -47,7 +52,7 @@ export class UI {
         $("close-modal").onclick=()=>$("modal").close();
         $("modal").addEventListener("close",()=>{
             if(this.resumeOnClose)game.resume();
-            this.resumeOnClose=false;
+            this.resumeOnClose=false;this.modalType="";
         });
         this.render();
     }
@@ -68,9 +73,9 @@ export class UI {
         $("loop").textContent=g.data.loops||1;
         $("money").textContent=money(i?.money||0);
         $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료"}[g.phase];
-        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 안에 잃어버린 물건을 주인에게 돌려주세요.";
+        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
         $("inventory").textContent=g.hand;
-        $("inspect-held").hidden=!isPaper(i?.hand)||g.phase!=="running";
+        $("inspect-held").hidden=!i?.hand||g.phase!=="running";
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][g.stageIndex])+"개";
         $("queue-count").textContent="계산 대기 "+(r?.queue.length||0)+"명";
         $("tutorial").textContent=g.tutorial?"연습 종료":"연습하기";
@@ -78,13 +83,15 @@ export class UI {
         this.renderGuide();this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
         $("rotate-left").disabled=$("rotate-right").disabled=g.phase!=="running";
-        $("notes").textContent="기억 노트 "+g.notes.length;
+        $("notes").textContent="Tab · 기억 노트 "+g.notes.length;
         $("pause").textContent=g.phase==="paused"?"계속":"일시정지";
         $("pause").disabled=!["running","paused"].includes(g.phase);
-        $("interact").disabled=g.phase!=="running";
         const p=g.nearest();
+        $("interact").disabled=g.phase!=="running"||!p;
+        $("interact").textContent=p?"E · "+g.hint(p.id):"E · 상호작용";
+        $("interaction-hint").classList.toggle("available",!!p&&g.phase==="running"&&!g.pending);
         $("interaction-hint").textContent=g.pending?"이동 중 · WASD로 취소":
-            p?"[E] "+p.name+" · "+g.hint(p.id):"WASD 이동 · Q/R 카메라 회전";
+            p?"[E] "+p.name+" · "+g.hint(p.id):"WASD 이동 · 마우스 오른쪽 드래그로 시점 회전";
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
@@ -97,9 +104,9 @@ export class UI {
         $("guide-card").hidden=!running;
         if(!running)return;
         const label=$("guide-label"),title=$("guide-title"),desc=$("guide-text"),target=$("guide-target");
-        target.hidden=true;
+        target.hidden=true;$("case-progress").hidden=true;
         if(v){
-            label.textContent="첫 근무 연습 · "+v.number+" / "+v.total;
+            label.textContent="첫 출근 · "+v.chapter;
             title.textContent=v.title;desc.textContent=v.text;
             const p=v.target&&g.point(v.target);
             if(p){
@@ -108,16 +115,24 @@ export class UI {
                 target.textContent="↗ "+p.name+" · "+(distance<1.4?"가까이 도착":distance.toFixed(1)+"m")+" · 클릭해 이동/행동";
             }
         }else{
-            label.textContent="오늘의 사건";
-            title.textContent=r.returned?"사건 해결!":r.clues.claim?"분실물의 주인을 찾아라":"근무하며 이상한 일을 발견하세요";
-            desc.textContent=r.returned?"다른 손님도 도와 더 좋은 결말을 만들 수 있어요.":
-                r.clues.claim?(Object.keys(r.observed).length?"서류를 뒤집어 번호와 도장을 비교하고 직접 건네세요. (I: 든 서류, N: 노트)":"손님 진술, 창문 안내문, 목격자 단서를 확인하세요. (N: 기억 노트)"):"재고를 채우고 계산하세요. 손님의 말과 행동이 사건의 실마리예요.";
+            const c=r.case,known=k=>g.investigation.knows(k);
+            label.textContent=r.returned?"미래 변경":known("claim")?"발견한 사건":"편의점 근무";
+            $("case-progress").hidden=!known("claim");
+            $("progress-claim").classList.toggle("done",known("claim"));
+            $("progress-evidence").classList.toggle("done",r.returned||(!g.investigation.missing().length&&(c.kind==="sign"||c.papers.some(p=>g.paperRead(p.id)))));
+            $("progress-action").classList.toggle("done",r.returned);
+            title.textContent=r.returned?"사건 해결!":known("claim")?g.stage.title:"손님을 응대하세요";
+            if(r.returned)desc.textContent="남은 근무 동안 다른 손님도 도울 수 있어요.";
+            else if(!known("claim"))desc.textContent="손님이 필요할 때 말을 걸어요. 계산·재고 관리를 하며 이야기를 들어보세요.";
+            else if(c.kind==="sign")desc.textContent=r.signSaved?"수정한 안내를 손님에게 직접 알려주세요.":!known("route")?"목격자에게 듣고 공식 운행 정보를 확인하세요.":"창문 안내판의 시간과 정류장을 직접 수정하세요.";
+            else if(isPaper(r.inventory.hand))desc.textContent=c.kind==="parcel"&&!r.labelled[r.inventory.hand]?"계산대에서 새 픽업 라벨을 발급하세요.":"손님에게 직접 건네세요. Q로 다시 확인할 수 있어요.";
+            else desc.textContent="진술과 안내문을 비교해 필요한 물건을 직접 조사하세요. Tab으로 기억 노트를 열 수 있어요.";
         }
     }
     toggleMap(){this.mapOpen=!this.mapOpen;this.renderMap();}
     renderMap(){
         const g=this.g,l=g.layout,f=$("map-floor");
-        f.hidden=!this.mapOpen;$("map-toggle").textContent=this.mapOpen?"M −":"M +";
+        f.hidden=!this.mapOpen;$("map-toggle").textContent=this.mapOpen?"접기 −":"펼치기 +";
         if(this.mapStage!==g.stage.id){
             this.mapStage=g.stage.id;f.replaceChildren();
             const pct=(x,z)=>[100*(x+8.55)/17.1,100*(z+6.45)/12.9];
@@ -160,10 +175,10 @@ export class UI {
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
         $("overlay").hidden=["running","inspecting"].includes(g.phase);
         let title="",desc="",btn="근무 시작";
-        const secondary=$("secondary-start");secondary.hidden=true;
+        const secondary=$("secondary-start"),chain=$("result-chain");secondary.hidden=true;chain.hidden=true;chain.replaceChildren();
         if(g.phase==="ready"){
             title=g.data.tutorialDone?"오늘은 평범한 밤일까요?":"처음 출근하셨나요?";
-            desc=g.data.tutorialDone?"60초 동안 매장에서 일하며 분실물 사건을 해결하세요. 기억 노트로 단서를 비교하고 작은 행동으로 미래를 바꿔 보세요.":"시간 제한 없이 이동, 계산, 재고 정리, 실제 분실물 추리까지 연습하고 60초 실전 근무를 시작해요.";
+            desc=g.data.tutorialDone?"60초 동안 매장에서 일하며 서로 다른 사건을 해결하세요. 기억 노트로 단서를 비교하고 작은 행동으로 미래를 바꿔 보세요.":"시간 제한 없이 이동, 계산, 재고 정리, 현장 추리까지 연습하고 60초 실전 근무를 시작해요.";
             btn=g.data.tutorialDone?"근무 시작":"튜토리얼 시작";
             secondary.hidden=false;secondary.textContent=g.data.tutorialDone?"튜토리얼 다시 하기":"바로 근무하기";
         }
@@ -175,118 +190,53 @@ export class UI {
         if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.tutorial?"연습 계속":"근무 계속";}
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
-            desc=r.result.reason+" · "+r.result.score.toLocaleString()+"점. 발견한 기억은 다음 근무에도 유지됩니다."+ (g.phase==="success"?"\n해결한 단서: "+r.case.requested+" → "+r.case.code+" + "+r.case.mark+" 도장.":"");
-            btn="다시 근무하기";
+            desc=r.result.reason+" · "+r.result.score.toLocaleString()+"점. 기억은 다음 근무에도 남습니다.";
+            btn="같은 시간선 다시 근무";
+            const keyEvents=r.result.chain.filter(e=>!["sale-regular","sale-visitor"].includes(e.type));
+            chain.hidden=false;
+            if(keyEvents.length===1)chain.append(node("li","단서와 행동이 미래로 이어지지 않았어요."));
+            for(const e of keyEvents)chain.append(node("li",String(e.time).padStart(2,"0")+"초 · "+e.text));
+            if(g.phase==="success"&&g.stageIndex<STAGES.length-1){secondary.hidden=false;secondary.textContent="다음 매장으로 이동 →";}
             if(!g.data.reduced){$("flash").classList.remove("active");void $("flash").offsetWidth;$("flash").classList.add("active");}
         }
         $("overlay-eyebrow").textContent=s.store+" · "+s.title;
         $("overlay-title").textContent=title;$("overlay-description").textContent=desc;$("start").textContent=btn;
     }
 
-    paperTable(){
-        const r=this.g.run,table=node("table","","paper-table");
-        const head=node("tr","");
-        for(const x of ["서류","앞면 번호","뒷면 도장"])head.append(node("th",x));
-        table.append(head);
-        for(const p of r.case.papers){
-            const o=r.observed[p.id]||{},tr=node("tr","");
-            for(const x of [p.label,o.code||"미확인",o.mark?markSymbol(o.mark)+" "+o.mark:"미확인"])tr.append(node("td",x));
-            table.append(tr);
-        }
-        return table;
-    }
-    renderInspection(){
-        const g=this.g,r=g.run,v=g.inspection,visible=g.phase==="inspecting"&&v;
-        $("inspection").hidden=!visible;
-        if(!visible){this.inspectionSignature="";return;}
-        const sig=JSON.stringify([v,r.taken,r.observed,r.inventory.hand,r.clues]);
-        if(sig===this.inspectionSignature)return;
-        this.inspectionSignature=sig;
-        const content=$("inspection-content"),clues=$("inspection-clues");
-        content.replaceChildren();clues.replaceChildren();
-        const redraw=fn=>()=>{fn();this.render();};
-        if(v.kind==="tray"){
-            $("inspection-title").textContent="분실물 현장";
-            content.append(node("p","비슷한 서류들이 놓여 있습니다. 직접 하나씩 열어 앞면과 뒷면을 확인하세요.","inspection-instruction"));
-            const tray=node("div","","paper-tray");
-            for(const p of r.case.papers){
-                const b=button("",redraw(()=>g.choosePaper(p.id)),"tray-paper");
-                b.style.setProperty?.("--paper-color",r.case.color);b.disabled=!!r.taken[p.id];
-                b.append(node("span",r.case.name,"paper-mini-title"),node("span",p.label,"paper-mini-label"),
-                    node("small",r.taken[p.id]?"자리 비어 있음":g.paperRead(p.id)?"앞뒤 확인함":"클릭하여 조사"));
-                tray.append(b);
-            }
-            content.append(tray);
-            if(g.tutorial)content.append(node("p","양면 확인: "+r.case.papers.filter(p=>g.paperRead(p.id)).length+" / 3장","inspection-instruction"));
-            if(r.inventory.hand)content.append(node("p","손에 "+g.hand+"이 있어요. 다른 물건을 집으려면 화면을 닫고 F로 내려놓으세요.","inspection-instruction"));
-        }else if(v.kind==="notice"){
-            $("inspection-title").textContent="창문 안내문";
-            content.append(node("p","손님의 기억과 이 안내문의 정보를 대조하세요.","inspection-instruction"));
-            const poster=node("div","","poster-sheet");
-            poster.append(node("small","BUTTERFLY MART · 안내"),node("h3",r.case.noticeTitle));
-            const table=node("table","","poster-table");
-            const head=node("tr","");head.append(node("th",r.case.field),node("th","접수 번호"));table.append(head);
-            for(const row of r.case.rows){const tr=node("tr","");for(const value of row)tr.append(node("td",value));table.append(tr);}
-            poster.append(table,node("p","마지막 교통편 · 23:59","poster-footer"));
-            content.append(poster);
-        }else{
-            const doc=g.paper(v.id),front=v.side==="front";
-            $("inspection-title").textContent=doc.label+" · "+(front?"앞면":"뒷면");
-            content.append(node("p",front?"접수 번호를 확인했어요. 서류를 뒤집으면 도장을 볼 수 있어요.":"도장을 확인했어요. 안내문에서 찾은 번호와 손님이 기억한 도장을 모두 비교하세요.","inspection-instruction"));
-            const sheet=button("",redraw(()=>g.flipInspection()),"document-sheet "+(front?"front":"back"));
-            sheet.style.setProperty?.("--paper-color",r.case.color);
-            sheet.setAttribute?.("aria-label","서류 뒤집기");
-            if(front)sheet.append(node("span","✦  "+r.case.name,"document-heading"),node("span","접수 번호","doc-meta"),node("strong",doc.code,"doc-number"),node("span","원본 확인용 · 뒷면에 확인 도장","doc-bottom"));
-            else sheet.append(node("span","접수 확인","document-heading"),node("span",markSymbol(doc.mark),"doc-stamp"),node("strong",doc.mark+" 도장","doc-mark"),node("span","클릭하면 앞면으로 돌아갑니다","doc-bottom"));
-            content.append(sheet);
-            const buttons=node("div","","inspect-actions");
-            if(v.fromTray)buttons.append(button("← 보관대로",redraw(()=>g.backToTray())));
-            buttons.append(button("뒤집기 · E",redraw(()=>g.flipInspection())));
-            if(v.fromTray){
-                const take=button("이 서류 집기",redraw(()=>g.takeInspected()),"primary");
-                take.disabled=!!r.inventory.hand||!g.paperRead(doc.id);buttons.append(take);
-            }
-            content.append(buttons);
-            if(v.fromTray&&(!g.paperRead(doc.id)||r.inventory.hand))content.append(node("small",r.inventory.hand?"손이 차 있어요. 현장으로 돌아가 F로 내려놓으세요.":"양면을 조사한 후 집을 수 있습니다.","inspection-instruction"));
-        }
-        clues.append(node("h3","기억 노트"));
-        for(const [k,label] of [["claim","손님의 기억"],["notice","안내문"],["witness","목격자"]]){
-            const c=node("div","","inspect-clue");c.append(node("strong",label),node("p",r.clues[k]||"아직 현장에서 확인하지 않았어요."));clues.append(c);
-        }
-        clues.append(node("h4","조사한 서류"),this.paperTable(),node("p","번호와 도장이 모두 일치하는지 직접 판단하세요.","inspection-instruction"));
-    }
+    paperTable(){return evidenceTable(this.g);}
+    renderInspection(){return renderInspection(this);}
     open(type){
         const g=this.g,m=$("modal"),content=$("modal-content");
         if(m.open)return;
-        this.resumeOnClose=g.phase==="running";
+        this.modalType=type;this.resumeOnClose=g.phase==="running";
         if(this.resumeOnClose)g.pause();
         content.replaceChildren();
         $("modal-title").textContent={notes:"기억 노트",settings:"설정",help:"게임 규칙",test:"플레이 테스트"}[type];
         if(type==="notes"){
-            content.append(node("p","손님의 진술에서 예약 정보와 도장을 기억하세요. 안내문에서 번호를 찾아 실제 서류 앞뒤를 비교하세요."));
-            const fields={claim:"손님 진술",witness:"목격자 증언",notice:"매장 안내문"};
+            content.append(node("p","현장에서 확인한 정보와 지난 시간선의 기억을 연결해 보세요."));
+            const fields={claim:"손님 진술",witness:"목격자 증언",notice:"매장 안내문",...(g.run?.case.kind==="sign"?{route:"공식 배차표"}:{})};
             const clues=g.run?.clues||{};
             for(const [k,label] of Object.entries(fields)){
                 const card=node("div","","note-card");
-                card.append(node("strong",label),node("p",clues[k]||"아직 확인하지 않았어요."));
+                card.append(node("strong",label),node("p",knownClue(g,k)||"아직 확인하지 않았어요."));
                 content.append(card);
             }
-            if(g.run){content.append(node("strong","서류 비교"),this.paperTable());}
+            if(g.run){content.append(node("strong","확인한 증거"),this.paperTable());}
             const other=g.notes.filter(n=>!Object.values(clues).includes(n));
             if(other.length){content.append(node("strong",g.tutorial?"연습 중 발견한 기억":"이전 단서와 기억"));for(const n of other)content.append(node("p",n,"note-card"));}
             content.append(node("p",g.tutorial?"연습 중 발견한 단서는 본편에 저장되지 않습니다.":"발견한 단서는 다음 시간선에도 남습니다."));
         }
         if(type==="help"){
             for(const t of [
-                "60초 동안 손님을 응대하고 분실물을 찾아 주인에게 돌려주세요.",
-                "주인에게 돌려주면 성공, 놓치면 실패합니다. 음료를 판매하고 다른 손님도 도우면 완벽한 시간선에 도달합니다.",
-                "WASD 또는 방향키로 카메라 기준 이동. Q/R로 카메라 회전. 물건과 손님 가까이에서 E를 누르거나 클릭하면 상황에 맞는 행동을 합니다.",
-                "손님은 입장해 상품을 직접 고릅니다. 품절일 때 직원을 찾아와 물어보고, 직원이 없으면 계산을 요청하러 매장을 돌아다닙니다.",
-                "창고의 상자를 집어 지정 상품 진열대에 채우세요. 계산대 안쪽으로 이동해 E를 누르면 대기 손님이 담은 상품을 결제합니다.",
-                "M으로 매장 안내도를 펼치거나 접습니다. 분실물은 지도에 표시되지 않습니다. F로 손에 든 물건을 내려놓을 수 있습니다.",
-                "손님 대화는 자동으로 표시됩니다. 서류 보관 장소에 다가가 E로 조사하세요. 서류를 클릭해 앞면을 확인하고 뒤집어 도장을 보세요. I로 손에 든 서류를 다시 조사합니다. 실제 비교한 뒤 하나를 집어 손님에게 전달하세요. 조사 화면에서는 근무 시간이 멈춥니다.",
-                "실패 또는 성공 뒤 다시 근무하면 현재 판은 초기화되지만 기억과 기록은 남습니다.",
-                "이전·다음 단계 또는 선택 메뉴로 언제든 편의점을 바꿀 수 있습니다."
+                "60초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
+                "WASD 이동 · Shift 달리기 · E는 가까운 대상과 상호작용(대화, 계산, 집기, 조사, 전달)입니다.",
+                "마우스 오른쪽 버튼을 누른 채 드래그하면 시점 회전. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
+                "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
+                "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
+                "추리: 손님·목격자·안내문 정보를 연결합니다. 첫 매장은 분실물 확인, 두 번째는 예약 라벨 발급 후 전달, 세 번째는 셔틀 안내판 수정 후 알리기입니다.",
+                "조사 화면과 기억 노트에서는 시간이 멈춥니다. E 또는 클릭으로 물건을 뒤집고, 확인한 후보를 집으세요.",
+                "사건 해결에 성공하고 주요 손님 계산과 배달원 도움까지 마치면 완벽한 시간선. 이전 판의 기억은 유지되지만 물건과 매장은 초기 상태로 돌아갑니다.",
+                "단계 선택 메뉴로 언제든 다른 매장으로 이동할 수 있어요."
             ])content.append(node("p",t));
         }
         if(type==="settings"){
@@ -301,7 +251,7 @@ export class UI {
             }));
         }
         if(type==="test"){
-            content.append(node("p","분실물 손님의 기본 대기 시간만 변경됩니다. 같은 스테이지에서 10회씩 플레이하세요."));
+            content.append(node("p","사건 손님의 기본 대기 시간만 변경됩니다. 같은 스테이지에서 10회씩 플레이하세요."));
             const label=node("label","난이도 설정 (다음 판부터) ","setting");
             const sel=document.createElement("select");
             for(const w of [30,22]){const o=node("option",w+"초");o.value=w;sel.append(o);}
@@ -333,7 +283,7 @@ export class UI {
     }
 
     toggleNotes(){
-        if($("modal").open)$("modal").close();
+        if($("modal").open){if(this.modalType==="notes")$("modal").close();}
         else this.open("notes");
     }
 }

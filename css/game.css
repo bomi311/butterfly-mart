@@ -126,3 +126,25 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 .world-sign.notice{background:#7e6849;color:#fff3d4;border-color:#e7d6a5;}
 .document-sheet{animation:paper-reveal .22s ease-out;}
 @keyframes paper-reveal{from{transform:perspective(700px) rotateY(-32deg);opacity:.75}to{transform:perspective(700px) rotateY(0);opacity:1}}
+
+/* V6 functional UI: one consistent interaction prompt and three case views. */
+.overlay-card{max-height:calc(100% - 28px);overflow:auto;overscroll-behavior:contain;}
+.result-chain{list-style:none;margin:12px 0;padding:0 0 0 10px;border-left:2px solid #a2b59a;display:grid;gap:6px;}
+.result-chain li{font-size:12px;line-height:1.5;color:#466251;}
+.parcel-tray .tray-paper{border:1px solid #9b7951;border-top:12px solid #f0d6ab;background:linear-gradient(140deg,#e8c999,#be935c);min-height:128px;box-shadow:4px 5px 0 #7b5a37;}
+.parcel-sheet{border-color:#af8a5d;border-top-color:#d7ae77;background:#e6cd9e;box-shadow:5px 8px 0 #a57f51;}
+.sign-editor{background:#162f2c;border:2px solid #9eb6a4;border-radius:9px;width:100%;padding:13px;box-shadow:0 5px 12px #12251b;color:#ecf3d7;display:grid;gap:10px;text-align:center;}
+.sign-editor>small{font-size:11px;color:#eccb87;letter-spacing:.12em;}
+.sign-editor>h3{font-size:23px;}
+.sign-field{display:grid;grid-template-columns:minmax(46px,1fr) 35px minmax(70px,1.4fr) 35px;align-items:center;gap:6px;background:#0f2925;border-radius:5px;padding:7px;}
+.sign-field strong{font-size:11px;color:#9cbfaa;}
+.sign-field .dial-value{font-family:ui-monospace,monospace;font-weight:850;color:#e9d084;font-size:clamp(13px,2vw,23px);}
+.sign-field .dial-button{font-size:22px;padding:4px 6px;line-height:1;color:#ffeba9;}
+#interact{max-width:260px;}
+
+.case-progress{display:flex;gap:5px;margin-top:9px;}
+.case-progress span{flex:1;min-width:0;text-align:center;border:1px solid #577567;border-radius:5px;padding:4px 3px;color:#adc0b2;font-size:11px;}
+.case-progress span.done{background:#416d54;color:#eaf3d8;border-color:#8eb597;}
+#interaction-hint.available{background:#e8d7a4;color:#22392a;font-weight:850;border-color:#d8be7c;}
+
+.result-chain{max-height:138px;overflow:auto;overscroll-behavior:contain;}
