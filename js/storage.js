@@ -2,7 +2,7 @@ export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30,limit:45,view:"first",tutorialDone:false};
+    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
 }
 
 function validRecord(r) {
@@ -24,7 +24,7 @@ export function decode(raw) {
         d.best = Number.isFinite(v.best) && v.best >= 0 ? v.best : 0;
         d.wait = 30;
         d.limit = [45,60].includes(v.limit) ? v.limit : 45;
-        d.view = v.view === "third" ? "third" : "first";
+        d.view = v.view === "third" ? "third" : "close";
         d.reduced = v.reduced === true;
         d.tutorialDone = v.tutorialDone === true;
         if (v.notes && typeof v.notes === "object") {
@@ -49,7 +49,7 @@ export function load() {
         // Preserve progress/preferences; leave the older test records untouched.
         const previous=localStorage.getItem("butterfly-mart-v6.2")??localStorage.getItem("butterfly-mart-v6.1")??localStorage.getItem("butterfly-mart-v6");
         if(previous!==null){
-            const next=decode(previous);next.records=[];next.limit=45;next.view="first";next.best=0;
+            const next=decode(previous);next.records=[];next.limit=45;next.view="close";next.best=0;
             localStorage.setItem(KEY,JSON.stringify(next));return next;
         }
         // Preserve preferences; old case clues and scores do not match the new investigation.

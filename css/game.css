@@ -164,3 +164,13 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 .world-sign.stock-box{background:#855c3e;color:#fff3d6;border-color:#edd29c;}
 .world-sign.stock-box.empty{background:#a35e42;}
 .map-zone.stock{background:#946747;color:#fff1d6;font-size:7px;}
+
+/* Spatial labels have one stable visual state, even with a stationary mouse. */
+#world-labels .world-sign,#world-labels .world-sign:hover:not(:disabled){background:var(--sign-bg,#3d6658ed);border-color:var(--sign-border,#c9e5ba90);}
+#world-labels .world-sign.coffee{--sign-bg:#865a3e;--sign-border:#f0ce9f;}
+#world-labels .world-sign.stock{--sign-bg:#776a51;--sign-border:#e7d4af;}
+#world-labels .world-sign.counter{--sign-bg:#355d50;}
+#world-labels .world-sign.notice{--sign-bg:#7e6849;--sign-border:#e7d6a5;}
+#world-labels .world-sign.stock-box{--sign-bg:#855c3e;--sign-border:#edd29c;}
+#world-labels .world-sign.empty{--sign-bg:#a35e42;--sign-border:#f7d09d;}
+#world-labels .world-label,#world-labels .world-label:hover:not(:disabled){background:transparent;border:0;box-shadow:none;}

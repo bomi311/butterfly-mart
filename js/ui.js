@@ -1,7 +1,7 @@
-import {isPaper} from "./cases.js?v=7.0";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=7.0";
-import {STAGES} from "./stages/index.js?v=7.0";
-import {decode} from "./storage.js?v=7.0";
+import {isPaper} from "./cases.js?v=7.1";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=7.1";
+import {STAGES} from "./stages/index.js?v=7.1";
+import {decode} from "./storage.js?v=7.1";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -85,8 +85,8 @@ export class UI {
         this.renderGuide();this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
         $("rotate-left").disabled=$("rotate-right").disabled=g.phase!=="running";
-        $("view-mode").textContent=g.data.view==="third"?"V · 3인칭":"V · 1인칭";
-        $("crosshair").hidden=g.data.view==="third"||g.phase!=="running";
+        $("view-mode").textContent=g.data.view==="third"?"V · 넓은 시점":"V · 근접 시점";
+        $("crosshair").hidden=true;
         $("notes").textContent="Tab · 기억 노트 "+g.notes.length;
         $("pause").textContent=g.phase==="paused"?"계속":"일시정지";
         $("pause").disabled=!["running","paused"].includes(g.phase);
@@ -242,7 +242,7 @@ export class UI {
             for(const t of [
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
                 "WASD 이동 · Shift 달리기 · E는 가까운 대상과 상호작용(대화, 계산, 집기, 조사, 전달)입니다.",
-                "마우스 오른쪽 버튼을 누른 채 드래그하면 상하좌우 시점 회전. V로 1인칭/3인칭 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
+                "마우스 오른쪽 버튼을 누른 채 드래그하면 상하좌우 시점 회전. V로 근접/넓은 시점 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
                 "추리: 실전에서는 시작할 때부터 증거 물건이 매장에 놓여 있어 먼저 조사해도 됩니다. 첫 매장은 분실물 보관대의 서류, 두 번째는 창고 예약 케이크 보관대의 상자, 세 번째는 계산대의 공식 배차표를 조사하세요. 손님·목격자·안내문 정보도 비교하세요.",

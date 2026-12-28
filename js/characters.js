@@ -1,9 +1,9 @@
-import {product} from "./store-art.js?v=7.0";
+import {product} from "./store-art.js?v=7.1";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
-    const sy=Math.sin(face),cy=Math.cos(face);
+    const sy=Math.sin(face),cy=Math.cos(face),height=1.20;
     const at=(a,y,b,rx,ry,rz,col)=>{
-        m.sphere(x+a*cy+b*sy,y+bob,z-a*sy+b*cy,rx,ry,rz,col);
+        m.sphere(x+a*cy+b*sy,y*height+bob,z-a*sy+b*cy,rx*1.06,ry*height,rz*1.06,col);
     };
     const stride=Math.sin(p.walk||0)*.075;
     at(-.14,.15,.06+stride,.115,.12,.16,"#344e4a");

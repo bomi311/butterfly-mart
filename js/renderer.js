@@ -1,10 +1,10 @@
-import {Mesh} from "./mesh.js?v=7.0";
-import {makeStore,product} from "./store-art.js?v=7.0";
-import {person,prop,shadow} from "./characters.js?v=7.0";
-import {actorIds} from "./customers.js?v=7.0";
-import {Camera} from "./camera.js?v=7.0";
-import {Graphics} from "./graphics.js?v=7.0";
-import {labelVisible} from "./label-visibility.js?v=7.0";
+import {Mesh} from "./mesh.js?v=7.1";
+import {makeStore,product} from "./store-art.js?v=7.1";
+import {person,prop,shadow} from "./characters.js?v=7.1";
+import {actorIds} from "./customers.js?v=7.1";
+import {Camera,segmentBox} from "./camera.js?v=7.1";
+import {Graphics} from "./graphics.js?v=7.1";
+import {labelVisible} from "./label-visibility.js?v=7.1";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -23,12 +23,8 @@ export class Renderer{
         if(this.lastStage!==s.id){this.graphics.clearCache();this.store=makeStore(s,l);this.lastStage=s.id;}
         this.camera.update(g,this.cssW/this.cssH,dt);
         const {base,back,left,east,front,fixtures}=this.store;
-        const meshes=[base];this.visibleFixtures=[];
-        if(this.camera.eye[2]>-6.42)meshes.push(back);
-        if(this.camera.eye[0]>-8.50)meshes.push(left);
-        if(this.camera.eye[0]<8.50)meshes.push(east);
-        if(this.camera.eye[2]<6.40)meshes.push(front);
-        for(const f of fixtures)if(this.camera.firstPerson||!this.camera.blocksPlayer(f,g.player)){meshes.push(f.mesh);this.visibleFixtures.push(f);}
+        const meshes=[base,back,left,east,front,...fixtures.map(f=>f.mesh)];
+        this.visibleFixtures=fixtures;
         const m=new Mesh();
         if(r?.foundAvailable&&r.case.kind==="sign"){const p=l.item;prop(m,"lost",p.x,p.y,p.z,s);}
         if(r?.foundAvailable)r.case.papers.forEach((doc,j)=>{if(!r.taken[doc.id]){const p=l.documents[j];prop(m,doc.id,p.x,p.y,p.z,s);}});
@@ -42,12 +38,12 @@ export class Renderer{
         // Actual stock boxes on the accessible surface, not a generic invisible action.
         for(let j=0;j<Math.min(r?.inventory.boxes??4,4);j++)prop(m,"box",-7.33+j*.44,1.36,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
-        if(!this.camera.firstPerson){shadow(m,g.player.x,g.player.z);person(m,g.data.reduced?{...g.player,walk:0}:g.player,"#80aa8b",true);}
+        shadow(m,g.player.x,g.player.z);person(m,g.data.reduced?{...g.player,walk:0}:g.player,"#80aa8b",true);
         const carry=(a,kind)=>{
             const x=a.x+Math.sin(a.face)*.37,z=a.z+Math.cos(a.face)*.37;
-            prop(m,kind,x,.66,z,s);
+            prop(m,kind,x,.79,z,s);
         };
-        if(r?.inventory.hand&&!this.camera.firstPerson)carry(g.player,r.inventory.hand);
+        if(r?.inventory.hand)carry(g.player,r.inventory.hand);
         for(const id of actorIds){
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);person(m,g.data.reduced?{...a,walk:0}:a,g.info(id).color);
@@ -57,13 +53,12 @@ export class Renderer{
         this.graphics.draw(this.camera,meshes,m);this.drawLabels(dt);
     }
     occluded(x,y,z,excluded=null){
-        const eye=this.camera.eye;
-        const length=Math.hypot(x-eye[0],z-eye[2]),n=Math.ceil(length/.28);
-        for(let k=1;k<n-1;k++){
-            const t=k/n,px=eye[0]+(x-eye[0])*t,pz=eye[2]+(z-eye[2])*t,py=eye[1]+(y-eye[1])*t;
-            if(this.visibleFixtures.some(f=>f.id!==excluded&&py>0&&py<f.height-.04&&Math.abs(px-f.x)<f.w/2-.03&&Math.abs(pz-f.z)<f.d/2-.03))return true;
-        }
-        return false;
+        const end=[x,y,z];
+        return this.visibleFixtures.some(f=>{
+            if(f.id===excluded)return false;
+            const hit=segmentBox(this.camera.eye,end,f,-.035);
+            return hit&&hit.enter<.97&&hit.exit>.02;
+        });
     }
     drawLabels(dt=.04){
         const g=this.game,r=g.run,points=g.points(),signs=this.store.signs;
@@ -77,15 +72,19 @@ export class Renderer{
             if(!this.labelStates.has(id))this.labelStates.set(id,{});
             return this.labelStates.get(id);
         };
-        const inFrame=(q,shown)=>q.visible&&q.x>(shown?8:24)&&q.x<this.cssW-(shown?8:24)&&q.y>(shown?8:26)&&q.y<this.cssH-(shown?30:58);
-        const offscreen=q=>!q.visible||q.x<0||q.x>this.cssW||q.y<0||q.y>this.cssH;
+        const inFrame=(q,shown)=>q.visible&&q.x>(shown?-20:28)&&q.x<this.cssW-(shown?-20:28)&&q.y>(shown?-16:28)&&q.y<this.cssH-(shown?6:48);
+        const behind=q=>!q.visible||!Number.isFinite(q.x)||!Number.isFinite(q.y);
+        const setHidden=(e,hidden)=>{if(e.hidden!==hidden)e.hidden=hidden;};
         const place=(e,q)=>{
             // Fixed-sized text at whole-pixel coordinates does not pulse as depth changes.
-            const left=Math.round(q.x)+"px",top=Math.round(q.y)+"px";
+            const left=Math.round(Math.max(12,Math.min(this.cssW-12,q.x)))+"px",top=Math.round(Math.max(14,Math.min(this.cssH-20,q.y)))+"px";
             if(e.style.left!==left)e.style.left=left;
             if(e.style.top!==top)e.style.top=top;
         };
-        const shownTargets=new Set();
+        // One permanent label per fixture. The fallback never alternates with
+        // its sign when the latter gets close to the viewport edge.
+        const signedTargets=new Set(signs.filter(p=>p.target&&!p.wayfinding).map(p=>p.target));
+        if(g.stage.id===1&&signedTargets.has("lost"))signedTargets.add("evidence");
         for(const p of signs){
             let e=this.labelMap.get(p.id);
             if(!e){
@@ -95,12 +94,10 @@ export class Renderer{
             }
             const state=stateFor(p.id),q=this.camera.project([p.x,p.y,p.z],this.cssW,this.cssH),d=dist(p,g.player);
             const insideStock=g.player.x<-4.82&&g.player.z<-2.65;
-            const available=(p.target!=="evidence"||!!g.point("evidence"))&&!(p.wayfinding&&insideStock);
-            const wanted=available&&inFrame(q,state.visible)&&d<(state.visible?13.8:13)&&
-                (d<(state.visible?3.8:3.2)||!this.occluded(p.x,p.y,p.z,p.fixture||""));
-            const visible=labelVisible(state,wanted,dt,offscreen(q)||!available);
-            e.hidden=!visible;if(!visible)continue;
-            if(p.target&&!p.wayfinding)shownTargets.add(p.target);
+            const available=p.target!=="evidence"||!!g.point("evidence");
+            const wanted=available&&!(p.wayfinding&&insideStock)&&inFrame(q,state.visible)&&!this.occluded(p.x,p.y,p.z,p.fixture||"");
+            const visible=labelVisible(state,wanted,dt,behind(q)||!available);
+            setHidden(e,!visible);if(!visible)continue;
             const stock=p.type==="coffee"?(r?.inventory.drinks??[0,2,1][g.stageIndex]):null;
             const boxes=p.type==="stock-box"?(r?.inventory.boxes??4):null;
             const label=boxes!==null?p.text+" · "+(boxes===0?"재고 없음":boxes+"상자"):stock===null?p.text:p.text+(stock===0?" · 품절":" · "+stock+"개");
@@ -118,11 +115,11 @@ export class Renderer{
             const speech=actor&&r?.bubbles[p.id],bubble=speech&&speech.until>g.elapsed?speech.text:"";
             const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation==="stock"?"stockSide":g.stage.itemLocation,decoy:g.stage.id===1?"counter":"lost"})[p.id]||"";
             const radius=isPaper?3.3:actor?7.7:3.1;
-            const duplicate=shownTargets.has(p.id)&&!(p.id==="gift"&&g.stage.id===3);
-            const wanted=!duplicate&&inFrame(q,state.visible)&&d<radius+(state.visible?.7:0)&&
-                (d<(state.visible?2.8:2.2)||!this.occluded(x,y,z,fixture));
-            const visible=labelVisible(state,wanted,dt,offscreen(q)||duplicate);
-            e.hidden=!visible;if(!visible)continue;
+            const duplicate=signedTargets.has(p.id);
+            const wanted=!duplicate&&inFrame(q,state.visible)&&d<radius+(state.visible?1.25:0)&&
+                !this.occluded(x,y,z,fixture);
+            const visible=labelVisible(state,wanted,dt,behind(q)||duplicate);
+            setHidden(e,!visible);if(!visible)continue;
             place(e,q);
             e.classList.toggle("actor-label",actor);e.classList.toggle("evidence-label",isPaper);
             const label=actor?p.name+(p.state==="queue"?" · 계산 대기":""):p.name;

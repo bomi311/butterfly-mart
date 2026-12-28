@@ -118,16 +118,46 @@ game.run.returned=true;game.run.served.guest=true;game.run.gifted=true;game.fini
 ids.get("start").onclick();ui.render();assert.equal(game.stage.id,3);assert.equal(game.phase,"running");assert.equal(game.elapsed,0);
 console.log("PASS result actions outside the scrollable area, replay and next-shift buttons");
 
-// Actual first-person render faces the entrance notice, while users can switch camera mode.
-game.switchStage(2);game.start();game.data.view="first";game.data.reduced=true;
-game.player.x=-2.05;game.player.z=3;game.cameraAngle=Math.PI;game.cameraPitch=0;
+// Elevated close follow-camera faces the notice while keeping the avatar visible.
+game.switchStage(2);game.start();game.data.view="close";game.data.reduced=true;
+game.player.x=-2.05;game.player.z=3;game.cameraAngle=Math.PI;game.cameraPitch=-.23;
 renderer.draw(.1);renderer.draw(.1);ui.render();
-assert(renderer.camera.firstPerson);assert.equal(ids.get("crosshair").hidden,false);
+assert(renderer.camera.close);assert(!renderer.camera.firstPerson);
+assert.equal(ids.get("crosshair").hidden,true);
+assert.equal(renderer.visibleFixtures.length,renderer.store.fixtures.length);
+const avatar=renderer.camera.project([game.player.x,1.85,game.player.z],renderer.cssW,renderer.cssH);
+assert(avatar.visible&&avatar.y>=0&&avatar.y<=renderer.cssH);
 assert.equal(renderer.labelMap.get("sign-notice").hidden,false);
 assert(renderer.labelMap.get("sign-notice").textContent.includes("셔틀"));
-debug("mart-first-person-window");
+debug("mart-close-window");
 ids.get("view-mode").onclick();renderer.draw();assert.equal(game.data.view,"third");assert.equal(ids.get("crosshair").hidden,true);
 game.toggleView();game.player.x=6.1;game.player.z=4.05;ids.get("map-window").onclick();
 for(let i=0;i<330&&game.phase==="running";i++)game.tick(1/30);
 assert.equal(game.phase,"inspecting");assert.equal(game.inspection.kind,"sign");
-console.log("PASS first-person window signage, view switching, map shortcut and actual approach");
+console.log("PASS elevated close follow-camera window signage, view switching, map shortcut and actual approach");
+
+// Exercise the actual renderer at a repeatedly changing edge. A stock shelf has
+// exactly one actionable label, even if its sign falls outside the view.
+game.switchStage(1);game.start();game.data.view="close";game.data.reduced=true;
+game.player.x=game.layout.points.stock.x;game.player.z=game.layout.points.stock.z;
+renderer.draw(.1);renderer.draw(.1);
+const shelf=renderer.store.signs.find(p=>p.id==="sign-stock-box");
+const project=renderer.camera.project.bind(renderer.camera);
+const occlusion=renderer.occluded.bind(renderer);
+let atEdge=false;
+renderer.camera.project=(p,w,h)=>p[0]===shelf.x&&p[1]===shelf.y&&p[2]===shelf.z
+    ?{x:atEdge?-24:w*.52,y:h*.45,z:2,visible:true}:project(p,w,h);
+renderer.occluded=()=>false;
+for(let i=0;i<8;i++)renderer.drawLabels(.034);
+assert.equal(renderer.labelMap.get("sign-stock-box").hidden,false);
+for(let i=0;i<80;i++){
+    atEdge=i%2===0;renderer.drawLabels(.034);
+    assert.equal(renderer.labelMap.get("sign-stock-box").hidden,false,"edge jitter must not flash");
+    assert.equal(renderer.labelMap.get("stock").hidden,true,"fallback must never compete with the primary stock sign");
+}
+atEdge=true;
+for(let i=0;i<15;i++)renderer.drawLabels(.034);
+assert.equal(renderer.labelMap.get("sign-stock-box").hidden,true);
+assert.equal(renderer.labelMap.get("stock").hidden,true);
+renderer.camera.project=project;renderer.occluded=occlusion;
+console.log("PASS actual label renderer: 80 rapid edge changes, one stock label, no alternate popup");

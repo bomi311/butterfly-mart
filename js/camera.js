@@ -1,54 +1,73 @@
-// Perspective camera follows the player, not the map. Angle is the user's orbit.
+// High, close follow-camera. Never remove store meshes to get a clear view.
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+// Exact segment intersection, shared by camera collision and label occlusion.
+// A stable slab test avoids the changing sample counts of the old ray marcher.
+export function segmentBox(start,end,o,pad=0){
+    const low=[o.x-o.w/2-pad,0-pad,o.z-o.d/2-pad];
+    const high=[o.x+o.w/2+pad,o.height+pad,o.z+o.d/2+pad];
+    let lo=0,hi=1;
+    for(let i=0;i<3;i++){
+        const d=end[i]-start[i];
+        if(Math.abs(d)<1e-8){if(start[i]<low[i]||start[i]>high[i])return null;continue;}
+        let a=(low[i]-start[i])/d,b=(high[i]-start[i])/d;
+        if(a>b)[a,b]=[b,a];
+        lo=Math.max(lo,a);hi=Math.min(hi,b);
+        if(lo>hi)return null;
+    }
+    return {enter:lo,exit:hi};
+}
+
 export class Camera {
-    constructor(){this.serial=-1;this.near=.14;this.far=35;this.fov=65*Math.PI/180;}
+    constructor(){this.serial=-1;this.near=.10;this.far=35;this.fov=72*Math.PI/180;}
     update(g,aspect,dt=.04){
-        const first=g.data.view!=="third";
-        const snap=this.serial!==g.serial||g.data.reduced||this.x===undefined||first!==this.firstPerson;
-        this.firstPerson=first;this.near=first?.06:.14;this.fov=(first?75:65)*Math.PI/180;
-        const f=snap?1:1-Math.exp(-dt*17);this.serial=g.serial;
-        this.x=snap?g.player.x:this.x+(g.player.x-this.x)*f;
-        this.z=snap?g.player.z:this.z+(g.player.z-this.z)*f;
+        const close=g.data.view!=="third";
+        const snap=this.serial!==g.serial||g.data.reduced||this.angle===undefined||close!==this.close;
+        this.close=close;this.firstPerson=false;
+        this.fov=(close?72:66)*Math.PI/180;
+        const f=snap?1:1-Math.exp(-dt*14);this.serial=g.serial;
+        this.x=g.player.x;this.z=g.player.z;
         this.angle=snap?g.cameraAngle:this.angle+angleDiff(this.angle,g.cameraAngle)*f;
-        if(first){
-            this.x=g.player.x;this.z=g.player.z;this.angle=g.cameraAngle;
-            const a=this.angle,p=g.cameraPitch||0;
-            this.eye=[this.x,1.66,this.z];
-            this.forward=[-Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p)];
-            this.right=norm(cross(this.forward,[0,1,0]));this.up=cross(this.right,this.forward);
-            this.target=this.eye.map((v,i)=>v+5*this.forward[i]);
-            this.sy=1/Math.tan(this.fov/2);this.sx=this.sy/Math.max(.2,aspect);
-            return;
-        }
         const s=Math.sin(this.angle),c=Math.cos(this.angle);
-        // Slight shoulder offset and 4.1 world units behind the avatar.
-        this.eye=[this.x+s*4.1+c*.48,2.90,this.z+c*4.1-s*.48];
-        // Keep the camera inside the shop when a normal shoulder shot fits.
-        const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-        const ix=clamp(this.eye[0],-8.31,8.31),iz=clamp(this.eye[2],-6.29,6.29);
-        if(Math.hypot(ix-this.x,iz-this.z)>1.65){this.eye[0]=ix;this.eye[2]=iz;}
-        // If a shelf sits directly in the sightline, move the camera in before
-        // resorting to a cutaway (stockroom partitions are the exception).
-        const start=[...this.eye];
-        for(let attempt=0;attempt<5;attempt++){
-            const blockers=g.layout.obstacles.filter(o=>o.type!=="wall"&&this.blocksPlayer(o,g.player));
-            if(!blockers.length)break;
-            const factor=1-(attempt+1)*.11;
-            if(Math.hypot((start[0]-this.x)*factor,(start[2]-this.z)*factor)<1.65)break;
-            this.eye=[this.x+(start[0]-this.x)*factor,2.90,this.z+(start[2]-this.z)*factor];
+        const desired=close?2.65:4.10,shoulder=close?.46:.15;
+        const eyeY=2.96,anchorY=1.79;
+        const bx=s*desired+c*shoulder,bz=c*desired-s*shoulder;
+        const start=[this.x,anchorY,this.z],end=[this.x+bx,eyeY,this.z+bz];
+        // Shorten the camera boom continuously at the shop boundary or a tall
+        // fixture instead of making geometry flash in and out.
+        let allowed=1;
+        for(const [p,d,min,max] of [[this.x,bx,-8.34,8.34],[this.z,bz,-6.29,6.29]]){
+            if(d>0)allowed=Math.min(allowed,(max-p)/d);
+            else if(d<0)allowed=Math.min(allowed,(min-p)/d);
         }
-        this.target=[this.x-s*1.45+c*.16,1.22,this.z-c*1.45-s*.16];
-        this.forward=norm(this.target.map((v,i)=>v-this.eye[i]));
+        for(const o of g.layout.obstacles){
+            const hit=segmentBox(start,end,o,.045);
+            if(hit&&hit.exit>.001&&hit.enter<allowed)allowed=Math.max(0,hit.enter-.025);
+        }
+        allowed=clamp(allowed,0,1);
+        this.boom=snap||this.boom===undefined?allowed:Math.min(allowed,this.boom+(allowed-this.boom)*(1-Math.exp(-dt*5)));
+        this.eye=[this.x+bx*this.boom,eyeY,this.z+bz*this.boom];
+        const distance=Math.max(.12,Math.hypot(this.eye[0]-this.x,this.eye[2]-this.z));
+        const targetPitch=clamp(g.cameraPitch??-.23,-.85,.45);
+        // At the wall, look slightly farther down so the player remains visible
+        // rather than letting the avatar disappear under the camera.
+        const safePitch=Math.atan2(anchorY-eyeY,distance)+.25;
+        const correction=clamp((2.2-distance)/.8,0,1);
+        const pitch=targetPitch+correction*(Math.min(targetPitch,safePitch)-targetPitch);
+        this.forward=[-s*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch)];
         this.right=norm(cross(this.forward,[0,1,0]));this.up=cross(this.right,this.forward);
+        this.target=this.eye.map((v,i)=>v+5*this.forward[i]);
         this.sy=1/Math.tan(this.fov/2);this.sx=this.sy/Math.max(.2,aspect);
     }
     view(p){const a=p.map((v,i)=>v-this.eye[i]);return [dot(a,this.right),dot(a,this.up),dot(a,this.forward)];}
     project(p,w,h){
         const [x,y,z]=this.view(p);
-        return {x:w*(.5+x*this.sx/(2*z)),y:h*(.5-y*this.sy/(2*z)),z,visible:z>this.near&&z<this.far};
+        const safeZ=Math.abs(z)<1e-8?1e-8:z;
+        return {x:w*(.5+x*this.sx/(2*safeZ)),y:h*(.5-y*this.sy/(2*safeZ)),z,visible:z>this.near&&z<this.far};
     }
     ground(x,y,w,h){
         const a=(x/w*2-1)/this.sx,b=(1-y/h*2)/this.sy;
@@ -56,13 +75,5 @@ export class Camera {
         if(d[1]>=-.001)return null;
         const t=-this.eye[1]/d[1];
         return {x:this.eye[0]+d[0]*t,z:this.eye[2]+d[2]*t};
-    }
-    blocksPlayer(o,p){
-        // Remove only geometry intersecting the camera-to-avatar sight line.
-        for(let t=.05;t<.98;t+=.045){
-            const x=this.eye[0]+(p.x-this.eye[0])*t,z=this.eye[2]+(p.z-this.eye[2])*t,y=this.eye[1]+(1.1-this.eye[1])*t;
-            if(Math.abs(x-o.x)<o.w/2+.13&&Math.abs(z-o.z)<o.d/2+.13&&y<o.height+.13)return true;
-        }
-        return false;
     }
 }

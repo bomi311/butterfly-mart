@@ -1,7 +1,7 @@
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=7.0";
-import {Player} from "./player.js?v=7.0";
+import {milestone} from "./systems/timeline.js?v=7.1";
+import {Player} from "./player.js?v=7.1";
 export const actorIds=["regular","guest","finder","visitor"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:["현우","은서","지호"][s.id-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
