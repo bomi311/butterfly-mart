@@ -1,4 +1,4 @@
-import {product} from "./store-art.js?v=6.2";
+import {product} from "./store-art.js?v=6.3";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face);
@@ -35,7 +35,8 @@ export function person(m,p,c,isPlayer=false){
 
 export function prop(m,kind,x,y,z,s){
     if(kind==="box"){
-        m.box(x,y,z,.55,.39,.43,"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
+        m.box(x,y,z,.55,.39,.43,s.id===2?"#8f5a3c":"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
+        if(s.id===2){m.box(x,y,z+.219,.36,.18,.012,"#f0d9ac");m.box(x,y,z+.229,.16,.055,.009,"#86563d");}
     }else if(s.id===2&&kind.startsWith("paper-")){
         m.box(x,y+.11,z,.26,.23,.24,"#f0d8ac");m.box(x,y+.233,z,.27,.045,.25,"#ffffe8");m.box(x,y+.259,z,.06,.015,.24,"#b68ea9");
     }else if(kind==="lost"||kind==="decoy"||kind.startsWith("paper-")){

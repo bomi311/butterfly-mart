@@ -1,8 +1,8 @@
-import {isPaper} from "./cases.js?v=6.2";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=6.2";
-import {STAGES} from "./stages/index.js?v=6.2";
-import {decode} from "./storage.js?v=6.2";
-import {DURATION} from "./game.js?v=6.2";
+import {isPaper} from "./cases.js?v=6.3";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=6.3";
+import {STAGES} from "./stages/index.js?v=6.3";
+import {decode} from "./storage.js?v=6.3";
+import {DURATION} from "./game.js?v=6.3";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -145,6 +145,7 @@ export class UI {
                 e.style.left=a+"%";e.style.top=b+"%";e.style.width=(w/17.1*100)+"%";e.style.height=(d/12.9*100)+"%";f.append(e);
             };
             box(-6.65,-4.48,3.65,3.9,"창고","staff");
+            box(l.stock.x,l.stock.z,2.25,1.1,g.stage.drink+" 재고","stock");
             for(const o of l.coolers)box(o.x,o.z,o.w,o.d,o.id==="coffee"?g.stage.drink:o.id==="food"?"간편식":"음료",o.id==="coffee"?"coffee":"cool");
             for(const o of l.shelves)box(o.x,o.z,o.w,o.d,({noodles:"라면",snacks:"과자",supplies:"생활",gift:"시즌",bread:"빵"})[o.id],"shelf");
             box(l.counter.x,l.counter.z,l.counter.w,l.counter.d,"계산대","counter");

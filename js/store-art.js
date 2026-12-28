@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=6.2";
+import {Mesh} from "./mesh.js?v=6.3";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -153,7 +153,7 @@ export function makeStore(s,l){
         fixtures.push({...o,mesh});
     }
     base.box(-6.44,2.86,-2.56,2.54,.35,.28,t.trim);
-    signs.push({id:"sign-stock",text:"직원 전용 · 창고",x:-6.44,y:2.86,z:-2.37,type:"stock",target:"stock"});
+    signs.push({id:"sign-stock",text:"창고 입구 · "+s.drink+" 재고",x:-6.44,y:2.86,z:-2.37,type:"stock",target:"stock",wayfinding:true});
     // Fixtures share exact coordinates with the collision and AI layout.
     for(const o of l.shelves){
         const mesh=new Mesh();aisle(mesh,o,t);fixtures.push({...o,mesh});
@@ -191,8 +191,9 @@ export function makeStore(s,l){
     signs.push({id:"sign-lost",text:s.id===1?"분실물 보관대":"일반 분실물 보관대",x:l.lost.x,y:1.55,z:l.lost.z,type:"aisle",target:"lost",fixture:"lost"});
     add(l.stock,(m,o)=>{
         m.box(o.x,.56,o.z,o.w,1.0,o.d,"#998a70");m.box(o.x,1.10,o.z,o.w,.13,o.d,"#d3b386");
-        boxPack(m,o.x-.68,1.36,o.z);boxPack(m,o.x-.05,1.36,o.z);boxPack(m,o.x+.66,1.36,o.z);
+        // The four grabbable cartons are drawn dynamically from the inventory.
     });
+    signs.push({id:"sign-stock-box",text:s.drink+" 재고 상자 · 집기",x:l.stock.x,y:1.88,z:l.stock.z+.35,type:"stock-box",fixture:"stock",target:"stock"});
     add(l.stockSide,(m,o)=>{
         if(s.id===2){
             // Dedicated reserved-order cabinet. Clearly separate from cocoa restock cartons.

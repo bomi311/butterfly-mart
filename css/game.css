@@ -152,3 +152,7 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 /* In-world labels follow geometry without animated hover/position or size changes. */
 #world-labels .world-label,#world-labels .world-sign{transition:none!important;animation:none!important;}
 #world-labels .world-sign{font-size:13px;}
+
+.world-sign.stock-box{background:#855c3e;color:#fff3d6;border-color:#edd29c;}
+.world-sign.stock-box.empty{background:#a35e42;}
+.map-zone.stock{background:#946747;color:#fff1d6;font-size:7px;}

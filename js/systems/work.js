@@ -1,7 +1,7 @@
-import {Inventory,itemName} from "../inventory.js?v=6.2";
-import {checkout} from "../customers.js?v=6.2";
-import {caseFor,isPaper} from "../cases.js?v=6.2";
-import {milestone} from "./timeline.js?v=6.2";
+import {Inventory,itemName} from "../inventory.js?v=6.3";
+import {checkout} from "../customers.js?v=6.3";
+import {caseFor,isPaper} from "../cases.js?v=6.3";
+import {milestone} from "./timeline.js?v=6.3";
 
 // Shift-local data is reset together. Saved memories never contain current inventory.
 export function createShift(stage,wait,tutorial=false){

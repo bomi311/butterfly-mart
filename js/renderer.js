@@ -1,10 +1,10 @@
-import {Mesh} from "./mesh.js?v=6.2";
-import {makeStore,product} from "./store-art.js?v=6.2";
-import {person,prop,shadow} from "./characters.js?v=6.2";
-import {actorIds} from "./customers.js?v=6.2";
-import {Camera} from "./camera.js?v=6.2";
-import {Graphics} from "./graphics.js?v=6.2";
-import {labelVisible} from "./label-visibility.js?v=6.2";
+import {Mesh} from "./mesh.js?v=6.3";
+import {makeStore,product} from "./store-art.js?v=6.3";
+import {person,prop,shadow} from "./characters.js?v=6.3";
+import {actorIds} from "./customers.js?v=6.3";
+import {Camera} from "./camera.js?v=6.3";
+import {Graphics} from "./graphics.js?v=6.3";
+import {labelVisible} from "./label-visibility.js?v=6.3";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -94,17 +94,19 @@ export class Renderer{
                 this.labels.append(e);this.labelMap.set(p.id,e);
             }
             const state=stateFor(p.id),q=this.camera.project([p.x,p.y,p.z],this.cssW,this.cssH),d=dist(p,g.player);
-            const available=p.target!=="evidence"||!!g.point("evidence");
+            const insideStock=g.player.x<-4.82&&g.player.z<-2.65;
+            const available=(p.target!=="evidence"||!!g.point("evidence"))&&!(p.wayfinding&&insideStock);
             const wanted=available&&inFrame(q,state.visible)&&d<(state.visible?13.8:13)&&
                 (d<(state.visible?3.8:3.2)||!this.occluded(p.x,p.y,p.z,p.fixture||""));
             const visible=labelVisible(state,wanted,dt,offscreen(q)||!available);
             e.hidden=!visible;if(!visible)continue;
-            if(p.target)shownTargets.add(p.target);
+            if(p.target&&!p.wayfinding)shownTargets.add(p.target);
             const stock=p.type==="coffee"?(r?.inventory.drinks??[0,2,1][g.stageIndex]):null;
-            const label=stock===null?p.text:p.text+(stock===0?" · 품절":" · "+stock+"개");
+            const boxes=p.type==="stock-box"?(r?.inventory.boxes??4):null;
+            const label=boxes!==null?p.text+" · "+(boxes===0?"재고 없음":boxes+"상자"):stock===null?p.text:p.text+(stock===0?" · 품절":" · "+stock+"개");
             if(e.textContent!==label)e.textContent=label;
             place(e,q);
-            e.classList.toggle("empty",stock===0);
+            e.classList.toggle("empty",stock===0||boxes===0);
         }
         for(const p of points){
             // A nearby fixture already has its own sign. Do not stack a second

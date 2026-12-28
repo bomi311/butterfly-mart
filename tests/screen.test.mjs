@@ -88,3 +88,15 @@ assert.equal(game.data.records.at(-1).duration,12);
 assert.equal(ids.get("secondary-start").hidden,true); // already on the final stage
 ids.get("start").onclick();ui.render();assert.equal(game.elapsed,0);assert.equal(game.phase,"running");
 console.log("PASS early result panel, actual completion time and restart");
+
+// The actual stock shelf is labeled even inside the stockroom.
+game.switchStage(1);game.start();game.data.reduced=true;
+game.player.x=game.layout.points.stock.x;game.player.z=game.layout.points.stock.z;
+renderer.draw(.1);renderer.draw(.1);ui.render();
+assert.equal(renderer.labelMap.get("sign-stock").hidden,true);
+const stockLabel=renderer.labelMap.get("sign-stock-box");
+assert.equal(stockLabel.hidden,false);assert.equal(stockLabel.dataset.id,"stock");
+assert(stockLabel.textContent.includes("코코아 재고 상자"));
+assert(ids.get("interaction-hint").textContent.includes("코코아"));
+debug("mart-cocoa-stock");
+console.log("PASS actual cocoa shelf label renders in the stockroom, independently of entrance/cake signs");

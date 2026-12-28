@@ -1,14 +1,14 @@
-import {STAGES,layoutFor} from "./stages/index.js?v=6.2";
-import {Player} from "./player.js?v=6.2";
-import {itemName} from "./inventory.js?v=6.2";
-import {actionHint} from "./dialogue.js?v=6.2";
-import {actorIds,actorInfo,tickCustomers,payable} from "./customers.js?v=6.2";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=6.2";
-import {Investigation} from "./systems/investigation.js?v=6.2";
-import {createShift,workInteraction} from "./systems/work.js?v=6.2";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=6.2";
-import {Tutorial} from "./tutorial.js?v=6.2";
-import {load,save,defaults} from "./storage.js?v=6.2";
+import {STAGES,layoutFor} from "./stages/index.js?v=6.3";
+import {Player} from "./player.js?v=6.3";
+import {itemName} from "./inventory.js?v=6.3";
+import {actionHint} from "./dialogue.js?v=6.3";
+import {actorIds,actorInfo,tickCustomers,payable} from "./customers.js?v=6.3";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=6.3";
+import {Investigation} from "./systems/investigation.js?v=6.3";
+import {createShift,workInteraction} from "./systems/work.js?v=6.3";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=6.3";
+import {Tutorial} from "./tutorial.js?v=6.3";
+import {load,save,defaults} from "./storage.js?v=6.3";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -123,7 +123,7 @@ export class Game{
         if(guided&&this.phase==="running"){const q=this.point(guided);if(q&&this.inRange(q,1.42))return q;}
         if(this.phase==="running"&&this.atRegister()&&this.checkoutCustomer)return this.point("counter");
         const h=this.run?.inventory.hand;
-        const weight=q=>dist(this.player,q)-(h==="box"&&q.id==="fridge"?.8:h==="gift"&&q.id==="finder"?.7:isPaper(h)&&q.id==="guest"?.8:q.id==="counter"&&this.checkoutCustomer?.65:q.id==="evidence"?.84:0);
+        const weight=q=>dist(this.player,q)-(h==="box"&&q.id==="fridge"?.8:h==="gift"&&q.id==="finder"?.7:isPaper(h)&&q.id==="guest"?.8:q.id==="counter"&&this.checkoutCustomer?.65:q.id==="evidence"?(this.stage.id===2?.08:.84):0);
         return this.points().filter(p=>this.inRange(p,1.42)).sort((a,b)=>weight(a)-weight(b))[0]||null;
     }
     navigate(id){

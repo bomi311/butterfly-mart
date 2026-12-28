@@ -139,3 +139,15 @@ for(let k=0;k<3;k++){
     if(k===1)assert(Math.hypot(early.layout.points.stock.x-early.layout.item.approach.x,early.layout.points.stock.z-early.layout.item.approach.z)>.9);
 }
 console.log("PASS all three evidence sites are reachable and inspectable before courier/guest checkout; reserved shelf is separate");
+
+// Cocoa restock and cake inspection must not compete for E at their own locations.
+const cocoa=new Game(defaults());cocoa.switchStage(1);cocoa.start();
+moveAct(cocoa,"stock");assert.equal(cocoa.run.inventory.hand,"box");assert.equal(cocoa.run.inventory.boxes,3);
+moveAct(cocoa,"fridge");assert.equal(cocoa.run.inventory.hand,null);assert.equal(cocoa.run.inventory.drinks,5);
+const stockPoint=cocoa.layout.points.stock;
+cocoa.player.x=stockPoint.x;cocoa.player.z=stockPoint.z;
+assert.equal(cocoa.nearest().id,"stock");cocoa.interact();assert.equal(cocoa.run.inventory.hand,"box");
+cocoa.drop();const reserved=cocoa.layout.item.approach;
+cocoa.player.x=reserved.x;cocoa.player.z=reserved.z;
+assert.equal(cocoa.nearest().id,"evidence");cocoa.interact();assert.equal(cocoa.inspection.kind,"tray");
+console.log("PASS stage 2 cocoa boxes are independently clickable and keyboard-accessible beside reserved cakes");
