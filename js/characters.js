@@ -1,5 +1,5 @@
-import {WORLD_SCALE} from "./street.js?v=8.0";
-import {product} from "./store-art.js?v=8.0";
+import {WORLD_SCALE} from "./street.js?v=8.1";
+import {product} from "./store-art.js?v=8.1";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";
@@ -26,6 +26,8 @@ export function person(m,p,c,isPlayer=false){
     at(.31,.44,.02,.10,.10,.10,"#efc2a1");
     at(0,1.21,0,.35,.38,.32,"#efc2a1");
     at(0,1.43,-.055,.36,.21,.33,"#59453f");
+    // Distinct nape makes the rear of the avatar unmistakable in follow view.
+    at(0,1.26,-.23,.30,.24,.14,"#59453f");
     at(-.27,1.31,-.06,.10,.21,.22,"#59453f");
     at(.27,1.31,-.06,.10,.21,.22,"#59453f");
     at(-.13,1.23,.285,.039,.05,.028,"#2d4541");

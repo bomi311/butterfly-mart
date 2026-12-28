@@ -1,4 +1,4 @@
-import {mergeClear} from "./systems/campaign.js?v=8.0";
+import {mergeClear} from "./systems/campaign.js?v=8.1";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 

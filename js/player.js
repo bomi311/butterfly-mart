@@ -1,4 +1,4 @@
-import {BOUNDS,CASHIER} from "./stages/layout.js?v=8.0";
+import {BOUNDS,CASHIER} from "./stages/layout.js?v=8.1";
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -8,6 +8,7 @@ export class Player {
         this.z=z;
         this.speed=speed;this.bounds=BOUNDS;
         this.face = Math.PI;
+        this.clearance=.16; // overridden for the player avatar
         this.walk = 0;
         this.route = [];
     }
@@ -31,8 +32,8 @@ export class Player {
         for(let i=0;i<parts;i++){
             const nx=clamp(this.x+dx/length*step/parts,this.bounds.minX,this.bounds.maxX);
             const nz=clamp(this.z+dz/length*step/parts,this.bounds.minZ,this.bounds.maxZ);
-            if(!this.blocked(nx,this.z,obstacles,.14))this.x=nx;
-            if(!this.blocked(this.x,nz,obstacles,.14))this.z=nz;
+            if(!this.blocked(nx,this.z,obstacles,this.clearance))this.x=nx;
+            if(!this.blocked(this.x,nz,obstacles,this.clearance))this.z=nz;
         }
         this.face = Math.atan2(dx,dz);
         this.walk += dt*12*multiplier;
@@ -60,7 +61,7 @@ export class Player {
                 const x=a+dx,z=b+dz,k=z*cols+x;
                 if (x<0||x>=cols||z<0||z>=rows||previous.has(k)) continue;
                 const q=world(x,z);
-                if (this.blocked(q.x,q.z,obstacles)) continue;
+                if (this.blocked(q.x,q.z,obstacles,this.clearance+.015)) continue;
                 previous.set(k,id);queue.push(k);
             }
         }

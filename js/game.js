@@ -1,22 +1,22 @@
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.0";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.0";
-import {STAGES,layoutFor} from "./stages/index.js?v=8.0";
-import {Player} from "./player.js?v=8.0";
-import {itemName} from "./inventory.js?v=8.0";
-import {actionHint} from "./dialogue.js?v=8.0";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.0";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.0";
-import {Investigation} from "./systems/investigation.js?v=8.0";
-import {createShift,workInteraction} from "./systems/work.js?v=8.0";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.0";
-import {Tutorial} from "./tutorial.js?v=8.0";
-import {load,save,defaults} from "./storage.js?v=8.0";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.1";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.1";
+import {STAGES,layoutFor} from "./stages/index.js?v=8.1";
+import {Player} from "./player.js?v=8.1";
+import {itemName} from "./inventory.js?v=8.1";
+import {actionHint} from "./dialogue.js?v=8.1";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.1";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.1";
+import {Investigation} from "./systems/investigation.js?v=8.1";
+import {createShift,workInteraction} from "./systems/work.js?v=8.1";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.1";
+import {Tutorial} from "./tutorial.js?v=8.1";
+import {load,save,defaults} from "./storage.js?v=8.1";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
     constructor(data=load()){
         this.data=data;this.stageIndex=Math.min(Math.max(data.stage,0),STAGES.length-1);
-        this.scene="store";this.layout=layoutFor(this.stage);this.phase="ready";this.player=new Player();this.run=null;
+        this.scene="store";this.layout=layoutFor(this.stage);this.phase="ready";this.player=new Player();this.player.clearance=.26;this.run=null;
         this.pending=null;this.events=[];this.toast="";this.toastUntil=0;this.inputCount=0;
         this.tutorial=null;this.inspection=null;this.investigation=new Investigation(this);this.practiceStage=0;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;this.lastInteraction=null;this.serial=0;
     }
@@ -35,7 +35,7 @@ export class Game{
     }
     enterStreet(){
         this.scene="street";this.phase="street";this.player.x+=STREET_CENTERS[this.stageIndex];this.player.z=Math.max(7.0,this.player.z);this.player.bounds=STREET_BOUNDS;this.player.route=[];this.pending=null;this.nearestId=null;this.serial++;
-        const next=this.nextStore;this.cameraAngle=next<0?Math.PI:next>this.stageIndex?-Math.PI/2:Math.PI/2;this.player.face=next<0?0:next>this.stageIndex?Math.PI/2:-Math.PI/2;
+        const next=this.nextStore;this.cameraAngle=next<0?Math.PI:next>this.stageIndex?-Math.PI/2:Math.PI/2;this.syncFacing();
         this.announce(this.nextStore<0?"모든 사건 해결! 마을을 자유롭게 둘러보세요.":"다음 근무지 · "+STAGES[this.nextStore].store);
     }
     enterStore(index){
@@ -59,7 +59,7 @@ export class Game{
     switchStage(index){
         if(!Number.isInteger(index)||!STAGES[index])return;
         this.tutorial=null;this.inspection=null;this.stageIndex=index;this.layout=layoutFor(this.stage);this.data.stage=index;this.save();
-        this.scene="store";this.phase="ready";this.run=null;this.player=new Player();this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
+        this.scene="store";this.phase="ready";this.run=null;this.player=new Player();this.player.clearance=.26;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
         this.pending=null;this.events=[];this.toast="";this.serial++;
     }
     start(){
@@ -78,7 +78,7 @@ export class Game{
         this.player.route=[];this.player.walk=0;this.pending=null;this.run.speech=null;
     }
     beginRun(tutorial=false,variant=0){
-        this.scene="store";this.inspection=null;this.player=new Player();this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
+        this.scene="store";this.inspection=null;this.player=new Player();this.player.clearance=.26;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
         this.pending=null;this.events=[];this.toast="";this.serial++;
         this.run=createShift(this.stage,this.data.wait,tutorial,this.data.limit,this.data.complexity??5,variant);
         this.phase="running";if(this.patioOpen&&!tutorial)this.player.bounds=SHIFT_BOUNDS;this.log("새 근무 시작");
@@ -98,15 +98,18 @@ export class Game{
     pause(){if(this.canMove){this.pausedFrom=this.phase;this.phase="paused";this.player.walk=0;}}
     resume(){if(this.phase==="paused")this.phase=this.pausedFrom||"running";}
     resetData(){this.data=defaults();this.switchStage(0);}
+    syncFacing(){this.player.face=Math.atan2(-Math.sin(this.cameraAngle),-Math.cos(this.cameraAngle));}
     rotate(delta,pitch=0){if(this.canMove){
         this.cameraAngle=Math.atan2(Math.sin(this.cameraAngle+delta),Math.cos(this.cameraAngle+delta));
         this.cameraPitch=Math.max(-.85,Math.min(.45,this.cameraPitch+pitch));
+        this.syncFacing();
     }}
     toggleView(){this.data.view=this.data.view==="third"?"close":"third";this.cameraPitch=-.23;this.save();}
     faceTarget(p,dt=1){if(this.data.view==="third"||!p)return;
         const dx=p.x-this.player.x,dz=p.z-this.player.z;if(Math.hypot(dx,dz)<.08)return;
         const a=Math.atan2(-dx,-dz),d=Math.atan2(Math.sin(a-this.cameraAngle),Math.cos(a-this.cameraAngle));
         this.cameraAngle+=d*Math.min(1,dt*8);
+        this.syncFacing();
     }
     lineClear(a,b){
         const n=Math.max(1,Math.ceil(dist(a,b)/.22));
@@ -225,6 +228,7 @@ export class Game{
                 }
             }
         }
+        this.syncFacing();
         if(this.phase!=="running")return;
         tickCustomers(this,dt);
         this.tutorial?.update(this);
@@ -241,6 +245,7 @@ export class Game{
             if(done&&this.pending&&p?.id==="exit"&&dist(this.player,p)<.65){this.player.move(p.x-this.player.x,p.z-this.player.z,dt,this.obstacles);}
             else if(done)this.pending=null;
         }
+        this.syncFacing();
         if(this.phase==="offDuty"&&this.player.z>6.66&&Math.abs(this.player.x-EXIT.x)<.8)this.enterStreet();
     }
     finishIfComplete(){

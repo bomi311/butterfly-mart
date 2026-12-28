@@ -1,9 +1,8 @@
-import {WORLD_SCALE} from "./street.js?v=8.0";
+import {WORLD_SCALE} from "./street.js?v=8.1";
 // High, close follow-camera. Never remove store meshes to get a clear view.
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 // Exact segment intersection, shared by camera collision and label occlusion.
@@ -31,9 +30,9 @@ export class Camera {
         const snap=this.serial!==g.serial||g.data.reduced||this.angle===undefined||close!==this.close;
         this.close=close;this.firstPerson=false;
         this.fov=(close?72:66)*Math.PI/180;
-        const f=snap?1:1-Math.exp(-dt*14);this.serial=g.serial;
+        this.serial=g.serial;
         this.x=g.player.x;this.z=g.player.z;
-        this.angle=snap?g.cameraAngle:this.angle+angleDiff(this.angle,g.cameraAngle)*f;
+        this.angle=g.cameraAngle;
         const s=Math.sin(this.angle),c=Math.cos(this.angle);
         const desired=close?2.65:4.10,shoulder=close?.46:.15;
         const eyeY=2.96,anchorY=1.79;

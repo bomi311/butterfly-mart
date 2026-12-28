@@ -1,13 +1,13 @@
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=8.0";
-import {STAGES} from "./stages/index.js?v=8.0";
-import {LOAD} from "./systems/chores.js?v=8.0";
-import {Mesh} from "./mesh.js?v=8.0";
-import {makeStore,product} from "./store-art.js?v=8.0";
-import {person,prop,shadow} from "./characters.js?v=8.0";
-import {actorIds} from "./customers.js?v=8.0";
-import {Camera,segmentBox} from "./camera.js?v=8.0";
-import {Graphics} from "./graphics.js?v=8.0";
-import {labelVisible} from "./label-visibility.js?v=8.0";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=8.1";
+import {STAGES} from "./stages/index.js?v=8.1";
+import {LOAD} from "./systems/chores.js?v=8.1";
+import {Mesh} from "./mesh.js?v=8.1";
+import {makeStore,product} from "./store-art.js?v=8.1";
+import {person,prop,shadow} from "./characters.js?v=8.1";
+import {actorIds} from "./customers.js?v=8.1";
+import {Camera,segmentBox} from "./camera.js?v=8.1";
+import {Graphics} from "./graphics.js?v=8.1";
+import {labelVisible} from "./label-visibility.js?v=8.1";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -27,7 +27,7 @@ export class Renderer{
         if(g.scene==="street"){
             this.street??=makeStreet(STAGES);this.visibleFixtures=[];
             this.camera.update(g,this.cssW/this.cssH,dt);
-            const m=new Mesh();shadow(m,g.player.x,g.player.z);person(m,g.data.reduced?{...g.player,walk:0}:g.player,"#80aa8b",true);
+            const m=new Mesh();shadow(m,g.player.x,g.player.z);person(m,{...g.player,face:this.camera.angle+Math.PI,walk:g.data.reduced?0:g.player.walk},"#80aa8b",true);
             this.graphics.draw(this.camera,[this.street.mesh],m);this.drawLabels(dt);return;
         }
         if(this.lastStage!==s.id){this.graphics.clearCache();this.store=makeStore(s,l);this.patio=makePatio(s);this.lastStage=s.id;}
@@ -47,19 +47,20 @@ export class Renderer{
         const gifts=r?.inventory.gifts??1;
         if(gifts>0){
             if(s.id===3)prop(m,"gift",l.hot.x,1.26,l.hot.z-.39,s);
-            else prop(m,"gift",-7.02,s.id===1?1.12:1.02,2.55,s);
+            else prop(m,"gift",-7.02,s.id===1?1.12:1.02,2.08,s);
         }
         const coffee=l.coolers.find(o=>o.id==="coffee"),drinks=r?.inventory.drinks??[0,2,1][g.stageIndex];
         for(let j=0;j<Math.min(6,drinks);j++)product(m,"coffee",coffee.x-coffee.w/2+.28+j*.28,1.64,coffee.z+.70,["#b17b51","#a87555","#c59b77"][s.id-1]);
         // Actual stock boxes on the accessible surface, not a generic invisible action.
         for(let j=0;j<Math.min(r?.inventory.boxes??4,4);j++)prop(m,"box",-7.33+j*.44,1.36,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
-        shadow(m,g.player.x,g.player.z);person(m,g.data.reduced?{...g.player,walk:0}:g.player,"#80aa8b",true);
+        const avatar={...g.player,face:this.camera.angle+Math.PI,walk:g.data.reduced?0:g.player.walk};
+        shadow(m,avatar.x,avatar.z);person(m,avatar,"#80aa8b",true);
         const carry=(a,kind)=>{
             const x=a.x+Math.sin(a.face)*.37/WORLD_SCALE,z=a.z+Math.cos(a.face)*.37/WORLD_SCALE;
             prop(m,kind,x,.79,z,s);
         };
-        if(r?.inventory.hand&&!g.travelling)carry(g.player,r.inventory.hand);
+        if(r?.inventory.hand&&!g.travelling)carry(avatar,r.inventory.hand);
         for(const id of actorIds){
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);const model=a.state==="eating"?{...a,z:5.40,walk:0}:g.data.reduced?{...a,walk:0}:a;person(m,model,g.info(id).color);

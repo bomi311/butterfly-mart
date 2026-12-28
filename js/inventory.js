@@ -1,4 +1,4 @@
-import {isPaper,paperLabel} from "./cases.js?v=8.0";
+import {isPaper,paperLabel} from "./cases.js?v=8.1";
 export class Inventory {
     constructor() {
         this.drinks=0;

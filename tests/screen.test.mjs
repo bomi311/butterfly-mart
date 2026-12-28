@@ -179,3 +179,13 @@ ids.get("finale-close").onclick();ui.render();assert.equal(ids.get("finale").hid
 ids.get("finale-open").onclick();ui.render();assert.equal(ids.get("finale").hidden,false);
 ids.get("finale-replay").onclick();ui.render();assert.equal(game.phase,"running");assert.equal(game.stage.id,1);assert.equal(ids.get("finale").hidden,true);
 console.log("PASS all-branch finale, replay, reopen, persistable best results");
+
+// Camera is behind the same avatar when looking into the service aisle or reversing.
+game.switchStage(2);game.start();game.data.reduced=true;game.data.view="close";
+const westWall=game.layout.partitions.find(o=>o.d>3);
+const westShelf=game.layout.shelves.filter(o=>["noodles","snacks","supplies"].includes(o.id)).sort((a,b)=>a.x-b.x)[0];
+game.player.x=(westWall.x+westWall.w/2+westShelf.x-westShelf.w/2)/2;game.player.z=.4;
+game.rotate(-game.cameraAngle);renderer.draw();ui.render();debug("mart-v81-wide-aisle");
+game.rotate(Math.PI);renderer.draw();ui.render();debug("mart-v81-turned-avatar");
+assert(Math.abs(Math.sin(game.player.face-renderer.camera.angle-Math.PI))<1e-6);
+console.log("PASS wide stockroom corridor render and synced 180-degree camera/character turn");

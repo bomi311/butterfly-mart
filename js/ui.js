@@ -1,10 +1,10 @@
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.0";
-import {FinaleView} from "./finale-view.js?v=8.0";
-import {campaignSummary} from "./systems/campaign.js?v=8.0";
-import {isPaper} from "./cases.js?v=8.0";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.0";
-import {STAGES} from "./stages/index.js?v=8.0";
-import {decode} from "./storage.js?v=8.0";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.1";
+import {FinaleView} from "./finale-view.js?v=8.1";
+import {campaignSummary} from "./systems/campaign.js?v=8.1";
+import {isPaper} from "./cases.js?v=8.1";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.1";
+import {STAGES} from "./stages/index.js?v=8.1";
+import {decode} from "./storage.js?v=8.1";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
