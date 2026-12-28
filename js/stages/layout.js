@@ -6,7 +6,7 @@ export const CASHIER={x:6.1,z:4.05};
 export const QUEUE_POINTS=[{x:6.1,z:1.98},{x:6.1,z:.78},{x:6.1,z:-.42}];
 export const STOCK_DOOR={x:-6.45,z:-2.12};
 
-const shelf=(id,name,x,z,w,d,type)=>({id,name,x,z,w,d,type,height:1.95});
+const shelf=(id,name,x,z,w,d,type)=>({id,name,x,z,w,d,type,height:1.42});
 const cooler=(id,name,x,w,type)=>({id,name,x,z:-5.67,w,d:1.18,type,height:2.73});
 const wall=(x,z,w,d)=>({x,z,w,d,height:3.08,type:"wall"});
 
@@ -44,7 +44,7 @@ export function layoutFor(s){
     };
     const item={lost:{x:7.63,z:-.63,y:1.10,approach:{x:6.72,z:-.42}},stock:{x:stockSide.x,z:stockSide.z,y:1.38,approach:{x:-6.92,z:stockSide.z}},counter:{x:7.38,z:3.05,y:1.11,approach:{x:7.38,z:3.94}}}[s.itemLocation];
     const spread=s.itemLocation==="stock"?.36:.31;
-    const documents=[-spread,0,spread].map(offset=>({...item,x:s.itemLocation==="counter"?item.x+offset:item.x,z:s.itemLocation==="counter"?item.z:item.z+offset}));
+    const documents=[-spread,0,spread,-spread/2,spread/2].map((offset,i)=>({...item,x:s.itemLocation==="counter"?item.x+offset:item.x+(i>2?.18:0),z:s.itemLocation==="counter"?item.z:item.z+offset}));
     return {bounds:BOUNDS,entrance:ENTRANCE,cashier:CASHIER,queue:QUEUE_POINTS,stockDoor:STOCK_DOOR,
         shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,points,item,documents,
         guestWait:{x:-3.3,z:4.94},finderWait:{x:5.1,z:.57},customerSnack:{x:snacks.x+snacks.w/2+.26,z:snacks.z+.55},

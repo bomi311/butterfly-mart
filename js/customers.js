@@ -1,10 +1,14 @@
+import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=8.0";
+import {addMess,PATIO_WALLS} from "./systems/chores.js?v=8.0";
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=7.1";
-import {Player} from "./player.js?v=7.1";
-export const actorIds=["regular","guest","finder","visitor"];
+import {milestone} from "./systems/timeline.js?v=8.0";
+import {Player} from "./player.js?v=8.0";
+export const actorIds=["regular","guest","finder","visitor","diner","rude"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:["현우","은서","지호"][s.id-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
+    if(id==="diner")return s.id>=2?{name:s.id===2?"서윤":"하준",role:"취식 손님",color:"#c0aa81",arrival:9}:null;
+    if(id==="rude")return s.id===3?{name:"성민",role:"항의 손님",color:"#bc7776",arrival:15}:null;
     return s[id];
 }
 export const isShopper=id=>id!=="finder";
@@ -12,7 +16,8 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const sameTarget=(a,b)=>a&&distance(a,b)<.32;
 function setState(a,state,t){if(a.state!==state){a.state=state;a.since=t;a.goal=null;a.route=[];}}
 function travel(g,a,target,dt,{radius=.27,staff=false,repath=false}={}){
-    const obs=staff?g.layout.obstacles:g.layout.customerObstacles;
+    const base=staff?g.layout.obstacles:g.layout.customerObstacles;
+    const obs=a.state==="leaving"?[...base,...PATIO_WALLS]:base;
     if(distance(a,target)<=radius+.15){a.route=[];a.walk=0;return true;}
     const t=g.elapsed;
     if(!sameTarget(a.goal,target)||(!a.route.length&&t>=a.repathAt)||(repath&&t>=a.repathAt)){
@@ -34,10 +39,15 @@ function seek(g,a,dt,staff=false){
     travel(g,a,target,dt,{radius:target===p?(distance(a,p)<2.65?.30:1.20):.25,staff,repath:true});
     return g.canTalk(a.id,2.65);
 }
-function goQueue(g,a){if(!g.run.queue.includes(a.id))g.run.queue.push(a.id);setState(a,"queue",g.elapsed);}
+function goQueue(g,a){if(!g.run.queue.includes(a.id)){g.run.queue.push(a.id);a.queueAt??=g.elapsed;}setState(a,"queue",g.elapsed);}
 function removeQueue(g,id){g.run.queue=g.run.queue.filter(k=>k!==id);}
-export function leave(g,id){
+export function leave(g,id,reason=""){
     const a=g.run.actors[id];if(!a||a.state==="leaving")return;
+    if(reason){
+        const text=id==="guest"?(g.run.returned?"계산을 이렇게 오래 기다려야 하나요? 그냥 갈게요!":"이렇게 오래 기다렸는데 해결도 못 해 주시나요? 그냥 갈게요!"):id==="finder"?"부탁드린 건 못 받겠네요. 시간이 없어서 갑니다.":"언제까지 기다려야 해요? 그냥 갈게요!";
+        g.speak(id,text);g.run.complaints.push({id,name:g.info(id).name,text});
+        milestone(g,"complaint-"+id,g.info(id).name+" · 요청 미해결로 항의 후 퇴장");
+    }
     if(id==="guest"&&!g.run.returned){g.run.guestLeftAt=g.elapsed;milestone(g,"missed",g.stage.guest.name+"이 기다리다 떠남");}
     if(a.basket==="drink"&&!a.paid)g.run.inventory.drinks++;
     if(a.basket==="snack"&&!a.paid)g.run.inventory.snacks++;
@@ -75,14 +85,15 @@ function customerLoss(g,a){
     const r=g.run;
     if(a.id!=="guest"||r.returned||a.lossAsked||!g.canHearLoss())return;
     if(g.canTalk(a.id,2.6)&&g.elapsed-a.talkedAt>=3.4&&g.elapsed>=(r.bubbles[a.id]?.until||0)&&!g.speechBusy(a.id)){
-        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak(a.id,g.stage.guest.line);g.recordClue("claim",g.stage.guest.line);
+        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak(a.id,g.run.case.guestLine);g.recordClue("claim",g.run.case.guestLine);
     }
 }
 function tickShopper(g,a,dt){
     const r=g.run,i=r.inventory,t=g.elapsed,l=g.layout,id=a.id,guest=id==="guest";
     const shelf=guest?l.points.fridge:l.customerSnack;
     if(a.state==="enter"){setState(a,"browse",t);return;}
-    if(!g.tutorial&&guest&&a.deadline!==null&&t>a.deadline&&!r.returned){leave(g,id);return;}
+    if(!g.tutorial&&guest&&a.deadline!==null&&t>a.deadline&&!r.returned){leave(g,id,"impatient");return;}
+    if(!g.tutorial&&!guest&&a.queueAt!==undefined&&!a.paid&&t-a.queueAt>22){leave(g,id,"impatient");return;}
     if(guest&&r.returned&&a.paid&&a.state!=="leaving"){leave(g,id);return;}
     switch(a.state){
         case "browse":
@@ -146,7 +157,7 @@ function tickShopper(g,a,dt){
 }
 function tickFinder(g,a,dt){
     const t=g.elapsed,r=g.run,s=g.stage,l=g.layout;
-    if(!g.tutorial&&t>=s.finder.leave||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id);return;}
+    if(!g.tutorial&&t>=s.finder.leave||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id,!r.gifted?"impatient":"");return;}
     if(a.state==="enter"){setState(a,r.foundAvailable?"report":"deliver",t);return;}
     if(a.state==="deliver"){
         // Practice only: demonstrate the delivery. In the main game the evidence is already in place.
@@ -156,7 +167,7 @@ function tickFinder(g,a,dt){
         }
     }else if(a.state==="report"){
         if(seek(g,a,dt,true)){
-            if(!a.reported&&!g.speechBusy(a.id)){a.reported=true;r.finderTalked=true;a.talkedAt=t;g.speak(a.id,s.finder.line);g.recordClue("witness",s.finder.line);}
+            if(!a.reported&&!g.speechBusy(a.id)){a.reported=true;r.finderTalked=true;a.talkedAt=t;g.speak(a.id,r.case.finderLine);g.recordClue("witness",r.case.finderLine);}
             else if(a.reported&&t-a.talkedAt>4.2&&!g.speechBusy(a.id)){a.giftAsked=true;a.talkedAt=t;g.speak(a.id,s.finder.giftLine);g.remember(s.finder.giftLine);setState(a,"waitGift",t);}
         }
     }else if(a.state==="waitGift"){
@@ -164,19 +175,67 @@ function tickFinder(g,a,dt){
         if(g.canTalk(a.id,2.4))face(a,g.player);
     }
 }
+function tickExtra(g,a,dt){
+    const r=g.run,t=g.elapsed;
+    if(a.id==="diner"){
+        const seat={x:-6.02,z:4.86};
+        if(a.state==="enter")setState(a,"toSeat",t);
+        if(a.state==="toSeat"&&travel(g,a,seat,dt,{radius:.2})){
+            setState(a,"eating",t);a.face=Math.PI;a.basket="snack";g.log(g.info(a.id).name+" · 테이블 취식");
+        }
+        if(a.state==="eating"&&t-a.since>5){a.basket=null;addMess(g,"trash",-5.25,4.86);leave(g,a.id);}
+    }else{
+        if(a.state==="enter"){setState(a,"argue",t);a.deadline=t+11;}
+        if(a.state==="argue"){
+            seek(g,a,dt);
+            if(!a.reported&&g.canTalk(a.id,3.2)){a.reported=true;a.deadline=Math.max(a.deadline,t+5);g.speak(a.id,"저기요! 왜 이렇게 기다리게 해요? 지금 좀 와 봐요!");}
+            if(t>=a.deadline){
+                r.disruptions++;addMess(g,"broken",a.x,a.z);
+                g.speak(a.id,"됐어요! 다시는 여기 안 와요!");milestone(g,"disruption","항의 손님이 상품을 떨어뜨리고 퇴장함");
+                leave(g,a.id);
+            }
+        }
+    }
+}
+function tickDepart(g,a,dt){
+    a.bounds=DEPARTURE_BOUNDS;
+    if(travel(g,a,EXIT,dt,{radius:.28,staff:a.id==="finder"})){
+        g.run.present[a.id]=false;if(g.run.speech?.id===a.id&&!g.run.aftermath?.remaining)g.run.speech=null;
+        g.log(g.info(a.id).name+" 퇴장");
+    }
+}
+// At the fixed round end, show consequences without advancing the shift clock.
+export function prepareAftermath(g){
+    const r=g.run,from=r.complaints.length;
+    for(const id of actorIds){
+        if(!r.present[id])continue;
+        const a=r.actors[id];if(a.state==="leaving")continue;
+        const unmet=id==="guest"?(!r.returned||!r.served.guest):id==="finder"?!r.gifted:["regular","visitor"].includes(id)?a.basket&&!a.paid&&r.elapsed>=r.limit:false;
+        if(unmet)leave(g,id,"shift");
+        else if(a.state==="eating"){a.basket=null;addMess(g,"trash",-5.25,4.86);leave(g,id);}
+        else if(a.state==="argue"){r.disruptions++;addMess(g,"broken",a.x,a.z);leave(g,id,"shift");}
+        else {if(id==="guest"&&r.returned)g.speak(id,"정말 감사합니다. 덕분에 잘 해결됐어요!");leave(g,id);}
+    }
+    const lines=r.complaints.slice(from);
+    if(lines.length)r.aftermath={remaining:Math.max(6,lines.length*2.25),total:Math.max(6,lines.length*2.25),lines};
+}
+export function tickDepartures(g,dt){for(const id of actorIds){const a=g.run?.present[id]&&g.run.actors[id];if(a?.state==="leaving")tickDepart(g,a,dt);}}
+export function tickAftermath(g,dt){
+    const r=g.run,a=r.aftermath;
+    a.remaining=Math.max(0,a.remaining-dt);
+    tickDepartures(g,dt);
+}
 export function tickCustomers(g,dt){
     const r=g.run;
     for(const id of actorIds){
         const info=actorInfo(g.stage,id);
+        if(!info||g.tutorial&&["diner","rude"].includes(id))continue;
         if(!r.arrived[id]&&(g.tutorial?g.tutorial.canSpawn(id):g.elapsed>=info.arrival))spawn(g,id);
         if(!r.present[id])continue;
         const a=r.actors[id];
-        if(a.state==="leaving"){
-            if(travel(g,a,g.layout.entrance,dt,{radius:.28,staff:id==="finder"})){
-                r.present[id]=false;if(r.speech?.id===id)r.speech=null;
-                g.log(info.name+" 퇴장");
-            }
-        }else if(isShopper(id))tickShopper(g,a,dt);
+        if(a.state==="leaving")tickDepart(g,a,dt);
+        else if(id==="diner"||id==="rude")tickExtra(g,a,dt);
+        else if(isShopper(id))tickShopper(g,a,dt);
         else tickFinder(g,a,dt);
     }
 }

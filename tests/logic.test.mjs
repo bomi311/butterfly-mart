@@ -46,7 +46,7 @@ for(let k=0;k<3;k++){
         const t=g.elapsed;advance(g,5);assert.equal(g.elapsed,t);
         // Initial draft is deliberately wrong; choosing the right slot is a real operation.
         assert.equal(g.inspection.draft.time,"00:20");
-        g.changeSign("time",1);g.changeSign("stop",-1);
+        for(const f of ["time","stop"])for(let j=0;g.inspection.draft[f]!==g.run.case.correct[f]&&j<5;j++)g.changeSign(f,1);
         assert.deepEqual(g.inspection.draft,g.run.case.correct);
         assert(g.saveSign());assert(g.run.signSaved);assert.equal(g.run.returned,false);
     }else{
@@ -109,6 +109,7 @@ until(wrong,()=>wrong.checkoutCustomer,10);wrong.interact("counter");
 until(wrong,()=>wrong.run.actors.guest?.stockAsked,15);moveAct(wrong,"stock");moveAct(wrong,"fridge");
 moveAct(wrong,"counter");until(wrong,()=>wrong.checkoutCustomer,15);wrong.interact("counter");
 until(wrong,()=>wrong.run.foundAvailable,20);if(!wrong.run.clues.claim){until(wrong,()=>wrong.canHearLoss(),15);moveAct(wrong,"guest");}until(wrong,()=>wrong.run.clues.claim,15);
+if(!wrong.run.clues.witness){until(wrong,()=>wrong.run.present.finder,20);moveAct(wrong,"finder");}
 moveAct(wrong,"window");wrong.closeInspection();moveAct(wrong,"evidence");
 const bad=wrong.run.case.papers.find(p=>!paperMatches(wrong.run.case,p));wrong.choosePaper(bad.id);wrong.flipInspection();assert(wrong.takeInspected());
 moveAct(wrong,"guest");assert.equal(wrong.run.returned,false);assert.equal(wrong.run.inventory.hand,bad.id);assert.equal(wrong.run.wrongReturns,1);

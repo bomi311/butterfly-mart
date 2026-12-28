@@ -1,4 +1,4 @@
-import {isPaper,paperLabel} from "./cases.js?v=7.1";
+import {isPaper,paperLabel} from "./cases.js?v=8.0";
 export class Inventory {
     constructor() {
         this.drinks=0;
@@ -27,6 +27,6 @@ export class Inventory {
 export function itemName(kind,s){
     if(isPaper(kind))return paperLabel(kind,s);
     if(kind==="decoy")return ["주황 봉투","보라색 쿠폰","빨간 봉투"][s.id-1];
-    return ({box:s.drink+" 상자",drink:s.drink,paidDrink:"계산한 "+s.drink,
+    return ({"delivery-box":"물류 상자",box:s.drink+" 상자",drink:s.drink,paidDrink:"계산한 "+s.drink,
         gift:s.gift,lost:s.item,snack:"간식",paidSnack:"계산한 간식"})[kind]||"빈손";
 }

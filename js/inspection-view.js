@@ -1,4 +1,4 @@
-import {markSymbol,noticeText,routeText} from "./cases.js?v=7.1";
+import {markSymbol,noticeText,routeText} from "./cases.js?v=8.0";
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{
     const e=document.createElement(tag);e.textContent=text;
@@ -16,7 +16,7 @@ export function knownClue(g,k){
     if(!r)return null;
     if(r.clues[k])return r.clues[k];
     if(!g.investigation.knows(k))return null;
-    return ({claim:g.stage.guest.line,witness:g.stage.finder.line,notice:noticeText(r.case),
+    return ({claim:r.case.guestLine,witness:r.case.finderLine,notice:noticeText(r.case),
         route:r.case.kind==="sign"?routeText(r.case):null})[k];
 }
 export function evidenceTable(g){
@@ -30,8 +30,8 @@ export function evidenceTable(g){
     }
     return table([c.object,c.codeLabel,c.markLabel],c.papers.map(p=>{
         const o=r.observed[p.id]||{};
-        const code=o.code||(g.notes.includes(p.label+" · "+c.codeLabel+" "+p.code)?p.code:null);
-        const mark=o.mark||(g.notes.includes(p.label+" · "+c.markLabel+" "+p.mark)?p.mark:null);
+        const code=o.code;
+        const mark=o.mark;
         return [p.label,code||"미확인",mark?markSymbol(mark)+" "+mark:"미확인"];
     }),"paper-table");
 }
@@ -64,8 +64,8 @@ export function renderInspection(ui){
         content.append(instruction("손님의 기억과 이 정보의 관계를 추리하세요."));
         const poster=node("div","","poster-sheet");
         poster.append(node("small","BUTTERFLY MART · 안내"),node("h3",v.kind==="route"?"오늘의 공식 배차표":c.noticeTitle));
-        poster.append(v.kind==="route"?table(["목적지","운행","출발","정류장"],c.routes,"poster-table"):table([c.field,c.codeLabel],c.rows,"poster-table"));
-        if(v.kind==="route")poster.append(node("p","정상편과 임시편이 함께 기재되어 있습니다.","poster-footer"));
+        poster.append(v.kind==="route"?table(["목적지","운행","출발","정류장",...(c.complexity===5?["상태"]:[])],c.routes,"poster-table"):table([c.field,c.codeLabel],c.rows,"poster-table"));
+        if(v.kind==="route")poster.append(node("p","정상편과 임시편이 함께 기재되어 있습니다. 운행 상태도 확인하세요.","poster-footer"));
         content.append(poster);
     }else if(v.kind==="sign"){
         $("inspection-title").textContent="창문 셔틀 안내판 · 수정";
@@ -96,7 +96,7 @@ export function renderInspection(ui){
         if(front)sheet.append(node("span",c.name,"document-heading"),node("span",c.codeLabel,"doc-meta"),node("strong",doc.code,"doc-number"),
             node("span",parcel?"배송 이름 스티커가 뒤바뀜 · 반대편 태그 확인":"원본 확인용 · 뒷면에 확인 도장","doc-bottom"));
         else sheet.append(node("span",c.markLabel,"document-heading"),node("span",markSymbol(doc.mark),"doc-stamp"),
-            node("strong",doc.mark+(parcel?" 케이크":" 도장"),"doc-mark"),node("span","클릭하면 앞면으로 돌아갑니다","doc-bottom"));
+            node("strong",doc.mark,"doc-mark"),node("span","클릭하면 앞면으로 돌아갑니다","doc-bottom"));
         content.append(sheet);
         const buttons=node("div","","inspect-actions");
         if(v.fromTray)buttons.append(button("← 보관대로",redraw(()=>g.backToTray())));
@@ -113,5 +113,5 @@ export function renderInspection(ui){
         const card=node("div","","inspect-clue");card.append(node("strong",label),node("p",knownClue(g,k)||"아직 확인하지 않았어요."));clues.append(card);
     }
     if(c.kind!=="sign")clues.append(node("h4","조사한 물건"),evidenceTable(g));
-    clues.append(instruction(c.kind==="sign"?"운행 종류와 목적지를 함께 확인하세요.":"두 조건이 모두 맞는지 직접 판단하세요."));
+    clues.append(instruction(c.kind==="sign"?"운행 종류와 목적지를 함께 확인하세요.":"번호, 도장·태그, 유효 여부까지 실제 단서를 비교하세요."));
 }

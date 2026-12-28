@@ -1,0 +1,27 @@
+/* The dawn is a distinct epilogue, not another shift-result dialog. */
+.finale{position:absolute;inset:0;z-index:12;isolation:isolate;overflow:hidden;background:linear-gradient(120deg,#152c31f5 0%,#30504bf2 56%,#ac7954f2 100%);color:#fff5d9;padding:clamp(14px,2.4vw,38px);display:flex;}
+.finale-sunrise{position:absolute;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 82% 74%,#efb97075,transparent 48%);}
+.finale-sun{position:absolute;width:38%;aspect-ratio:1;right:-8%;bottom:-43%;border-radius:50%;background:radial-gradient(circle,#fff4c5,#f2b76a 70%);box-shadow:0 0 80px #ffcf8355;opacity:.72;animation:sunrise 1.8s ease-out both;}
+.finale-butterfly{position:absolute;left:35%;top:12%;font-size:clamp(28px,5vw,70px);opacity:.75;animation:butterfly-arrive 2s ease-out both;}
+@keyframes sunrise{from{transform:translateY(25%);opacity:.25}to{transform:none;opacity:.72}}
+@keyframes butterfly-arrive{from{transform:translate(-24px,36px) rotate(-15deg);opacity:0}to{transform:none;opacity:.75}}
+.finale-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:16px 36px;width:100%;min-height:0;align-items:stretch;}
+.finale-hero{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;}
+#finale-badge{color:#f9d88a;font-size:12px;font-weight:850;letter-spacing:.06em;}
+.finale-brand{letter-spacing:.22em;font-size:10px;color:#bbcfbf;font-weight:800;}
+#finale-title{font-size:clamp(28px,4vw,57px);line-height:1.08;letter-spacing:-.075em;color:#fff4cc;font-weight:900;}
+#finale-text{font-size:clamp(12px,1.05vw,16px);line-height:1.6;max-width:460px;color:#e1e1ca;}
+.finale-report{display:flex;align-items:center;gap:12px;margin-top:5px;border-top:1px solid #d5dcb74a;padding-top:12px;}
+.finale-rank{width:66px;height:66px;display:grid;place-items:center;flex-shrink:0;border:1px solid #f3d998;border-radius:16px;color:#ffe2a1;background:#866e44a3;font-size:42px;font-weight:900;}
+.finale-report small{color:#dce4cd;font-size:11px;}.finale-report strong{display:block;font-size:25px;font-variant-numeric:tabular-nums;}
+#finale-count{font-size:12px;color:#d5dfc2;}
+.finale-stories{min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:center;}
+.finale-stories>h3{font-size:19px;color:#ffdf9d;margin:0;}
+#finale-stories{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+.finale-memory{display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid #e5e4ba50;background:#142d28ab;border-radius:10px;}
+.finale-mark{color:#ffe098;font-size:23px;flex-shrink:0;}
+.finale-memory-copy small{font-size:10px;color:#d9d4a9;}.finale-memory h3{font-size:15px;line-height:1.35;}.finale-memory p{font-size:12px;color:#e0e6d1;line-height:1.45;}
+.finale-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid #e1dcc34d;}
+.finale-footer>p{font-size:12px;color:#e6dec7;}.finale-footer>div{display:flex;gap:7px;flex-shrink:0;}
+@media(max-height:800px){.finale{padding:16px 24px}.finale-layout{gap:8px 22px}#finale-title{font-size:36px}#finale-text{font-size:13px}.finale-report{padding-top:7px}.finale-memory{padding:6px 9px}.finale-rank{width:50px;height:50px;font-size:32px}}
+@media(max-width:700px){.finale{padding:12px}.finale-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.finale-hero{gap:4px}#finale-title{font-size:28px}#finale-text{font-size:12px}.finale-report{margin:0}.finale-stories{justify-content:flex-start}.finale-footer{flex-wrap:wrap;justify-content:center}.finale-footer>p{display:none}.finale-footer button{font-size:12px;padding:7px 10px}}

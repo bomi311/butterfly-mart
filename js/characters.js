@@ -1,15 +1,24 @@
-import {product} from "./store-art.js?v=7.1";
+import {WORLD_SCALE} from "./street.js?v=8.0";
+import {product} from "./store-art.js?v=8.0";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
-    const sy=Math.sin(face),cy=Math.cos(face),height=1.20;
+    const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";
     const at=(a,y,b,rx,ry,rz,col)=>{
-        m.sphere(x+a*cy+b*sy,y*height+bob,z-a*sy+b*cy,rx*1.06,ry*height,rz*1.06,col);
+        m.sphere(x+(a*cy+b*sy)/WORLD_SCALE,(seated?y*height-.34:y*height)+bob,z+(-a*sy+b*cy)/WORLD_SCALE,rx*1.06/WORLD_SCALE,ry*height,rz*1.06/WORLD_SCALE,col);
     };
     const stride=Math.sin(p.walk||0)*.075;
-    at(-.14,.15,.06+stride,.115,.12,.16,"#344e4a");
-    at(.14,.15,.06-stride,.115,.12,.16,"#344e4a");
-    at(-.13,.34,stride,.105,.18,.10,"#68786c");
-    at(.13,.34,-stride,.105,.18,.10,"#68786c");
+    if(seated){
+        for(const a of [-.14,.14]){
+            at(a,.40,.32,.115,.10,.16,"#344e4a");
+            at(a,.53,.24,.105,.17,.105,"#68786c");
+            at(a,.66,.13,.115,.105,.22,"#68786c");
+        }
+    }else{
+        at(-.14,.15,.06+stride,.115,.12,.16,"#344e4a");
+        at(.14,.15,.06-stride,.115,.12,.16,"#344e4a");
+        at(-.13,.34,stride,.105,.18,.10,"#68786c");
+        at(.13,.34,-stride,.105,.18,.10,"#68786c");
+    }
     at(0,.64,0,.30,.33,.23,c);
     at(-.30,.63,0,.105,.22,.10,c);
     at(.30,.63,0,.105,.22,.10,c);
@@ -34,7 +43,7 @@ export function person(m,p,c,isPlayer=false){
 }
 
 export function prop(m,kind,x,y,z,s){
-    if(kind==="box"){
+    if(kind==="box"||kind==="delivery-box"){
         m.box(x,y,z,.55,.39,.43,s.id===2?"#8f5a3c":"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
         if(s.id===2){m.box(x,y,z+.219,.36,.18,.012,"#f0d9ac");m.box(x,y,z+.229,.16,.055,.009,"#86563d");}
     }else if(s.id===2&&kind.startsWith("paper-")){
@@ -50,5 +59,5 @@ export function prop(m,kind,x,y,z,s){
     else product(m,"coffee",x,y,z,"#b98d63");
 }
 export function shadow(m,x,z,rx=.34,rz=.23){
-    m.sphere(x,.068,z,rx,.012,rz,"#b0b69e",12,3);
+    m.sphere(x,.068,z,rx/WORLD_SCALE,.012,rz/WORLD_SCALE,"#b0b69e",12,3);
 }

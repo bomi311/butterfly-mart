@@ -34,12 +34,12 @@ export class Graphics{
               vColor=color;
             }`);
         const fs=compile(gl.FRAGMENT_SHADER,`precision mediump float;
-            varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}`);
+            uniform float opacity;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,opacity);}`);
         const p=gl.createProgram();gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);
         if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
         gl.deleteShader(vs);gl.deleteShader(fs);gl.useProgram(p);this.program=p;
         this.pos=gl.getAttribLocation(p,"position");this.col=gl.getAttribLocation(p,"color");this.u={};
-        for(const n of ["eye","right","up","forward","scale","clip"])this.u[n]=gl.getUniformLocation(p,n);
+        for(const n of ["eye","right","up","forward","scale","clip","opacity"])this.u[n]=gl.getUniformLocation(p,n);
         gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enableVertexAttribArray(this.pos);gl.enableVertexAttribArray(this.col);
         this.dynamic=gl.createBuffer();this.buffers=[];
     }
@@ -49,13 +49,13 @@ export class Graphics{
         if(this.gl)this.gl.viewport(0,0,w,h);
         else{this.image=this.ctx.createImageData(w,h);this.depth=new Float32Array(w*h);}
     }
-    draw(camera,meshes,dynamic){
+    draw(camera,meshes,dynamic,glass=null){
         const gl=this.gl;
         if(gl){
             if(gl.isContextLost())return;
             gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
             gl.useProgram(this.program);
-            for(const n of ["eye","right","up","forward"])gl.uniform3fv(this.u[n],camera[n]);
+            for(const n of ["eye","right","up","forward"])gl.uniform3fv(this.u[n],camera["render"+n]||camera[n]);
             gl.uniform2f(this.u.scale,camera.sx,camera.sy);gl.uniform2f(this.u.clip,camera.near,camera.far);
             const draw=(m,changing)=>{
                 let entry=this.cache.get(m);
@@ -68,14 +68,15 @@ export class Graphics{
                 gl.vertexAttribPointer(this.pos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(this.col,3,gl.FLOAT,false,24,12);
                 gl.drawArrays(gl.TRIANGLES,0,entry.n);
             };
-            meshes.forEach(m=>draw(m,false));draw(dynamic,true);
+            gl.uniform1f(this.u.opacity,1);meshes.forEach(m=>draw(m,false));draw(dynamic,true);
+            if(glass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.u.opacity,.14);draw(glass,false);gl.depthMask(true);gl.disable(gl.BLEND);}
         }else{
             this.image.data.fill(0);this.depth.fill(0);
-            [...meshes,dynamic].forEach(m=>this.raster(m,camera));
+            [...meshes,dynamic].forEach(m=>this.raster(m,camera));if(glass)this.raster(glass,camera,.14);
             this.ctx.putImageData(this.image,0,0);
         }
     }
-    raster(mesh,camera){
+    raster(mesh,camera,alpha=1){
         const w=this.w,h=this.h,pixels=this.image.data,depth=this.depth;
         const project=p=>({x:(.5+p[0]*camera.sx/(2*p[2]))*w,y:(.5-p[1]*camera.sy/(2*p[2]))*h,inv:1/p[2]});
         for(const t of mesh.tris){

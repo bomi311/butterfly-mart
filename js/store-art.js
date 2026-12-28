@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=7.1";
+import {Mesh} from "./mesh.js?v=8.0";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -157,8 +157,9 @@ export function makeStore(s,l){
     signs.push({id:"sign-stock",text:"창고 입구 · "+s.drink+" 재고",x:-6.44,y:2.86,z:-2.37,type:"stock",target:"stock",wayfinding:true});
     // Fixtures share exact coordinates with the collision and AI layout.
     for(const o of l.shelves){
-        const mesh=new Mesh();aisle(mesh,o,t);fixtures.push({...o,mesh});
-        signs.push({id:"sign-"+o.id,text:o.name,x:o.x,y:2.12,z:o.z,type:"aisle",fixture:o.id,target:o.id==="snacks"?"snack":o.id==="gift"&&s.id!==3?"gift":null});
+        const mesh=new Mesh();aisle(mesh,o,t);
+        for(const tri of mesh.tris){tri.a=[tri.a[0],tri.a[1]*.73,tri.a[2]];tri.b=[tri.b[0],tri.b[1]*.73,tri.b[2]];tri.c=[tri.c[0],tri.c[1]*.73,tri.c[2]];}fixtures.push({...o,mesh});
+        signs.push({id:"sign-"+o.id,text:o.name,x:o.x,y:1.58,z:o.z,type:"aisle",fixture:o.id,target:o.id==="snacks"?"snack":o.id==="gift"&&s.id!==3?"gift":null});
     }
     for(const o of l.coolers){
         const mesh=new Mesh();cabinet(mesh,o,t);fixtures.push({...o,mesh});

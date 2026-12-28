@@ -1,4 +1,4 @@
-import {BOUNDS,CASHIER} from "./stages/layout.js?v=7.1";
+import {BOUNDS,CASHIER} from "./stages/layout.js?v=8.0";
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -6,7 +6,7 @@ export class Player {
     constructor(x=CASHIER.x,z=CASHIER.z,speed=6.2) {
         this.x=x;
         this.z=z;
-        this.speed=speed;
+        this.speed=speed;this.bounds=BOUNDS;
         this.face = Math.PI;
         this.walk = 0;
         this.route = [];
@@ -29,8 +29,8 @@ export class Player {
         // Substeps keep characters from tunnelling through thin walls on slow PCs.
         const parts=Math.max(1,Math.ceil(step/.11));
         for(let i=0;i<parts;i++){
-            const nx=clamp(this.x+dx/length*step/parts,BOUNDS.minX,BOUNDS.maxX);
-            const nz=clamp(this.z+dz/length*step/parts,BOUNDS.minZ,BOUNDS.maxZ);
+            const nx=clamp(this.x+dx/length*step/parts,this.bounds.minX,this.bounds.maxX);
+            const nz=clamp(this.z+dz/length*step/parts,this.bounds.minZ,this.bounds.maxZ);
             if(!this.blocked(nx,this.z,obstacles,.14))this.x=nx;
             if(!this.blocked(this.x,nz,obstacles,.14))this.z=nz;
         }
@@ -41,7 +41,7 @@ export class Player {
     goTo(point,obstacles,radius=1.25) {
         this.route=[];
         if (this.near(point,radius)) return true;
-        const step=.30,minX=BOUNDS.minX,minZ=BOUNDS.minZ,cols=Math.floor((BOUNDS.maxX-minX)/step)+1,rows=Math.floor((BOUNDS.maxZ-minZ)/step)+1;
+        const step=.30,minX=this.bounds.minX,minZ=this.bounds.minZ,cols=Math.floor((this.bounds.maxX-minX)/step)+1,rows=Math.floor((this.bounds.maxZ-minZ)/step)+1;
         const world=(a,b)=>({x:minX+a*step,z:minZ+b*step});
         const grid=p=>[
             clamp(Math.round((p.x-minX)/step),0,cols-1),

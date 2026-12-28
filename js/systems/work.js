@@ -1,20 +1,22 @@
-import {Inventory,itemName} from "../inventory.js?v=7.1";
-import {checkout} from "../customers.js?v=7.1";
-import {caseFor,isPaper} from "../cases.js?v=7.1";
-import {milestone} from "./timeline.js?v=7.1";
+import {choreInteraction} from "./chores.js?v=8.0";
+import {Inventory,itemName} from "../inventory.js?v=8.0";
+import {checkout} from "../customers.js?v=8.0";
+import {caseFor,isPaper} from "../cases.js?v=8.0";
+import {milestone} from "./timeline.js?v=8.0";
 
 // Shift-local data is reset together. Saved memories never contain current inventory.
-export function createShift(stage,wait,tutorial=false,limit=45){
-    const c=caseFor(stage),inventory=new Inventory();
+export function createShift(stage,wait,tutorial=false,limit=45,complexity=5,variant=0){
+    const c=caseFor(stage,tutorial?3:complexity,tutorial?0:variant),inventory=new Inventory();
     inventory.drinks=[0,2,1][stage.id-1];
     return {elapsed:0,inventory,wait,limit,present:{},arrived:{},served:{},actors:{},queue:[],
         held:false,returned:false,gifted:false,foundAvailable:!tutorial,finderTalked:false,
         windowChecked:false,recorded:false,speech:null,bubbles:{},clues:{},restocked:0,
         tutorialNotes:[],case:c,taken:{},observed:{},wrongReturns:0,labelled:{},
-        sign:c.kind==="sign"?{...c.initial}:null,signSaved:false,milestones:[]};
+        sign:c.kind==="sign"?{...c.initial}:null,signSaved:false,milestones:[],mess:[],deliveries:tutorial?0:stage.id-1,delivered:0,cleaned:0,calm:0,disruptions:0,complaints:[]};
 }
 export function workInteraction(g,id){
     const r=g.run,i=r.inventory,h=i.hand,s=g.stage;
+    if(choreInteraction(g,id))return true;
     const announce=t=>{g.announce(t);g.log(t);};
     if(id.startsWith("drop-")){
         if(i.pickup(id))announce(g.hand+" 다시 집음");else g.announce("손이 차 있어요.");return true;
@@ -45,8 +47,8 @@ export function workInteraction(g,id){
                 i.consume();r.gifted=true;r.actors.finder.talkedAt=g.elapsed;
                 if(!r.finderTalked){
                     r.finderTalked=true;r.actors.finder.reported=true;
-                    g.recordClue("witness",s.finder.line);
-                    g.speak(id,"고마워요! "+s.finder.line);
+                    g.recordClue("witness",r.case.finderLine);
+                    g.speak(id,"고마워요! "+r.case.finderLine);
                 }else g.speak(id,"정말 고마워요! 덕분에 힘이 나네요.");
                 announce(s.gift+" 전달");
                 milestone(g,"kindness",s.finder.name+"에게 "+s.gift+"을 건넴");return true;

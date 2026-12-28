@@ -18,7 +18,7 @@ export function handleKey(game,ui,key,{modalOpen=false,modalType="",repeated=fal
         ui.render();return true;
     }
     if(key===CONTROLS.pause){game.phase==="paused"?game.resume():game.pause();return true;}
-    if(game.phase!=="running")return true;
+    if(!game.canMove)return true;
     if(key===CONTROLS.interact)game.interact();
     else if(key===CONTROLS.inspect)game.inspectHeld();
     else if(key===CONTROLS.drop)game.drop();

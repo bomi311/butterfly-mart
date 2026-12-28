@@ -1,12 +1,16 @@
+import {mergeClear} from "./systems/campaign.js?v=8.0";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
+    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
 }
 
 function validRecord(r) {
-    return r && Number.isInteger(r.stage) && r.stage > 0 &&
+    return r && Number.isInteger(r.stage) && r.stage > 0 && r.stage <= 3 &&
+        (r.complexity===undefined||[3,5].includes(r.complexity)) &&
+        (r.variant===undefined||[0,1,2].includes(r.variant)) &&
+        (r.inspections===undefined||Number.isInteger(r.inspections)&&r.inspections>=0&&r.inspections<=5) &&
         r.wait===30 && [45,60].includes(r.limit) &&
         Number.isFinite(r.score) && r.score >= 0 &&
         Number.isFinite(r.duration) && r.duration >= 0 && r.duration <= r.limit &&
@@ -23,7 +27,10 @@ export function decode(raw) {
         d.loops = Number.isSafeInteger(v.loops) && v.loops >= 0 ? v.loops : 0;
         d.best = Number.isFinite(v.best) && v.best >= 0 ? v.best : 0;
         d.wait = 30;
-        d.limit = [45,60].includes(v.limit) ? v.limit : 45;
+        d.complexity=v.complexity===3?3:5;
+        if(v.attempts&&typeof v.attempts==="object")for(const id of [1,2,3])if(Number.isSafeInteger(v.attempts[id])&&v.attempts[id]>=0)d.attempts[id]=v.attempts[id]%3000;
+        if(v.clears&&typeof v.clears==="object")for(const id of [1,2,3]){const r=v.clears[id];if(validRecord(r)&&r.stage===id)mergeClear(d.clears,r);}
+        d.limit = 45;
         d.view = v.view === "third" ? "third" : "close";
         d.reduced = v.reduced === true;
         d.tutorialDone = v.tutorialDone === true;
@@ -35,6 +42,7 @@ export function decode(raw) {
             }
         }
         d.records = Array.isArray(v.records) ? v.records.filter(validRecord).slice(-300) : [];
+        for(const r of d.records)mergeClear(d.clears,r);
         return d;
     } catch {
         return defaults();

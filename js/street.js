@@ -1,0 +1,51 @@
+// Shared world geometry for the connected night neighbourhood.
+import {Mesh} from "./mesh.js?v=8.0";
+import {BOUNDS} from "./stages/layout.js?v=8.0";
+export const WORLD_SCALE=1.30;
+export const EXIT={id:"exit",name:"퇴근 출입구",x:1.25,z:6.95,y:2.45};
+export const DEPARTURE_BOUNDS={...BOUNDS,maxZ:7.1};
+export const STREET_BOUNDS={minX:-35,maxX:35,minZ:6.7,maxZ:17.5};
+export const STREET_CENTERS=[-22,0,22];
+export const streetDoor=(i)=>({x:STREET_CENTERS[i]+1.25,z:7.12});
+export const FRONT_WALLS=[{x:-3.98,z:6.44,w:9.15,d:.18,height:3.08,type:"wall"},{x:5.42,z:6.44,w:6.26,d:.18,height:3.08,type:"wall"}];
+export const STREET_OBSTACLES=STREET_CENTERS.flatMap(x=>[{x:x-6.5,z:10.1,w:1.1,d:.8,height:.8},{x:x+7.1,z:11.1,w:.75,d:.75,height:3.6}]);
+export function makeStreet(stages){
+ const m=new Mesh(),signs=[];
+ m.box(0,-.1,12,74,.2,12,"#b3b9ad");
+ m.box(0,-.09,15.6,74,.16,4.7,"#53656a");
+ m.box(0,.04,13.1,74,.12,.25,"#e2ddc9");
+ // Quiet residential skyline and street furniture beyond the playable road.
+ for(let x=-39;x<=39;x+=6.5){
+   const h=3.2+((Math.round((x+39)/6.5))%4)*.8;
+   m.box(x,h/2,21.9,5.7,h,5.1,"#52656c");
+   for(let z=0;z<2;z++)m.box(x-.8+z*1.6,h*.66,19.29,.75,.60,.10,"#e6ca90");
+ }
+ for(const center of [-11,11])for(let j=0;j<7;j++)m.box(center,.009,13.5+j*.60,1.9,.025,.26,"#e3ded0");
+ for(let x=-35;x<36;x+=3.3)m.box(x,.006,15.6,1.6,.015,.10,"#d5cf8e");
+ const colors=["#719e89","#8999b8","#b89a72"];
+ stages.forEach((s,i)=>{
+   const x=STREET_CENTERS[i],c=colors[i];
+   m.box(x,1.96,1,17.15,3.92,10.7,"#d8d6c1");
+   m.box(x,4.0,1.1,17.7,.35,11.1,c);
+   m.box(x,3.4,6.47,17.2,.72,.26,c);
+   m.box(x,2.98,6.65,17.5,.12,.34,"#f5eacb");
+   for(const a of [-6.1,-2.7,4.75,7.1]){
+    m.box(x+a,1.6,6.40,a===7.1?1.65:2.9,2.36,.15,"#f8e5b7");
+    m.box(x+a,1.6,6.50,.075,2.36,.06,c);
+    m.box(x+a,.43,6.53,a===7.1?1.6:2.8,.12,.08,"#71817b");
+    for(let j=-1;j<=1;j++)m.box(x+a+j*.46,.95,6.52,.25,.38,.07,["#92b8a1","#d8a67d","#aba3bb"][j+1]);
+   }
+   m.box(x+1.25,1.28,6.46,1.92,2.55,.14,"#435d5c");
+   m.box(x+.32,1.3,6.56,.12,2.62,.17,c);
+   m.box(x+2.18,1.3,6.56,.12,2.62,.17,c);
+   m.box(x+1.25,.035,6.97,2.15,.07,.9,"#607c73");
+   m.box(x-6.5,.48,10.1,1.35,.17,.68,"#b7875e");
+   for(const d of [-.48,.48])m.box(x-6.5+d,.22,10.1,.12,.44,.5,"#51666a");
+   m.box(x+7.1,1.7,11.1,.16,3.4,.16,"#60584e");
+   m.sphere(x+7.1,3.2,11.1,.85,.82,.85,"#638e77");
+   m.box(x-8.9,1.9,11.2,.10,3.8,.10,"#53666b");
+   m.box(x-8.9,3.85,11.2,.65,.18,.45,"#fff0ba");
+   signs.push({id:"street-sign-"+i,target:"store-"+i,text:s.store,x:x+1.25,z:6.89,y:3.4,type:"street-shop"});
+ });
+ return {mesh:m,signs};
+}

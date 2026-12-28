@@ -57,7 +57,7 @@ game.interact("evidence");ui.render();renderer.draw();
 assert.equal(ids.get("inspection").hidden,false);
 assert.equal(ids.get("overlay").hidden,true);
 const panel=ids.get("inspection-content"),tray=panel.children[1];
-assert.equal(tray.children.length,3);
+assert.equal(tray.children.length,5);
 tray.children[0].onclick();assert.equal(game.inspection.kind,"paper");
 assert.equal(game.inspection.side,"front");
 panel.children[1].onclick();assert.equal(game.inspection.side,"back");
@@ -74,7 +74,7 @@ game.interact("window");ui.render();
 assert.equal(game.inspection.kind,"sign");
 assert.equal(ids.get("inspection-title").textContent,"창문 셔틀 안내판 · 수정");
 const signPanel=ids.get("inspection-content"),sign=signPanel.children[1];
-sign.children[2].children[3].onclick();assert.equal(game.inspection.draft.time,"00:10");
+sign.children[2].children[3].onclick();assert.notEqual(game.inspection.draft.time,game.run.case.initial.time);
 assert.equal(signPanel.children[2].disabled,true,"Cannot save without source clues");
 game.closeInspection();ui.render();assert.equal(ids.get("inspection").hidden,true);
 console.log("PASS mock DOM sign editor dial, missing-clue gate, close");
@@ -85,8 +85,9 @@ game.finishIfComplete();ui.render();
 assert.equal(game.phase,"success");assert.equal(ids.get("overlay-title").textContent,"완벽한 시간선");
 assert(ids.get("overlay-description").textContent.includes("12.0초 만에 조기 종료"));
 assert.equal(game.data.records.at(-1).duration,12);
-assert.equal(ids.get("secondary-start").hidden,true); // already on the final stage
-ids.get("start").onclick();ui.render();assert.equal(game.elapsed,0);assert.equal(game.phase,"running");
+assert.equal(ids.get("secondary-start").hidden,false); // unsolved earlier stages remain
+assert.equal(ids.get("finale").hidden,true);
+ids.get("secondary-start").onclick();ui.render();assert.equal(game.elapsed,0);assert.equal(game.phase,"running");
 console.log("PASS early result panel, actual completion time and restart");
 
 // The actual stock shelf is labeled even inside the stockroom.
@@ -101,7 +102,7 @@ assert(ids.get("interaction-hint").textContent.includes("코코아"));
 debug("mart-cocoa-stock");
 console.log("PASS actual cocoa shelf label renders in the stockroom, independently of entrance/cake signs");
 
-// Both controls are outside the scrollable timeline; successful stages advance directly.
+// Both controls are outside the scrollable timeline; successful players walk to the next branch.
 assert(html.includes('<div class="overlay-copy" id="overlay-copy">'));
 assert(html.includes('</div>\n                        <div class="overlay-actions">'));
 const css=fs.readFileSync(new URL("../css/game.css",import.meta.url),"utf8");
@@ -110,12 +111,16 @@ assert(css.includes(".overlay-copy{min-height:0;overflow:hidden"));
 assert(css.includes(".result-chain{max-height:138px;min-height:0;flex:1 1 auto;overflow-y:auto"));
 assert(css.includes("overscroll-behavior:contain"));
 game.switchStage(1);game.start();game.run.returned=true;game.run.served.guest=true;game.run.gifted=true;game.finishIfComplete();ui.render();
-assert(ids.get("start").textContent.includes("다음 시간선 근무 · 새벽상점"));
+assert(ids.get("start").textContent.includes("퇴근하기"));
 assert.equal(ids.get("secondary-start").hidden,false);
 assert.equal(ids.get("secondary-start").textContent,"같은 시간선 다시 근무");
 ids.get("secondary-start").onclick();ui.render();assert.equal(game.stage.id,2);assert.equal(game.elapsed,0);assert.equal(game.phase,"running");
 game.run.returned=true;game.run.served.guest=true;game.run.gifted=true;game.finishIfComplete();ui.render();
-ids.get("start").onclick();ui.render();assert.equal(game.stage.id,3);assert.equal(game.phase,"running");assert.equal(game.elapsed,0);
+ids.get("start").onclick();ui.render();assert.equal(game.stage.id,2);assert.equal(game.phase,"offDuty");assert.equal(ids.get("overlay").hidden,true);
+game.navigate("exit");for(let i=0;i<300&&game.phase==="offDuty";i++)game.tick(1/30);
+assert.equal(game.phase,"street");ui.render();renderer.draw();debug("mart-street");assert.equal(ids.get("time").textContent,"이동 · ∞");
+game.navigate("store-2");for(let i=0;i<600&&game.phase==="street";i++)game.tick(1/30);
+assert.equal(game.stage.id,3);assert.equal(game.phase,"running");assert.equal(game.elapsed,0);
 console.log("PASS result actions outside the scrollable area, replay and next-shift buttons");
 
 // Elevated close follow-camera faces the notice while keeping the avatar visible.
@@ -161,3 +166,16 @@ assert.equal(renderer.labelMap.get("sign-stock-box").hidden,true);
 assert.equal(renderer.labelMap.get("stock").hidden,true);
 renderer.camera.project=project;renderer.occluded=occlusion;
 console.log("PASS actual label renderer: 80 rapid edge changes, one stock label, no alternate popup");
+
+// Finale appears only once all three branches have a successful real record.
+game.resetData();game.data.tutorialDone=true;
+for(let stage=0;stage<3;stage++){
+ game.switchStage(stage);game.start();game.run.returned=true;game.run.served.guest=true;game.run.gifted=true;game.finishIfComplete();ui.render();
+ assert.equal(ids.get("finale").hidden,stage!==2);
+}
+assert.equal(ids.get("finale-rank").textContent,"S");
+assert.equal(ids.get("finale-stories").children.length,3);
+ids.get("finale-close").onclick();ui.render();assert.equal(ids.get("finale").hidden,true);
+ids.get("finale-open").onclick();ui.render();assert.equal(ids.get("finale").hidden,false);
+ids.get("finale-replay").onclick();ui.render();assert.equal(game.phase,"running");assert.equal(game.stage.id,1);assert.equal(ids.get("finale").hidden,true);
+console.log("PASS all-branch finale, replay, reopen, persistable best results");

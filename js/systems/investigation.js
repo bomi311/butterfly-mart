@@ -1,5 +1,5 @@
-import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=7.1";
-import {milestone} from "./timeline.js?v=7.1";
+import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=8.0";
+import {milestone} from "./timeline.js?v=8.0";
 
 // Inspection views own their temporary state. World movement/shift clocks remain paused.
 export class Investigation{
@@ -46,8 +46,8 @@ export class Investigation{
     }
     back(){if(this.g.phase==="inspecting"&&this.view?.fromTray)this.view={kind:"tray"};}
     knows(kind){
-        const facts={claim:this.s.guest.line,witness:this.s.finder.line,notice:noticeText(this.c),route:this.c.kind==="sign"?routeText(this.c):""};
-        return !!(this.r.clues[kind]||facts[kind]&&this.g.notes.includes(facts[kind]));
+        const facts={claim:this.c.guestLine,witness:this.c.finderLine,notice:noticeText(this.c),route:this.c.kind==="sign"?routeText(this.c):""};
+        return !!(this.r.clues[kind]||this.c.complexity===3&&facts[kind]&&this.g.notes.includes(facts[kind]));
     }
     missing(){
         return ["claim","notice",...(this.c.needsWitness?["witness"]:[]),...(this.c.kind==="sign"?["route"]:[])].filter(k=>!this.knows(k));
@@ -79,7 +79,7 @@ export class Investigation{
     }
     claim(){
         const g=this.g,a=this.r.actors.guest;
-        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak("guest",this.s.guest.line);g.recordClue("claim",this.s.guest.line);
+        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak("guest",this.c.guestLine);g.recordClue("claim",this.c.guestLine);
     }
     guest(){
         const g=this.g,r=this.r,h=r.inventory.hand,a=r.actors.guest,c=this.c;
@@ -105,7 +105,7 @@ export class Investigation{
     finder(){
         const g=this.g,r=this.r,a=r.actors.finder,s=this.s;
         if(!r.foundAvailable){g.speak("finder","먼저 물건을 내려놓을게요.");return;}
-        if(!a.reported){a.reported=true;r.finderTalked=true;a.talkedAt=g.elapsed;g.speak("finder",s.finder.line);g.recordClue("witness",s.finder.line);}
+        if(!a.reported){a.reported=true;r.finderTalked=true;a.talkedAt=g.elapsed;g.speak("finder",this.c.finderLine);g.recordClue("witness",this.c.finderLine);}
         else{a.giftAsked=true;a.talkedAt=g.elapsed;g.speak("finder",s.finder.giftLine);g.remember(s.finder.giftLine);}
     }
     interact(id){

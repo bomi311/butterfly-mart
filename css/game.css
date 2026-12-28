@@ -174,3 +174,22 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 #world-labels .world-sign.stock-box{--sign-bg:#855c3e;--sign-border:#edd29c;}
 #world-labels .world-sign.empty{--sign-bg:#a35e42;--sign-border:#f7d09d;}
 #world-labels .world-label,#world-labels .world-label:hover:not(:disabled){background:transparent;border:0;box-shadow:none;}
+
+/* Clearer silhouette and quieter signage. Keep the HUD readable at PC widths. */
+#world-labels .world-sign{font-size:13px;max-width:190px;white-space:normal;text-align:center;}
+#world-labels .actor-label .world-name{font-size:13px;font-weight:850;border:1px solid #fff5d6;}
+.guide-card{width:min(255px,27%);padding:9px 11px;}
+.guide-card p{font-size:12px;line-height:1.45;}
+.paper-tray{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));padding:9px 5px;}
+.tray-paper,.parcel-tray .tray-paper{min-height:105px;}
+.doc-mark{font-size:18px;text-align:center;}
+#inspection-clues .inspect-clue p{font-size:13px;line-height:1.55;}
+.poster-table td,.poster-table th{font-size:13px;word-break:keep-all;}
+@media(max-width:700px){.guide-card{width:calc(100% - 155px);padding:8px}.paper-tray{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Travel and duty labels use steady, readable contrast. */
+.map-shortcuts{gap:4px;}
+.map-shortcuts button[hidden]{display:none;}
+#guide-text{white-space:pre-line;}
+.world-sign.street-shop{background:#314f4b;color:#fff2c7;border:1px solid #a7c7ae;}
+.world-sign.boundary{background:#244c56;color:#d1ffff;border:1px solid #99dbd9;}
