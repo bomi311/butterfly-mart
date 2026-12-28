@@ -1,14 +1,14 @@
-import {STAGES,layoutFor} from "./stages/index.js?v=6";
-import {Player} from "./player.js?v=6";
-import {itemName} from "./inventory.js?v=6";
-import {actionHint} from "./dialogue.js?v=6";
-import {actorIds,actorInfo,tickCustomers,payable} from "./customers.js?v=6";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=6";
-import {Investigation} from "./systems/investigation.js?v=6";
-import {createShift,workInteraction} from "./systems/work.js?v=6";
-import {DURATION,finishTimeline,milestone} from "./systems/timeline.js?v=6";
-import {Tutorial} from "./tutorial.js?v=6";
-import {load,save,defaults} from "./storage.js?v=6";
+import {STAGES,layoutFor} from "./stages/index.js?v=6.2";
+import {Player} from "./player.js?v=6.2";
+import {itemName} from "./inventory.js?v=6.2";
+import {actionHint} from "./dialogue.js?v=6.2";
+import {actorIds,actorInfo,tickCustomers,payable} from "./customers.js?v=6.2";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=6.2";
+import {Investigation} from "./systems/investigation.js?v=6.2";
+import {createShift,workInteraction} from "./systems/work.js?v=6.2";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=6.2";
+import {Tutorial} from "./tutorial.js?v=6.2";
+import {load,save,defaults} from "./storage.js?v=6.2";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -30,7 +30,7 @@ export class Game{
     log(text){this.events.unshift({time:Math.floor(this.elapsed),text});this.events=this.events.slice(0,20);}
     announce(text){this.toast=text;this.toastUntil=Date.now()+2300;}
     recordClue(kind,text){this.run.clues[kind]=text;this.remember(text);milestone(this,"clue-"+kind,({claim:"손님의 사연을 들음",witness:"배달원의 증언을 들음",notice:"창문 안내문을 조사함",route:"공식 배차표를 조사함"})[kind]||"단서 발견");}
-    canHearLoss(){return this.tutorial?this.tutorial.canHearLoss():this.elapsed>=this.stage.guest.arrival+11;}
+    canHearLoss(){return this.tutorial?this.tutorial.canHearLoss():this.elapsed>=this.stage.guest.arrival+(this.stage.id===1?11:2.5);}
     remember(text){
         if(this.notes.includes(text))return;
         if(this.tutorial)this.run.tutorialNotes.push(text);else{this.data.notes[this.stage.id]=[...this.notes,text];this.save();}
@@ -49,7 +49,7 @@ export class Game{
     startTutorial(){
         if(this.tutorial)this.switchStage(this.practiceStage);
         this.practiceStage=this.stageIndex;this.stageIndex=0;this.layout=layoutFor(this.stage);
-        this.beginRun();this.tutorial=new Tutorial(this);
+        this.beginRun(true);this.tutorial=new Tutorial(this);
     }
     exitTutorial(){if(this.tutorial)this.switchStage(this.practiceStage);}
     completeTutorial(){
@@ -57,10 +57,10 @@ export class Game{
         this.data.tutorialDone=true;this.save();this.phase="tutorialComplete";
         this.player.route=[];this.player.walk=0;this.pending=null;this.run.speech=null;
     }
-    beginRun(){
+    beginRun(tutorial=false){
         this.inspection=null;this.player=new Player();this.cameraAngle=0;
         this.pending=null;this.events=[];this.toast="";this.serial++;
-        this.run=createShift(this.stage,this.data.wait);
+        this.run=createShift(this.stage,this.data.wait,tutorial);
         this.phase="running";this.log("새 근무 시작");
     }
     paper(id){return this.investigation.paper(id);}
@@ -154,6 +154,7 @@ export class Game{
         const p=this.point(id);if(!p||!this.inRange(p,1.5)){this.announce("조금 더 가까이 가세요.");return;}
         this.inputCount++;this.lastInteraction=id;this.pending=null;this.player.route=[];
         if(!workInteraction(this,id))this.investigation.interact(id);
+        this.finishIfComplete();
     }
     tick(dt,keys=new Set()){
         if(this.phase!=="running")return;
@@ -184,6 +185,9 @@ export class Game{
         if(this.phase!=="running")return;
         tickCustomers(this,dt);
         this.tutorial?.update(this);
+    }
+    finishIfComplete(){
+        if(!this.tutorial&&this.phase==="running"&&allGoalsComplete(this.run))this.finish();
     }
     finish(){return finishTimeline(this);}
 }

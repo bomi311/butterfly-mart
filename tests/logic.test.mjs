@@ -35,9 +35,9 @@ for(let k=0;k<3;k++){
     assert(g.run.served.guest);assert.equal(g.run.inventory.money,3200);
     if(k!==0)assert.equal(g.run.actors.guest.stockAsked,false,"In-stock shopper doesn't request restock");
     until(g,()=>g.run.foundAvailable,20);
-    if(!g.run.clues.claim)moveAct(g,"guest");
+    if(!g.run.clues.claim){until(g,()=>g.canHearLoss(),15);moveAct(g,"guest");}
     until(g,()=>g.run.clues.claim,15);
-    if(g.run.case.needsWitness&&!g.run.clues.witness)moveAct(g,"finder");
+    if(g.run.case.needsWitness&&!g.run.clues.witness){until(g,()=>g.run.present.finder,20);moveAct(g,"finder");}
     moveAct(g,"window");assert.equal(g.phase,"inspecting");g.closeInspection();
     moveAct(g,"evidence");
     if(k===2){
@@ -68,9 +68,13 @@ for(let k=0;k<3;k++){
     moveAct(g,"gift");assert.equal(g.run.inventory.hand,"gift");
     moveAct(g,"finder");assert(g.run.gifted);
     console.log("Stage",k+1,"success actions completed at",g.elapsed.toFixed(1),"s");
-    const t=g.elapsed;g.pause();advance(g,3);assert.equal(g.elapsed,t);g.resume();
-    until(g,()=>g.phase==="success",61);assert.equal(g.run.result.result,"완벽");assert(g.run.result.score>=10000);assert(g.run.result.chain.some(e=>e.type==="resolved"));
+    assert.equal(g.phase,"success","all three goals immediately end the shift");
+    assert(g.elapsed<60);assert(g.run.result.early);
+    assert.equal(g.run.result.chain.at(-1).time,Math.floor(g.elapsed+1e-7));
+    const t=g.elapsed;advance(g,3);assert.equal(g.elapsed,t);
+    assert.equal(g.run.result.result,"완벽");assert(g.run.result.score>=10000);assert(g.run.result.chain.some(e=>e.type==="resolved"));
     assert.equal(g.data.records.length,1);g.tick(100);assert.equal(g.data.records.length,1);
+    assert.equal(g.data.records[0].duration,t);
     const notes=g.notes.length;g.start();assert.equal(g.notes.length,notes);assert.equal(g.run.inventory.money,0);assert.equal(g.elapsed,0);
     assert.equal(g.run.inventory.drinks,[0,2,1][k]);assert.equal(g.run.queue.length,0);
     advance(g,61);assert.equal(g.phase,"failure");g.start();assert.equal(g.phase,"running");assert.equal(g.elapsed,0);
@@ -87,7 +91,7 @@ console.log("PASS ordinary shopper leaves queue, walks to missing cashier, reque
 assert.equal(decode("{bad").records.length,0);
 assert.equal(decode(null).loops,0);
 assert.equal(decode('{"version":1,"records":"oops"}').records.length,0);
-const g=new Game(defaults());g.start();const n=g.inputCount;for(let i=0;i<10;i++)g.interact("counter");assert.equal(g.inputCount-n,10);
+const g=new Game(defaults());g.start();const pausedAt=g.elapsed;g.pause();advance(g,3);assert.equal(g.elapsed,pausedAt);g.resume();const n=g.inputCount;for(let i=0;i<10;i++)g.interact("counter");assert.equal(g.inputCount-n,10);
 g.run.inventory.take("box");g.drop();assert.equal(g.run.inventory.hand,null);g.interact("drop-1");assert.equal(g.run.inventory.hand,"box");
 const c=new Camera();c.update(g,16/9);const p=c.project([g.player.x,0,g.player.z],1366,768);assert(p.visible);
 const q=c.ground(p.x,p.y,1366,768);assert(Math.hypot(q.x-g.player.x,q.z-g.player.z)<1e-6);
@@ -98,7 +102,7 @@ const wrong=new Game(defaults());wrong.start();
 until(wrong,()=>wrong.checkoutCustomer,10);wrong.interact("counter");
 until(wrong,()=>wrong.run.actors.guest?.stockAsked,15);moveAct(wrong,"stock");moveAct(wrong,"fridge");
 moveAct(wrong,"counter");until(wrong,()=>wrong.checkoutCustomer,15);wrong.interact("counter");
-until(wrong,()=>wrong.run.foundAvailable,20);if(!wrong.run.clues.claim)moveAct(wrong,"guest");until(wrong,()=>wrong.run.clues.claim,15);
+until(wrong,()=>wrong.run.foundAvailable,20);if(!wrong.run.clues.claim){until(wrong,()=>wrong.canHearLoss(),15);moveAct(wrong,"guest");}until(wrong,()=>wrong.run.clues.claim,15);
 moveAct(wrong,"window");wrong.closeInspection();moveAct(wrong,"evidence");
 const bad=wrong.run.case.papers.find(p=>!paperMatches(wrong.run.case,p));wrong.choosePaper(bad.id);wrong.flipInspection();assert(wrong.takeInspected());
 moveAct(wrong,"guest");assert.equal(wrong.run.returned,false);assert.equal(wrong.run.inventory.hand,bad.id);assert.equal(wrong.run.wrongReturns,1);
@@ -116,3 +120,22 @@ for(let i=0;i<10;i++){
 }
 assert.equal(long.data.records.length,10);
 console.log("PASS 600 seconds simulated time and ten consecutive rounds");
+
+// If only the case is solved, optional goals remain available; no early finish.
+const partial=new Game(defaults());partial.start();partial.run.returned=true;partial.finishIfComplete();assert.equal(partial.phase,"running");
+advance(partial,61);assert.equal(partial.phase,"success");assert.equal(partial.run.result.result,"성공");assert.equal(partial.data.records[0].duration,60);
+console.log("PASS partial success remains playable until the deadline");
+
+// Evidence exists and is reachable before any courier arrives. No cocoa checkout required.
+for(let k=0;k<3;k++){
+    const early=new Game(defaults());early.switchStage(k);early.start();
+    assert(early.run.foundAvailable);assert(early.point("evidence"));assert(!early.run.arrived.finder);
+    moveAct(early,"evidence");assert.equal(early.phase,"inspecting");
+    assert(!early.run.arrived.finder);assert(!early.run.served.guest);
+    assert.equal(early.inspection.kind,k===2?"route":"tray");
+    if(k<2){early.choosePaper("paper-a");early.flipInspection();assert(early.paperRead("paper-a"));}
+    early.closeInspection();early.start();
+    assert(early.run.foundAvailable);assert(early.point("evidence"));assert.deepEqual(early.run.observed,{});
+    if(k===1)assert(Math.hypot(early.layout.points.stock.x-early.layout.item.approach.x,early.layout.points.stock.z-early.layout.item.approach.z)>.9);
+}
+console.log("PASS all three evidence sites are reachable and inspectable before courier/guest checkout; reserved shelf is separate");

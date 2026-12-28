@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {labelVisible} from "../js/label-visibility.js";
+const s={};
+assert.equal(labelVisible(s,true,.033),true);
+for(let i=0;i<120;i++)assert.equal(labelVisible(s,i%2===0,.033),true,"brief alternating occlusion must not flicker");
+assert.equal(labelVisible(s,true,.033),true);
+for(let i=0;i<5;i++)assert.equal(labelVisible(s,false,.033),true);
+assert.equal(labelVisible(s,false,.033),false);
+for(let i=0;i<120;i++)assert.equal(labelVisible(s,i%2===0,.033),false);
+assert.equal(labelVisible(s,false,.033),false);
+for(let i=0;i<5;i++)assert.equal(labelVisible(s,true,.033),false);
+assert.equal(labelVisible(s,true,.033),true);
+assert.equal(labelVisible(s,true,.033,true),false,"off-screen or duplicate label hides immediately");
+console.log("PASS stable label show/hide under 240 rapid visibility changes; sustained transitions and offscreen hiding");

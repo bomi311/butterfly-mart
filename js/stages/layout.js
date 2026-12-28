@@ -30,7 +30,7 @@ export function layoutFor(s){
     const counter={id:"counter",x:6.1,z:3.02,w:3.35,d:1.04,height:1.58,type:"counter"};
     const lost={id:"lost",x:7.63,z:-.62,w:.97,d:.94,height:1.05,type:"lost"};
     const stock={id:"stock",x:-6.74,z:-5.45,w:2.30,d:1.13,height:1.46,type:"stock"};
-    const stockSide={id:"stockSide",x:-7.83,z:-3.98,w:.75,d:1.35,height:1.36,type:"stockSide"};
+    const stockSide={id:"stockSide",x:-7.83,z:s.id===2?-3.54:-3.98,w:.75,d:1.35,height:1.36,type:"stockSide"};
     const bench={id:"bench",x:-6.02,z:5.51,w:2.00,d:.82,height:.85,type:"bench"};
     const hot={id:"hot",x:-7.52,z:4.49,w:.96,d:1.46,height:1.23,type:"hot"};
     const points={
@@ -42,8 +42,9 @@ export function layoutFor(s){
         gift:s.id===3?{name:s.gift,x:-6.75,z:4.49,y:1.40}:{name:s.gift,x:-6.56,z:2.58,y:1.40},
         snack:{name:"과자 진열대",x:snacks.x+snacks.w/2+.24,z:snacks.z+.2,y:1.43}
     };
-    const item={lost:{x:7.63,z:-.63,y:1.10,approach:{x:6.72,z:-.42}},stock:{x:-6.91,z:-5.36,y:1.42,approach:{x:-6.65,z:-4.55}},counter:{x:7.38,z:3.05,y:1.11,approach:{x:7.38,z:3.94}}}[s.itemLocation];
-    const documents=[-.31,0,.31].map(offset=>({...item,x:s.itemLocation==="lost"?item.x:item.x+offset,z:s.itemLocation==="lost"?item.z+offset:item.z}));
+    const item={lost:{x:7.63,z:-.63,y:1.10,approach:{x:6.72,z:-.42}},stock:{x:stockSide.x,z:stockSide.z,y:1.38,approach:{x:-6.92,z:stockSide.z}},counter:{x:7.38,z:3.05,y:1.11,approach:{x:7.38,z:3.94}}}[s.itemLocation];
+    const spread=s.itemLocation==="stock"?.36:.31;
+    const documents=[-spread,0,spread].map(offset=>({...item,x:s.itemLocation==="counter"?item.x+offset:item.x,z:s.itemLocation==="counter"?item.z:item.z+offset}));
     return {bounds:BOUNDS,entrance:ENTRANCE,cashier:CASHIER,queue:QUEUE_POINTS,stockDoor:STOCK_DOOR,
         shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,points,item,documents,
         guestWait:{x:-3.3,z:4.94},finderWait:{x:5.1,z:.57},customerSnack:{x:snacks.x+snacks.w/2+.26,z:snacks.z+.55},

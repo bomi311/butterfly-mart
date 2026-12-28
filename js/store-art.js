@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=6";
+import {Mesh} from "./mesh.js?v=6.2";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -176,6 +176,7 @@ export function makeStore(s,l){
         for(let k=0;k<4;k++)m.box(o.x+.86+k*.15,1.31,o.z-.23,.10,.20,.10,colors[k]);
     });
     signs.push({id:"sign-counter",text:"계산대  /  CHECK OUT",x:l.counter.x,y:2.33,z:l.counter.z,type:"counter",fixture:"counter",target:"counter"});
+    if(s.id===3)signs.push({id:"sign-hours",text:"공식 배차표",x:l.item.x,y:1.64,z:l.item.z,type:"notice",fixture:"counter",target:"evidence"});
     // Hanging cashier sign and taped queue markings.
     base.box(l.counter.x,2.35,l.counter.z,1.88,.32,.18,t.trim);
     for(const {x,z} of l.queue){
@@ -187,12 +188,22 @@ export function makeStore(s,l){
         m.box(o.x,.49,o.z,o.w,.89,o.d,"#ad987a");m.box(o.x,.99,o.z,o.w+.10,.13,o.d+.10,"#e5d1ac");
         m.box(o.x,1.09,o.z,.82,.07,.60,"#91ad9a");
     });
-    signs.push({id:"sign-lost",text:"분실물 보관대",x:l.lost.x,y:1.55,z:l.lost.z,type:"aisle",target:"lost",fixture:"lost"});
+    signs.push({id:"sign-lost",text:s.id===1?"분실물 보관대":"일반 분실물 보관대",x:l.lost.x,y:1.55,z:l.lost.z,type:"aisle",target:"lost",fixture:"lost"});
     add(l.stock,(m,o)=>{
         m.box(o.x,.56,o.z,o.w,1.0,o.d,"#998a70");m.box(o.x,1.10,o.z,o.w,.13,o.d,"#d3b386");
         boxPack(m,o.x-.68,1.36,o.z);boxPack(m,o.x-.05,1.36,o.z);boxPack(m,o.x+.66,1.36,o.z);
     });
-    add(l.stockSide,(m,o)=>{boxPack(m,o.x,.28,o.z,.70,.54,1.25);boxPack(m,o.x,.81,o.z,.70,.5,1.14);});
+    add(l.stockSide,(m,o)=>{
+        if(s.id===2){
+            // Dedicated reserved-order cabinet. Clearly separate from cocoa restock cartons.
+            m.box(o.x,.63,o.z,.70,1.26,1.30,"#acb6c9");
+            m.box(o.x+.36,.65,o.z,.035,1.0,1.18,"#d9dce7");
+            m.box(o.x,1.31,o.z,.77,.13,1.40,"#f1e8d8");
+            m.box(o.x+.38,1.30,o.z,.035,.10,1.40,"#b592c6");
+            m.box(o.x+.39,.78,o.z,.05,.06,.24,"#7788a1");
+        }else{boxPack(m,o.x,.28,o.z,.70,.54,1.25);boxPack(m,o.x,.81,o.z,.70,.5,1.14);}
+    });
+    if(s.id===2)signs.push({id:"sign-reserved",text:"예약 케이크 보관대",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide",target:"evidence"});
     add(l.bench,(m,o)=>{m.box(o.x,.39,o.z,o.w,.21,o.d,"#9f896e");m.box(o.x,.73,o.z+.34,o.w,.48,.13,"#a4bda3");for(const x of [o.x-.75,o.x+.75])m.box(x,.14,o.z,.14,.28,.65,t.trim);});
     add(l.hot,(m,o)=>{m.box(o.x,.55,o.z,o.w,1.08,o.d,t.shelf);m.box(o.x,1.09,o.z,o.w+.07,.11,o.d+.06,"#e9d4ac");
         m.box(o.x,1.55,o.z+.28,.74,.84,.60,"#687b78");m.box(o.x+.02,1.55,o.z-.045,.53,.35,.035,"#d4e2c8");m.box(o.x,1.17,o.z-.23,.55,.07,.34,"#435b57");});

@@ -78,3 +78,13 @@ sign.children[2].children[3].onclick();assert.equal(game.inspection.draft.time,"
 assert.equal(signPanel.children[2].disabled,true,"Cannot save without source clues");
 game.closeInspection();ui.render();assert.equal(ids.get("inspection").hidden,true);
 console.log("PASS mock DOM sign editor dial, missing-clue gate, close");
+
+// Verify the early ending panel reflects the actual time without waiting for 60 s.
+game.start();game.tick(12);game.run.returned=true;game.run.gifted=true;game.run.served.guest=true;
+game.finishIfComplete();ui.render();
+assert.equal(game.phase,"success");assert.equal(ids.get("overlay-title").textContent,"완벽한 시간선");
+assert(ids.get("overlay-description").textContent.includes("12.0초 만에 조기 종료"));
+assert.equal(game.data.records.at(-1).duration,12);
+assert.equal(ids.get("secondary-start").hidden,true); // already on the final stage
+ids.get("start").onclick();ui.render();assert.equal(game.elapsed,0);assert.equal(game.phase,"running");
+console.log("PASS early result panel, actual completion time and restart");

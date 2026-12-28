@@ -20,7 +20,7 @@
 .world-label{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;color:#f0f6e9;background:transparent;border:0;border-radius:8px;padding:3px;box-shadow:none;pointer-events:auto;cursor:pointer;user-select:none;white-space:nowrap;font-size:12px;text-shadow:0 1px 3px #182d2a;font-weight:750;}
 .world-label:hover:not(:disabled){background:transparent;border:0;}
 .world-label .world-name{background:#18352fdc;border:1px solid #bed9b17a;padding:4px 8px;border-radius:20px;}
-.world-label.near .world-name,.world-label.evidence-label .world-name{background:#f4dda1;color:#354634;text-shadow:none;border-color:#fff0b9;}
+.world-label.evidence-label .world-name{background:#f4dda1;color:#354634;text-shadow:none;border-color:#fff0b9;}
 .world-label.actor-label .world-name{background:#fff3d8;color:#405347;text-shadow:none;border-color:#f5e6c4;}
 .speech-bubble{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:210px;white-space:normal;background:#fff5df;color:#344a3d;font-size:12px;line-height:1.45;text-align:left;border:1px solid #e6d7ac;padding:8px 10px;border-radius:12px;text-shadow:none;box-shadow:0 4px 12px #132d394d;pointer-events:none;}
 .speech-bubble::after{content:"";position:absolute;bottom:-6px;left:50%;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#fff5df;border-radius:2px;}
@@ -148,3 +148,7 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 #interaction-hint.available{background:#e8d7a4;color:#22392a;font-weight:850;border-color:#d8be7c;}
 
 .result-chain{max-height:138px;overflow:auto;overscroll-behavior:contain;}
+
+/* In-world labels follow geometry without animated hover/position or size changes. */
+#world-labels .world-label,#world-labels .world-sign{transition:none!important;animation:none!important;}
+#world-labels .world-sign{font-size:13px;}

@@ -1,5 +1,5 @@
-import {isPaper} from "./cases.js?v=6";
-import {itemName} from "./inventory.js?v=6";
+import {isPaper} from "./cases.js?v=6.2";
+import {itemName} from "./inventory.js?v=6.2";
 export function actionHint(game,id){
     const r=game.run,s=game.stage,i=r?.inventory,h=i?.hand;
     if(!r)return "";

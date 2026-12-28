@@ -1,4 +1,4 @@
-import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=6";
+import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=6.2";
 export class InputController{
     constructor(game,ui,renderer){
         this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.serial=game.serial;

@@ -6,10 +6,11 @@ export function milestone(g,type,text,latest=false){
     else if(g.run.milestones.some(e=>e.type===type))return;
     g.run.milestones.push({type,time:Math.floor(g.elapsed),text});
 }
+export function allGoalsComplete(r){return !!(r?.returned&&r.gifted&&r.served.guest);}
 export function finishTimeline(g){
     const r=g.run,s=g.stage;if(!r||r.recorded||g.tutorial)return;
     r.recorded=true;
-    const success=r.returned,perfect=success&&r.gifted&&r.served.guest;
+    const success=r.returned,perfect=allGoalsComplete(r);
     const result=perfect?"완벽":success?"성공":"실패";
     let reason=perfect?s.perfect:success?s.ending:
         !r.clues.claim&&!g.notes.includes(s.guest.line)?"손님의 사연을 듣지 못해 사건을 발견하지 못했다.":
@@ -19,7 +20,7 @@ export function finishTimeline(g){
         Object.keys(r.observed).length?"증거를 조사했지만 올바른 물건을 전달하지 못했다.":"사건에 필요한 물건을 조사하지 못했다.";
     if(!success&&r.guestLeftAt!==undefined)reason+=" 손님이 "+Math.floor(r.guestLeftAt)+"초에 떠났다.";
     const score=r.inventory.money+(success?5000:0)+(perfect?3000:0);
-    r.result={result,reason,score,chain:[...r.milestones,{type:"outcome",time:DURATION,text:reason}]};
+    r.result={result,reason,score,early:perfect&&r.elapsed<DURATION,chain:[...r.milestones,{type:"outcome",time:Math.floor(r.elapsed+1e-7),text:reason}]};
     g.phase=success?"success":"failure";g.player.route=[];g.player.walk=0;g.pending=null;r.speech=null;
     g.data.best=Math.max(g.data.best,score);
     g.data.records.push({stage:s.id,wait:r.wait,score,duration:r.elapsed,result,reason});

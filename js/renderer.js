@@ -1,14 +1,15 @@
-import {Mesh} from "./mesh.js?v=6";
-import {makeStore,product} from "./store-art.js?v=6";
-import {person,prop,shadow} from "./characters.js?v=6";
-import {actorIds} from "./customers.js?v=6";
-import {Camera} from "./camera.js?v=6";
-import {Graphics} from "./graphics.js?v=6";
+import {Mesh} from "./mesh.js?v=6.2";
+import {makeStore,product} from "./store-art.js?v=6.2";
+import {person,prop,shadow} from "./characters.js?v=6.2";
+import {actorIds} from "./customers.js?v=6.2";
+import {Camera} from "./camera.js?v=6.2";
+import {Graphics} from "./graphics.js?v=6.2";
+import {labelVisible} from "./label-visibility.js?v=6.2";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
         this.labels=labels;this.game=game;this.graphics=new Graphics(canvas);this.canvas=this.graphics.canvas;
-        this.camera=new Camera();this.lastStage=0;this.labelMap=new Map();
+        this.camera=new Camera();this.lastStage=0;this.labelMap=new Map();this.labelStates=new Map();this.labelSerial=-1;
         this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(this.canvas.parentElement);this.resize();
     }
     resize(){
@@ -51,9 +52,9 @@ export class Renderer{
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);person(m,g.data.reduced?{...a,walk:0}:a,g.info(id).color);
             if(a.basket)carry(a,a.basket);
-            else if(id==="finder"&&["enter","deliver"].includes(a.state))carry(a,"lost");
+            else if(id==="finder"&&!r.foundAvailable&&["enter","deliver"].includes(a.state))carry(a,"lost");
         }
-        this.graphics.draw(this.camera,meshes,m);this.drawLabels();
+        this.graphics.draw(this.camera,meshes,m);this.drawLabels(dt);
     }
     occluded(x,y,z,excluded=null){
         const eye=this.camera.eye;
@@ -64,10 +65,27 @@ export class Renderer{
         }
         return false;
     }
-    drawLabels(){
-        const g=this.game,r=g.run,near=g.nearest(),points=g.points(),signs=this.store.signs;
+    drawLabels(dt=.04){
+        const g=this.game,r=g.run,points=g.points(),signs=this.store.signs;
+        if(this.labelSerial!==g.serial){
+            this.labelSerial=g.serial;this.labelStates.clear();
+            for(const e of this.labelMap.values())e.remove();this.labelMap.clear();
+        }
         const ids=new Set([...points,...signs].map(p=>p.id));
-        for(const [id,e] of this.labelMap)if(!ids.has(id)){e.remove();this.labelMap.delete(id);}
+        for(const [id,e] of this.labelMap)if(!ids.has(id)){e.remove();this.labelMap.delete(id);this.labelStates.delete(id);}
+        const stateFor=id=>{
+            if(!this.labelStates.has(id))this.labelStates.set(id,{});
+            return this.labelStates.get(id);
+        };
+        const inFrame=(q,shown)=>q.visible&&q.x>(shown?8:24)&&q.x<this.cssW-(shown?8:24)&&q.y>(shown?8:26)&&q.y<this.cssH-(shown?30:58);
+        const offscreen=q=>!q.visible||q.x<0||q.x>this.cssW||q.y<0||q.y>this.cssH;
+        const place=(e,q)=>{
+            // Fixed-sized text at whole-pixel coordinates does not pulse as depth changes.
+            const left=Math.round(q.x)+"px",top=Math.round(q.y)+"px";
+            if(e.style.left!==left)e.style.left=left;
+            if(e.style.top!==top)e.style.top=top;
+        };
+        const shownTargets=new Set();
         for(const p of signs){
             let e=this.labelMap.get(p.id);
             if(!e){
@@ -75,27 +93,36 @@ export class Renderer{
                 e.className="world-sign "+p.type;if(p.target){e.type="button";e.dataset.id=p.target;}
                 this.labels.append(e);this.labelMap.set(p.id,e);
             }
-            const q=this.camera.project([p.x,p.y,p.z],this.cssW,this.cssH),visible=q.visible&&q.x>20&&q.x<this.cssW-20&&q.y>12&&q.y<this.cssH-75&&dist(p,g.player)<13&&!this.occluded(p.x,p.y,p.z,p.fixture||"");
+            const state=stateFor(p.id),q=this.camera.project([p.x,p.y,p.z],this.cssW,this.cssH),d=dist(p,g.player);
+            const available=p.target!=="evidence"||!!g.point("evidence");
+            const wanted=available&&inFrame(q,state.visible)&&d<(state.visible?13.8:13)&&
+                (d<(state.visible?3.8:3.2)||!this.occluded(p.x,p.y,p.z,p.fixture||""));
+            const visible=labelVisible(state,wanted,dt,offscreen(q)||!available);
             e.hidden=!visible;if(!visible)continue;
+            if(p.target)shownTargets.add(p.target);
             const stock=p.type==="coffee"?(r?.inventory.drinks??[0,2,1][g.stageIndex]):null;
             const label=stock===null?p.text:p.text+(stock===0?" · 품절":" · "+stock+"개");
             if(e.textContent!==label)e.textContent=label;
-            e.style.left=q.x+"px";e.style.top=q.y+"px";e.style.fontSize=Math.max(11,Math.min(20,28/Math.max(1,q.z*.34)))+"px";
+            place(e,q);
             e.classList.toggle("empty",stock===0);
         }
         for(const p of points){
+            // A nearby fixture already has its own sign. Do not stack a second
+            // flashing name label on top of it; keep NPCs/evidence discoverable.
             let e=this.labelMap.get(p.id);
             if(!e){e=document.createElement("button");e.type="button";e.className="world-label";e.dataset.id=p.id;this.labels.append(e);this.labelMap.set(p.id,e);}
             const actor=actorIds.includes(p.id),x=p.visualX??p.x,z=p.visualZ??p.z,y=p.y||1.6;
-            const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player);
+            const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player),state=stateFor(p.id);
             const speech=actor&&r?.bubbles[p.id],bubble=speech&&speech.until>g.elapsed?speech.text:"";
-            const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation,decoy:g.stage.id===1?"counter":"lost"})[p.id]||"";
-            // Only actionable nearby objects get floating labels. Distant navigation comes from signs.
-            const visible=q.visible&&q.x>24&&q.x<this.cssW-24&&q.y>45&&q.y<this.cssH-56&&
-                d<(isPaper?3.3:actor?7.7:3.1)&&(!this.occluded(x,y,z,fixture)||d<1.6);
+            const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation==="stock"?"stockSide":g.stage.itemLocation,decoy:g.stage.id===1?"counter":"lost"})[p.id]||"";
+            const radius=isPaper?3.3:actor?7.7:3.1;
+            const duplicate=shownTargets.has(p.id)&&!(p.id==="gift"&&g.stage.id===3);
+            const wanted=!duplicate&&inFrame(q,state.visible)&&d<radius+(state.visible?.7:0)&&
+                (d<(state.visible?2.8:2.2)||!this.occluded(x,y,z,fixture));
+            const visible=labelVisible(state,wanted,dt,offscreen(q)||duplicate);
             e.hidden=!visible;if(!visible)continue;
-            e.style.left=q.x+"px";e.style.top=q.y+"px";
-            e.classList.toggle("near",near?.id===p.id);e.classList.toggle("actor-label",actor);e.classList.toggle("evidence-label",isPaper);
+            place(e,q);
+            e.classList.toggle("actor-label",actor);e.classList.toggle("evidence-label",isPaper);
             const label=actor?p.name+(p.state==="queue"?" · 계산 대기":""):p.name;
             if(e.dataset.label!==label||e.dataset.bubble!==bubble){
                 e.dataset.label=label;e.dataset.bubble=bubble;e.replaceChildren();

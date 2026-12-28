@@ -1,8 +1,8 @@
-import {isPaper} from "./cases.js?v=6";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=6";
-import {STAGES} from "./stages/index.js?v=6";
-import {decode} from "./storage.js?v=6";
-import {DURATION} from "./game.js?v=6";
+import {isPaper} from "./cases.js?v=6.2";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=6.2";
+import {STAGES} from "./stages/index.js?v=6.2";
+import {decode} from "./storage.js?v=6.2";
+import {DURATION} from "./game.js?v=6.2";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -73,7 +73,7 @@ export class UI {
         $("loop").textContent=g.data.loops||1;
         $("money").textContent=money(i?.money||0);
         $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료"}[g.phase];
-        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":r?.returned?"시간선이 바뀌었다! 남은 근무를 마치세요.":"60초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
+        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?"근무 종료 · 다시 시작할 수 있어요.":r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":"60초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
         $("inventory").textContent=g.hand;
         $("inspect-held").hidden=!i?.hand||g.phase!=="running";
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][g.stageIndex])+"개";
@@ -122,11 +122,15 @@ export class UI {
             $("progress-evidence").classList.toggle("done",r.returned||(!g.investigation.missing().length&&(c.kind==="sign"||c.papers.some(p=>g.paperRead(p.id)))));
             $("progress-action").classList.toggle("done",r.returned);
             title.textContent=r.returned?"사건 해결!":known("claim")?g.stage.title:"손님을 응대하세요";
-            if(r.returned)desc.textContent="남은 근무 동안 다른 손님도 도울 수 있어요.";
+            if(r.returned){
+                const remaining=[];if(!r.served.guest)remaining.push(g.stage.guest.name+" 결제");if(!r.gifted)remaining.push(g.stage.finder.name+"에게 "+g.stage.gift+" 전달");
+                desc.textContent="완벽한 시간선까지: "+remaining.join(" · ")+". 완료하면 즉시 근무가 끝나요.";
+            }
             else if(!known("claim"))desc.textContent="손님이 필요할 때 말을 걸어요. 계산·재고 관리를 하며 이야기를 들어보세요.";
-            else if(c.kind==="sign")desc.textContent=r.signSaved?"수정한 안내를 손님에게 직접 알려주세요.":!known("route")?"목격자에게 듣고 공식 운행 정보를 확인하세요.":"창문 안내판의 시간과 정류장을 직접 수정하세요.";
+            else if(c.kind==="sign")desc.textContent=r.signSaved?"수정한 안내를 손님에게 직접 알려주세요.":!known("route")?"목격자에게 듣고 계산대의 공식 배차표를 확인하세요.":"창문 안내판의 시간과 정류장을 직접 수정하세요.";
             else if(isPaper(r.inventory.hand))desc.textContent=c.kind==="parcel"&&!r.labelled[r.inventory.hand]?"계산대에서 새 픽업 라벨을 발급하세요.":"손님에게 직접 건네세요. Q로 다시 확인할 수 있어요.";
-            else desc.textContent="진술과 안내문을 비교해 필요한 물건을 직접 조사하세요. Tab으로 기억 노트를 열 수 있어요.";
+            else if(c.kind==="parcel")desc.textContent="창문 예약표와 도윤의 증언을 비교하고 창고의 예약 케이크 보관대에서 상자 앞뒤를 조사하세요.";
+            else desc.textContent="진술과 안내문을 비교해 분실물 보관대의 서류를 직접 조사하세요. Tab으로 기억 노트를 열 수 있어요.";
         }
     }
     toggleMap(){this.mapOpen=!this.mapOpen;this.renderMap();}
@@ -146,7 +150,9 @@ export class UI {
             box(l.counter.x,l.counter.z,l.counter.w,l.counter.d,"계산대","counter");
             box(l.entrance.x,6.0,2,.42,"입구","door");
             box(-2.05,5.87,1.75,.45,"안내문","notice");
-            box(l.lost.x,l.lost.z,1.2,.95,"분실물","notice");
+            box(l.lost.x,l.lost.z,1.2,.95,g.stage.id===1?"분실물":"보관대","notice");
+            if(g.stage.id===2)box(l.stockSide.x,l.stockSide.z,1.2,1.35,"예약케이크","notice");
+            if(g.stage.id===3)box(l.item.x,l.item.z,1.1,.72,"배차표","notice");
             this.mapTarget=node("div","◎","map-target");f.append(this.mapTarget);
             this.mapPlayer=node("div","▲","map-player");f.append(this.mapPlayer);
         }
@@ -190,7 +196,7 @@ export class UI {
         if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.tutorial?"연습 계속":"근무 계속";}
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
-            desc=r.result.reason+" · "+r.result.score.toLocaleString()+"점. 기억은 다음 근무에도 남습니다.";
+            desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점. 기억은 다음 근무에도 남습니다.";
             btn="같은 시간선 다시 근무";
             const keyEvents=r.result.chain.filter(e=>!["sale-regular","sale-visitor"].includes(e.type));
             chain.hidden=false;
@@ -233,9 +239,9 @@ export class UI {
                 "마우스 오른쪽 버튼을 누른 채 드래그하면 시점 회전. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
-                "추리: 손님·목격자·안내문 정보를 연결합니다. 첫 매장은 분실물 확인, 두 번째는 예약 라벨 발급 후 전달, 세 번째는 셔틀 안내판 수정 후 알리기입니다.",
+                "추리: 실전에서는 시작할 때부터 증거 물건이 매장에 놓여 있어 먼저 조사해도 됩니다. 첫 매장은 분실물 보관대의 서류, 두 번째는 창고 예약 케이크 보관대의 상자, 세 번째는 계산대의 공식 배차표를 조사하세요. 손님·목격자·안내문 정보도 비교하세요.",
                 "조사 화면과 기억 노트에서는 시간이 멈춥니다. E 또는 클릭으로 물건을 뒤집고, 확인한 후보를 집으세요.",
-                "사건 해결에 성공하고 주요 손님 계산과 배달원 도움까지 마치면 완벽한 시간선. 이전 판의 기억은 유지되지만 물건과 매장은 초기 상태로 돌아갑니다.",
+                "사건 해결, 주요 손님 결제, 배달원 도움을 모두 마치면 제한 시간이 남아 있어도 완벽한 시간선으로 즉시 종료합니다. 일부 목표만 달성하면 남은 시간 동안 계속 근무합니다. 이전 기억은 유지되지만 물건과 매장은 초기 상태로 돌아갑니다.",
                 "단계 선택 메뉴로 언제든 다른 매장으로 이동할 수 있어요."
             ])content.append(node("p",t));
         }

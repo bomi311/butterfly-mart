@@ -29,5 +29,5 @@ export function caseFor(stage){
 export function paperMatches(c,p){return !!p&&p.code===c.code&&p.mark===c.mark;}
 export const noticeText=c=>c.kind==="sign"?"기존 셔틀 안내판 · "+c.initial.time+" / "+c.initial.stop:c.noticeTitle+" · "+c.rows.map(([a,b])=>a+" → "+b).join(" / ");
 export const routeText=c=>"배달원이 가져온 배차표 · "+c.routes.map(row=>row.join(" / ")).join(" | ");
-export const evidenceName=r=>r.case.kind==="sign"?"공식 배차표":r.case.object+" "+r.case.papers.filter(p=>!r.taken[p.id]).length+(r.case.kind==="parcel"?"개":"장");
+export const evidenceName=r=>r.case.kind==="sign"?"공식 배차표":(r.case.kind==="parcel"?"예약 케이크":r.case.object)+" "+r.case.papers.filter(p=>!r.taken[p.id]).length+(r.case.kind==="parcel"?"개":"장");
 export const evidenceAvailable=r=>!!r?.foundAvailable&&(r.case.kind==="sign"||r.case.papers.some(p=>!r.taken[p.id]));

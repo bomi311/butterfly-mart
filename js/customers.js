@@ -1,7 +1,7 @@
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=6";
-import {Player} from "./player.js?v=6";
+import {milestone} from "./systems/timeline.js?v=6.2";
+import {Player} from "./player.js?v=6.2";
 export const actorIds=["regular","guest","finder","visitor"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:["현우","은서","지호"][s.id-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
@@ -147,9 +147,9 @@ function tickShopper(g,a,dt){
 function tickFinder(g,a,dt){
     const t=g.elapsed,r=g.run,s=g.stage,l=g.layout;
     if(!g.tutorial&&t>=s.finder.leave||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id);return;}
-    if(a.state==="enter"){setState(a,"deliver",t);return;}
+    if(a.state==="enter"){setState(a,r.foundAvailable?"report":"deliver",t);return;}
     if(a.state==="deliver"){
-        // Courier carries the envelope/package to the actual drop-off point.
+        // Practice only: demonstrate the delivery. In the main game the evidence is already in place.
         const target=s.itemLocation==="counter"?l.queue[0]:l.item.approach;
         if(travel(g,a,target,dt,{radius:.28,staff:true})){
             r.foundAvailable=true;g.log("배달원이 물건을 내려놓았다.");setState(a,"report",t);

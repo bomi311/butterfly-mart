@@ -1,4 +1,4 @@
-import {product} from "./store-art.js?v=6";
+import {product} from "./store-art.js?v=6.2";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face);

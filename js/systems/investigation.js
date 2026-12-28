@@ -1,5 +1,5 @@
-import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=6";
-import {milestone} from "./timeline.js?v=6";
+import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=6.2";
+import {milestone} from "./timeline.js?v=6.2";
 
 // Inspection views own their temporary state. World movement/shift clocks remain paused.
 export class Investigation{
@@ -110,7 +110,10 @@ export class Investigation{
     }
     interact(id){
         switch(id){
-            case "lost":if(this.s.itemLocation==="lost"&&this.r.foundAvailable)this.inspectTray();else this.g.announce("분실물이 들어오면 확인할 수 있어요.");return true;
+            case "lost":
+                if(this.s.itemLocation==="lost"&&this.r.foundAvailable)this.inspectTray();
+                else this.g.announce(this.s.id===2?"이 사건의 예약 케이크는 창고의 예약 상품 보관대에 있어요.":this.s.id===3?"공식 배차표는 계산대에 있어요.":"연습에서 배달원이 분실물을 가져오면 조사할 수 있어요.");
+                return true;
             case "window":this.readNotice();return true;
             case "evidence":this.inspectTray();return true;
             case "guest":this.guest();return true;

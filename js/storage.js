@@ -1,4 +1,4 @@
-export const KEY = "butterfly-mart-v6";
+export const KEY = "butterfly-mart-v6.2";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
@@ -43,6 +43,13 @@ export function load() {
     try {
         const raw=localStorage.getItem(KEY);
         if(raw!==null)return decode(raw);
+        // V6.2 changes evidence timing and V6.1 introduced early completion.
+        // Preserve progress/preferences; leave the older test records untouched.
+        const previous=localStorage.getItem("butterfly-mart-v6.1")??localStorage.getItem("butterfly-mart-v6");
+        if(previous!==null){
+            const next=decode(previous);next.records=[];
+            localStorage.setItem(KEY,JSON.stringify(next));return next;
+        }
         // Preserve preferences; old case clues and scores do not match the new investigation.
         const old=decode(LEGACY_KEYS.map(k=>localStorage.getItem(k)).find(raw=>raw!==null)),next=defaults();
         next.stage=old.stage;next.loops=old.loops;next.notes=old.notes[1]?{"1":old.notes[1]}:{};next.reduced=old.reduced;next.wait=old.wait;
