@@ -90,7 +90,7 @@ ids.get("start").onclick();ui.render();assert.equal(game.elapsed,0);assert.equal
 console.log("PASS early result panel, actual completion time and restart");
 
 // The actual stock shelf is labeled even inside the stockroom.
-game.switchStage(1);game.start();game.data.reduced=true;
+game.switchStage(1);game.start();game.data.reduced=true;game.data.view="third";
 game.player.x=game.layout.points.stock.x;game.player.z=game.layout.points.stock.z;
 renderer.draw(.1);renderer.draw(.1);ui.render();
 assert.equal(renderer.labelMap.get("sign-stock").hidden,true);
@@ -100,3 +100,34 @@ assert(stockLabel.textContent.includes("코코아 재고 상자"));
 assert(ids.get("interaction-hint").textContent.includes("코코아"));
 debug("mart-cocoa-stock");
 console.log("PASS actual cocoa shelf label renders in the stockroom, independently of entrance/cake signs");
+
+// Both controls are outside the scrollable timeline; successful stages advance directly.
+assert(html.includes('<div class="overlay-copy" id="overlay-copy">'));
+assert(html.includes('</div>\n                        <div class="overlay-actions">'));
+const css=fs.readFileSync(new URL("../css/game.css",import.meta.url),"utf8");
+assert(css.includes(".overlay-actions{flex:0 0 auto"));
+assert(css.includes(".overlay-copy{min-height:0;overflow:hidden"));
+assert(css.includes(".result-chain{max-height:138px;min-height:0;flex:1 1 auto;overflow-y:auto"));
+assert(css.includes("overscroll-behavior:contain"));
+game.switchStage(1);game.start();game.run.returned=true;game.run.served.guest=true;game.run.gifted=true;game.finishIfComplete();ui.render();
+assert(ids.get("start").textContent.includes("다음 시간선 근무 · 새벽상점"));
+assert.equal(ids.get("secondary-start").hidden,false);
+assert.equal(ids.get("secondary-start").textContent,"같은 시간선 다시 근무");
+ids.get("secondary-start").onclick();ui.render();assert.equal(game.stage.id,2);assert.equal(game.elapsed,0);assert.equal(game.phase,"running");
+game.run.returned=true;game.run.served.guest=true;game.run.gifted=true;game.finishIfComplete();ui.render();
+ids.get("start").onclick();ui.render();assert.equal(game.stage.id,3);assert.equal(game.phase,"running");assert.equal(game.elapsed,0);
+console.log("PASS result actions outside the scrollable area, replay and next-shift buttons");
+
+// Actual first-person render faces the entrance notice, while users can switch camera mode.
+game.switchStage(2);game.start();game.data.view="first";game.data.reduced=true;
+game.player.x=-2.05;game.player.z=3;game.cameraAngle=Math.PI;game.cameraPitch=0;
+renderer.draw(.1);renderer.draw(.1);ui.render();
+assert(renderer.camera.firstPerson);assert.equal(ids.get("crosshair").hidden,false);
+assert.equal(renderer.labelMap.get("sign-notice").hidden,false);
+assert(renderer.labelMap.get("sign-notice").textContent.includes("셔틀"));
+debug("mart-first-person-window");
+ids.get("view-mode").onclick();renderer.draw();assert.equal(game.data.view,"third");assert.equal(ids.get("crosshair").hidden,true);
+game.toggleView();game.player.x=6.1;game.player.z=4.05;ids.get("map-window").onclick();
+for(let i=0;i<330&&game.phase==="running";i++)game.tick(1/30);
+assert.equal(game.phase,"inspecting");assert.equal(game.inspection.kind,"sign");
+console.log("PASS first-person window signage, view switching, map shortcut and actual approach");

@@ -1,4 +1,4 @@
-import {markSymbol,noticeText,routeText} from "./cases.js?v=6.3";
+import {markSymbol,noticeText,routeText} from "./cases.js?v=7.0";
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{
     const e=document.createElement(tag);e.textContent=text;

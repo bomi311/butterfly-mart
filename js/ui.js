@@ -1,8 +1,7 @@
-import {isPaper} from "./cases.js?v=6.3";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=6.3";
-import {STAGES} from "./stages/index.js?v=6.3";
-import {decode} from "./storage.js?v=6.3";
-import {DURATION} from "./game.js?v=6.3";
+import {isPaper} from "./cases.js?v=7.0";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=7.0";
+import {STAGES} from "./stages/index.js?v=7.0";
+import {decode} from "./storage.js?v=7.0";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -30,11 +29,12 @@ export class UI {
         $("next-stage").onclick=()=>game.switchStage(game.stageIndex+1);
         $("start").onclick=()=>{
             if(game.phase==="paused")game.resume();
+            else if(game.phase==="success"&&game.stageIndex<STAGES.length-1){game.switchStage(game.stageIndex+1);game.start();}
             else if(game.phase==="ready"&&!game.data.tutorialDone)game.startTutorial();
             else game.start();
         };
         $("secondary-start").onclick=()=>{
-            if(game.phase==="success"&&game.stageIndex<STAGES.length-1)game.switchStage(game.stageIndex+1);
+            if(game.phase==="success"&&game.stageIndex<STAGES.length-1)game.start();
             else if(game.tutorial)game.exitTutorial();
             else if(game.data.tutorialDone)game.startTutorial();else game.start();
         };
@@ -46,8 +46,10 @@ export class UI {
         $("inspection-close").onclick=()=>{game.closeInspection();this.render();};
         $("drop").onclick=()=>game.drop();
         $("map-toggle").onclick=()=>this.toggleMap();
-        $("rotate-left").onclick=()=>game.rotate(-Math.PI/4);
-        $("rotate-right").onclick=()=>game.rotate(Math.PI/4);
+        $("rotate-left").onclick=()=>game.rotate(Math.PI/4);
+        $("view-mode").onclick=()=>{game.toggleView();this.render();};
+        $("map-window").onclick=()=>game.navigate("window");
+        $("rotate-right").onclick=()=>game.rotate(-Math.PI/4);
         for(const id of ["notes","settings","help","test"])$(id).onclick=()=>this.open(id);
         $("close-modal").onclick=()=>$("modal").close();
         $("modal").addEventListener("close",()=>{
@@ -66,14 +68,14 @@ export class UI {
         $("stage-select").disabled=!!g.tutorial||g.phase==="inspecting";
         $("previous-stage").disabled=!!g.tutorial||g.phase==="inspecting"||g.stageIndex===0;
         $("next-stage").disabled=!!g.tutorial||g.phase==="inspecting"||g.stageIndex===STAGES.length-1;
-        const time=Math.ceil(Math.max(0,DURATION-g.elapsed));
+        const time=Math.ceil(Math.max(0,g.limit-g.elapsed));
         $("time").textContent=g.tutorial?"연습 · ∞":String(Math.floor(time/60)).padStart(2,"0")+":"+String(time%60).padStart(2,"0");
-        $("time-bar").style.width=g.tutorial?"100%":(time/DURATION*100)+"%";
+        $("time-bar").style.width=g.tutorial?"100%":(time/g.limit*100)+"%";
         $("time-bar").classList.toggle("urgent",!g.tutorial&&time<=15);
         $("loop").textContent=g.data.loops||1;
         $("money").textContent=money(i?.money||0);
         $("status").textContent={ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료"}[g.phase];
-        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?"근무 종료 · 다시 시작할 수 있어요.":r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":"60초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
+        $("mission-description").textContent=g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?"근무 종료 · 다시 시작할 수 있어요.":r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
         $("inventory").textContent=g.hand;
         $("inspect-held").hidden=!i?.hand||g.phase!=="running";
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][g.stageIndex])+"개";
@@ -83,6 +85,8 @@ export class UI {
         this.renderGuide();this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
         $("rotate-left").disabled=$("rotate-right").disabled=g.phase!=="running";
+        $("view-mode").textContent=g.data.view==="third"?"V · 3인칭":"V · 1인칭";
+        $("crosshair").hidden=g.data.view==="third"||g.phase!=="running";
         $("notes").textContent="Tab · 기억 노트 "+g.notes.length;
         $("pause").textContent=g.phase==="paused"?"계속":"일시정지";
         $("pause").disabled=!["running","paused"].includes(g.phase);
@@ -136,7 +140,7 @@ export class UI {
     toggleMap(){this.mapOpen=!this.mapOpen;this.renderMap();}
     renderMap(){
         const g=this.g,l=g.layout,f=$("map-floor");
-        f.hidden=!this.mapOpen;$("map-toggle").textContent=this.mapOpen?"접기 −":"펼치기 +";
+        f.hidden=!this.mapOpen;$("map-shortcuts").hidden=!this.mapOpen;$("map-window").disabled=g.phase!=="running";$("map-toggle").textContent=this.mapOpen?"접기 −":"펼치기 +";
         if(this.mapStage!==g.stage.id){
             this.mapStage=g.stage.id;f.replaceChildren();
             const pct=(x,z)=>[100*(x+8.55)/17.1,100*(z+6.45)/12.9];
@@ -165,7 +169,7 @@ export class UI {
         if(this.mapPlayer){
             this.mapPlayer.style.left=(100*(g.player.x+8.55)/17.1)+"%";
             this.mapPlayer.style.top=(100*(g.player.z+6.45)/12.9)+"%";
-            this.mapPlayer.style.transform="translate(-50%,-50%) rotate("+(g.cameraAngle*180/Math.PI)+"deg)";
+            this.mapPlayer.style.transform="translate(-50%,-50%) rotate("+(-g.cameraAngle*180/Math.PI)+"deg)";
         }
     }
     renderDialogue(){
@@ -178,36 +182,37 @@ export class UI {
     }
 
     renderOverlay(){
-        const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops,g.data.tutorialDone,!!g.tutorial,g.serial].join(".");
+        const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops,g.data.tutorialDone,!!g.tutorial,g.serial,g.limit].join(".");
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
         $("overlay").hidden=["running","inspecting"].includes(g.phase);
         let title="",desc="",btn="근무 시작";
         const secondary=$("secondary-start"),chain=$("result-chain");secondary.hidden=true;chain.hidden=true;chain.replaceChildren();
         if(g.phase==="ready"){
             title=g.data.tutorialDone?"오늘은 평범한 밤일까요?":"처음 출근하셨나요?";
-            desc=g.data.tutorialDone?"60초 동안 매장에서 일하며 서로 다른 사건을 해결하세요. 기억 노트로 단서를 비교하고 작은 행동으로 미래를 바꿔 보세요.":"시간 제한 없이 이동, 계산, 재고 정리, 현장 추리까지 연습하고 60초 실전 근무를 시작해요.";
+            desc=g.data.tutorialDone?g.limit+"초 동안 매장에서 일하며 서로 다른 사건을 해결하세요. 기억 노트로 단서를 비교하고 작은 행동으로 미래를 바꿔 보세요.":"시간 제한 없이 이동, 계산, 재고 정리, 현장 추리까지 연습하고 "+g.limit+"초 실전 근무를 시작해요.";
             btn=g.data.tutorialDone?"근무 시작":"튜토리얼 시작";
             secondary.hidden=false;secondary.textContent=g.data.tutorialDone?"튜토리얼 다시 하기":"바로 근무하기";
         }
         if(g.phase==="tutorialComplete"){
             title="첫 근무 연습 완료!";
-            desc="진술을 듣고, 증거를 비교하고, 직접 전달하는 방법을 익혔어요. 이제 60초 실전에서 스스로 단서를 찾으세요. 연습은 플레이 기록에 포함되지 않습니다.";
+            desc="진술을 듣고, 증거를 비교하고, 직접 전달하는 방법을 익혔어요. 이제 "+g.data.limit+"초 실전에서 스스로 단서를 찾으세요. 연습은 플레이 기록에 포함되지 않습니다.";
             btn="실전 근무 시작";secondary.hidden=false;secondary.textContent="스테이지 선택으로 돌아가기";
         }
-        if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(DURATION-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.tutorial?"연습 계속":"근무 계속";}
+        if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(g.limit-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.tutorial?"연습 계속":"근무 계속";}
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
-            desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점. 기억은 다음 근무에도 남습니다.";
+            desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점";
             btn="같은 시간선 다시 근무";
             const keyEvents=r.result.chain.filter(e=>!["sale-regular","sale-visitor"].includes(e.type));
             chain.hidden=false;
             if(keyEvents.length===1)chain.append(node("li","단서와 행동이 미래로 이어지지 않았어요."));
             for(const e of keyEvents)chain.append(node("li",String(e.time).padStart(2,"0")+"초 · "+e.text));
-            if(g.phase==="success"&&g.stageIndex<STAGES.length-1){secondary.hidden=false;secondary.textContent="다음 매장으로 이동 →";}
+            if(g.phase==="success"&&g.stageIndex<STAGES.length-1){btn="다음 시간선 근무 · "+STAGES[g.stageIndex+1].store+" →";secondary.hidden=false;secondary.textContent="같은 시간선 다시 근무";}
             if(!g.data.reduced){$("flash").classList.remove("active");void $("flash").offsetWidth;$("flash").classList.add("active");}
         }
         $("overlay-eyebrow").textContent=s.store+" · "+s.title;
         $("overlay-title").textContent=title;$("overlay-description").textContent=desc;$("start").textContent=btn;
+        chain.scrollTop=0;
     }
 
     paperTable(){return evidenceTable(this.g);}
@@ -235,9 +240,9 @@ export class UI {
         }
         if(type==="help"){
             for(const t of [
-                "60초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
+                g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
                 "WASD 이동 · Shift 달리기 · E는 가까운 대상과 상호작용(대화, 계산, 집기, 조사, 전달)입니다.",
-                "마우스 오른쪽 버튼을 누른 채 드래그하면 시점 회전. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
+                "마우스 오른쪽 버튼을 누른 채 드래그하면 상하좌우 시점 회전. V로 1인칭/3인칭 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
                 "추리: 실전에서는 시작할 때부터 증거 물건이 매장에 놓여 있어 먼저 조사해도 됩니다. 첫 매장은 분실물 보관대의 서류, 두 번째는 창고 예약 케이크 보관대의 상자, 세 번째는 계산대의 공식 배차표를 조사하세요. 손님·목격자·안내문 정보도 비교하세요.",
@@ -258,15 +263,15 @@ export class UI {
             }));
         }
         if(type==="test"){
-            content.append(node("p","사건 손님의 기본 대기 시간만 변경됩니다. 같은 스테이지에서 10회씩 플레이하세요."));
+            content.append(node("p","전체 근무 제한 시간만 변경됩니다. 같은 스테이지에서 10회씩 플레이하세요."));
             const label=node("label","난이도 설정 (다음 판부터) ","setting");
             const sel=document.createElement("select");
-            for(const w of [30,22]){const o=node("option",w+"초");o.value=w;sel.append(o);}
-            sel.value=g.data.wait;sel.onchange=()=>{g.data.wait=Number(sel.value);g.save();};
+            for(const w of [60,45]){const o=node("option",w+"초");o.value=w;sel.append(o);}
+            sel.value=g.data.limit;sel.onchange=()=>{g.data.limit=Number(sel.value);g.save();};
             label.append(sel);content.append(label);
             const table=document.createElement("table");
-            for(const row of [["대기 시간","판 수","성공","점수 중앙값"],...[30,22].map(w=>{
-                const a=g.data.records.filter(r=>r.stage===g.stage.id&&r.wait===w);
+            for(const row of [["제한 시간","판 수","성공","점수 중앙값"],...[60,45].map(w=>{
+                const a=g.data.records.filter(r=>r.stage===g.stage.id&&r.limit===w);
                 return [w+"초",a.length+"/10",a.filter(r=>r.result!=="실패").length,median(a.map(r=>r.score))];
             })]){
                 const tr=document.createElement("tr");
@@ -274,8 +279,8 @@ export class UI {
             }
             content.append(table);
             content.append(button("전체 플레이 기록 CSV 내려받기",()=>{
-                const rows=[["stage","wait","score","duration","result","reason"],
-                    ...g.data.records.map(r=>[r.stage,r.wait,r.score,r.duration,r.result,r.reason])];
+                const rows=[["stage","limit","wait","score","duration","result","reason"],
+                    ...g.data.records.map(r=>[r.stage,r.limit,r.wait,r.score,r.duration,r.result,r.reason])];
                 const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
                 const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
                 const a=document.createElement("a");a.href=url;a.download="butterfly-mart-tests.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

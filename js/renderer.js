@@ -1,10 +1,10 @@
-import {Mesh} from "./mesh.js?v=6.3";
-import {makeStore,product} from "./store-art.js?v=6.3";
-import {person,prop,shadow} from "./characters.js?v=6.3";
-import {actorIds} from "./customers.js?v=6.3";
-import {Camera} from "./camera.js?v=6.3";
-import {Graphics} from "./graphics.js?v=6.3";
-import {labelVisible} from "./label-visibility.js?v=6.3";
+import {Mesh} from "./mesh.js?v=7.0";
+import {makeStore,product} from "./store-art.js?v=7.0";
+import {person,prop,shadow} from "./characters.js?v=7.0";
+import {actorIds} from "./customers.js?v=7.0";
+import {Camera} from "./camera.js?v=7.0";
+import {Graphics} from "./graphics.js?v=7.0";
+import {labelVisible} from "./label-visibility.js?v=7.0";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -28,7 +28,7 @@ export class Renderer{
         if(this.camera.eye[0]>-8.50)meshes.push(left);
         if(this.camera.eye[0]<8.50)meshes.push(east);
         if(this.camera.eye[2]<6.40)meshes.push(front);
-        for(const f of fixtures)if(!this.camera.blocksPlayer(f,g.player)){meshes.push(f.mesh);this.visibleFixtures.push(f);}
+        for(const f of fixtures)if(this.camera.firstPerson||!this.camera.blocksPlayer(f,g.player)){meshes.push(f.mesh);this.visibleFixtures.push(f);}
         const m=new Mesh();
         if(r?.foundAvailable&&r.case.kind==="sign"){const p=l.item;prop(m,"lost",p.x,p.y,p.z,s);}
         if(r?.foundAvailable)r.case.papers.forEach((doc,j)=>{if(!r.taken[doc.id]){const p=l.documents[j];prop(m,doc.id,p.x,p.y,p.z,s);}});
@@ -42,12 +42,12 @@ export class Renderer{
         // Actual stock boxes on the accessible surface, not a generic invisible action.
         for(let j=0;j<Math.min(r?.inventory.boxes??4,4);j++)prop(m,"box",-7.33+j*.44,1.36,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
-        shadow(m,g.player.x,g.player.z);person(m,g.data.reduced?{...g.player,walk:0}:g.player,"#80aa8b",true);
+        if(!this.camera.firstPerson){shadow(m,g.player.x,g.player.z);person(m,g.data.reduced?{...g.player,walk:0}:g.player,"#80aa8b",true);}
         const carry=(a,kind)=>{
             const x=a.x+Math.sin(a.face)*.37,z=a.z+Math.cos(a.face)*.37;
             prop(m,kind,x,.66,z,s);
         };
-        if(r?.inventory.hand)carry(g.player,r.inventory.hand);
+        if(r?.inventory.hand&&!this.camera.firstPerson)carry(g.player,r.inventory.hand);
         for(const id of actorIds){
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);person(m,g.data.reduced?{...a,walk:0}:a,g.info(id).color);

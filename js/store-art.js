@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=6.3";
+import {Mesh} from "./mesh.js?v=7.0";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -144,9 +144,10 @@ export function makeStore(s,l){
     base.box(doorX,.061,5.83,1.95,.03,1.0,t.trim);
     for(let j=0;j<7;j++)base.box(doorX-.78+j*.25,.082,5.83,.055,.01,.82,"#b8c9b5");
     // Printed notice on the inside of the window.
-    front.box(-2.05,1.85,6.30,.70,.83,.06,"#f9efce");
+    front.box(-2.05,1.85,6.30,1.12,1.05,.07,"#f9efce");
+    front.box(-2.05,2.28,6.25,1.04,.15,.025,t.trim);
     for(let k=0;k<4;k++)front.box(-2.05,2.04-k*.13,6.25,.49,.035,.018,"#749184");
-    signs.push({id:"sign-notice",text:"창문 안내문 · 조사",x:-2.05,y:2.30,z:5.95,type:"notice",target:"window"});
+    signs.push({id:"sign-notice",text:s.id===3?"창문 · 셔틀 안내판":"창문 · 매장 안내문",x:-2.05,y:2.14,z:6.24,type:"notice",target:"window"});
     for(const o of l.partitions){
         const mesh=new Mesh();mesh.box(o.x,o.height/2,o.z,o.w,o.height,o.d,t.wall);
         mesh.box(o.x,.18,o.z,o.w+.03,.19,o.d+.03,t.trim);

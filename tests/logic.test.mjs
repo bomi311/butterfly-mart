@@ -69,7 +69,7 @@ for(let k=0;k<3;k++){
     moveAct(g,"finder");assert(g.run.gifted);
     console.log("Stage",k+1,"success actions completed at",g.elapsed.toFixed(1),"s");
     assert.equal(g.phase,"success","all three goals immediately end the shift");
-    assert(g.elapsed<60);assert(g.run.result.early);
+    assert(g.elapsed<g.limit);assert(g.run.result.early);
     assert.equal(g.run.result.chain.at(-1).time,Math.floor(g.elapsed+1e-7));
     const t=g.elapsed;advance(g,3);assert.equal(g.elapsed,t);
     assert.equal(g.run.result.result,"완벽");assert(g.run.result.score>=10000);assert(g.run.result.chain.some(e=>e.type==="resolved"));
@@ -93,7 +93,11 @@ assert.equal(decode(null).loops,0);
 assert.equal(decode('{"version":1,"records":"oops"}').records.length,0);
 const g=new Game(defaults());g.start();const pausedAt=g.elapsed;g.pause();advance(g,3);assert.equal(g.elapsed,pausedAt);g.resume();const n=g.inputCount;for(let i=0;i<10;i++)g.interact("counter");assert.equal(g.inputCount-n,10);
 g.run.inventory.take("box");g.drop();assert.equal(g.run.inventory.hand,null);g.interact("drop-1");assert.equal(g.run.inventory.hand,"box");
-const c=new Camera();c.update(g,16/9);const p=c.project([g.player.x,0,g.player.z],1366,768);assert(p.visible);
+const c=new Camera();c.update(g,16/9);
+assert(c.firstPerson);assert.deepEqual(c.eye,[g.player.x,1.66,g.player.z]);
+const center=c.project(c.target,1366,768);assert(center.visible);assert(Math.abs(center.x-683)<1e-6);assert(Math.abs(center.y-384)<1e-6);
+g.rotate(0,.3);c.update(g,16/9);assert(c.forward[1]>0);
+g.toggleView();assert.equal(g.data.view,"third");c.update(g,16/9);assert(!c.firstPerson);const p=c.project([g.player.x,0,g.player.z],1366,768);assert(p.visible);
 const q=c.ground(p.x,p.y,1366,768);assert(Math.hypot(q.x-g.player.x,q.z-g.player.z)<1e-6);
 g.rotate(Math.PI/2);g.data.reduced=true;c.update(g,16/9);assert(c.project([g.player.x,1,g.player.z],1366,768).visible);
 console.log("PASS storage, 10 event calls, pause/restart, carry/drop, perspective camera");
@@ -112,7 +116,7 @@ console.log("PASS wrong-document rejection, dropped paper recovery, reinspection
 
 // Ten minutes of simulated time to guard long-running game state and route loops.
 // Not a substitute for a real-time browser console/viewport test.
-const long=new Game(defaults());
+const long=new Game({...defaults(),limit:60});
 for(let i=0;i<10;i++){
     long.switchStage(i%3);long.start();
     for(let j=0;j<60*30+1;j++)step(long);
@@ -123,7 +127,7 @@ console.log("PASS 600 seconds simulated time and ten consecutive rounds");
 
 // If only the case is solved, optional goals remain available; no early finish.
 const partial=new Game(defaults());partial.start();partial.run.returned=true;partial.finishIfComplete();assert.equal(partial.phase,"running");
-advance(partial,61);assert.equal(partial.phase,"success");assert.equal(partial.run.result.result,"성공");assert.equal(partial.data.records[0].duration,60);
+advance(partial,61);assert.equal(partial.phase,"success");assert.equal(partial.run.result.result,"성공");assert.equal(partial.data.records[0].duration,45);
 console.log("PASS partial success remains playable until the deadline");
 
 // Evidence exists and is reachable before any courier arrives. No cocoa checkout required.

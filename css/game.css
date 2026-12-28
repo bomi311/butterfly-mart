@@ -41,11 +41,11 @@
 #flash{position:absolute;inset:0;opacity:0;z-index:7;background:#ffefbb;pointer-events:none;}
 #flash.active{animation:flash .7s ease-out;}
 @keyframes flash{0%{opacity:.75}100%{opacity:0}}
-.game-overlay{position:absolute;z-index:9;inset:0;display:grid;place-items:center;padding:16px;background:#0c282f70;backdrop-filter:blur(1.3px);}
-.overlay-card{width:min(415px,100%);padding:26px;border-radius:19px;background:#f5efda;color:#234c39;border:1px solid #e5edbd;box-shadow:0 16px 45px #102d29bb;}
+.game-overlay{position:absolute;z-index:9;inset:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:16px;background:#0c282f70;backdrop-filter:blur(1.3px);}
+.overlay-card{width:min(510px,100%);padding:26px;border-radius:19px;background:#f5efda;color:#234c39;border:1px solid #e5edbd;box-shadow:0 16px 45px #102d29bb;}
 #overlay-eyebrow{font-size:11px;font-weight:850;letter-spacing:.1em;color:#638774;}
 #overlay-title{font-size:clamp(25px,3vw,37px);letter-spacing:-.075em;line-height:1.15;margin:9px 0 10px;font-weight:900;}
-#overlay-description{font-size:14px;color:#4f6c52;line-height:1.7;margin-bottom:17px;white-space:pre-line;}
+#overlay-description{font-size:14px;color:#4f6c52;line-height:1.65;margin-bottom:0;white-space:pre-line;}
 .overlay-card .primary{font-size:16px;display:block;width:100%;background:#367b57;color:#fff;padding:12px;}
 .game-controls{padding:9px 13px;display:flex;justify-content:space-between;gap:8px;background:#213c36;border-top:1px solid #49685b;flex-wrap:wrap;}
 .stage-controls,.action-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
@@ -128,7 +128,11 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 @keyframes paper-reveal{from{transform:perspective(700px) rotateY(-32deg);opacity:.75}to{transform:perspective(700px) rotateY(0);opacity:1}}
 
 /* V6 functional UI: one consistent interaction prompt and three case views. */
-.overlay-card{max-height:calc(100% - 28px);overflow:auto;overscroll-behavior:contain;}
+.overlay-card{max-height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden;padding:clamp(14px,2.4vw,24px);}
+.overlay-copy{min-height:0;overflow:hidden;display:flex;flex-direction:column;flex:1 1 auto;}
+.overlay-copy > :not(.result-chain){flex:0 0 auto;}
+.overlay-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;}
+.overlay-actions #start,.overlay-actions #secondary-start{margin:0;line-height:1.35;white-space:normal;}
 .result-chain{list-style:none;margin:12px 0;padding:0 0 0 10px;border-left:2px solid #a2b59a;display:grid;gap:6px;}
 .result-chain li{font-size:12px;line-height:1.5;color:#466251;}
 .parcel-tray .tray-paper{border:1px solid #9b7951;border-top:12px solid #f0d6ab;background:linear-gradient(140deg,#e8c999,#be935c);min-height:128px;box-shadow:4px 5px 0 #7b5a37;}
@@ -147,7 +151,11 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 .case-progress span.done{background:#416d54;color:#eaf3d8;border-color:#8eb597;}
 #interaction-hint.available{background:#e8d7a4;color:#22392a;font-weight:850;border-color:#d8be7c;}
 
-.result-chain{max-height:138px;overflow:auto;overscroll-behavior:contain;}
+.result-chain{max-height:138px;min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px;}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff9e5;font-size:22px;text-shadow:0 1px 4px #16322b;pointer-events:none;z-index:2;}
+.map-shortcuts{display:flex;margin-top:4px;}
+.map-shortcuts button{width:100%;padding:4px 5px;font-size:10px;background:#e7d9ae;color:#244533;}
+@media(max-height:820px){.overlay-card{padding:14px;gap:8px;}#overlay-title{font-size:27px;margin:5px 0;}#overlay-description{font-size:13px;line-height:1.4;}.result-chain{margin:6px 0;gap:4px;}.overlay-card .primary,.overlay-actions button{padding:8px;font-size:14px;}}
 
 /* In-world labels follow geometry without animated hover/position or size changes. */
 #world-labels .world-label,#world-labels .world-sign{transition:none!important;animation:none!important;}

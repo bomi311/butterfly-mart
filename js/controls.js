@@ -1,5 +1,5 @@
 // One keyboard action map. No hidden competing Q/R camera keys.
-export const CONTROLS=Object.freeze({interact:"e",inspect:"q",drop:"f",notes:"tab",pause:"escape",sprint:"shift"});
+export const CONTROLS=Object.freeze({interact:"e",inspect:"q",drop:"f",notes:"tab",pause:"escape",sprint:"shift",view:"v"});
 export const MOVEMENT_KEYS=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright",CONTROLS.sprint]);
 export const CONTROL_KEYS=new Set([...MOVEMENT_KEYS,...Object.values(CONTROLS)]);
 export function handleKey(game,ui,key,{modalOpen=false,modalType="",repeated=false}={}){
@@ -22,5 +22,6 @@ export function handleKey(game,ui,key,{modalOpen=false,modalType="",repeated=fal
     if(key===CONTROLS.interact)game.interact();
     else if(key===CONTROLS.inspect)game.inspectHeld();
     else if(key===CONTROLS.drop)game.drop();
+    else if(key===CONTROLS.view)game.toggleView();
     return true;
 }

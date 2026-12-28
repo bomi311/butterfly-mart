@@ -1,5 +1,5 @@
 // Each result is derived from performed actions. Only real rounds enter test records.
-export const DURATION=60;
+export const DURATION=45;
 export function milestone(g,type,text,latest=false){
     if(!g.run)return;
     if(latest)g.run.milestones=g.run.milestones.filter(e=>e.type!==type);
@@ -20,10 +20,10 @@ export function finishTimeline(g){
         Object.keys(r.observed).length?"증거를 조사했지만 올바른 물건을 전달하지 못했다.":"사건에 필요한 물건을 조사하지 못했다.";
     if(!success&&r.guestLeftAt!==undefined)reason+=" 손님이 "+Math.floor(r.guestLeftAt)+"초에 떠났다.";
     const score=r.inventory.money+(success?5000:0)+(perfect?3000:0);
-    r.result={result,reason,score,early:perfect&&r.elapsed<DURATION,chain:[...r.milestones,{type:"outcome",time:Math.floor(r.elapsed+1e-7),text:reason}]};
+    r.result={result,reason,score,early:perfect&&r.elapsed<r.limit,chain:[...r.milestones,{type:"outcome",time:Math.floor(r.elapsed+1e-7),text:reason}]};
     g.phase=success?"success":"failure";g.player.route=[];g.player.walk=0;g.pending=null;r.speech=null;
     g.data.best=Math.max(g.data.best,score);
-    g.data.records.push({stage:s.id,wait:r.wait,score,duration:r.elapsed,result,reason});
+    g.data.records.push({stage:s.id,limit:r.limit,wait:r.wait,score,duration:r.elapsed,result,reason});
     g.data.records=g.data.records.slice(-300);
     g.save();g.log(reason);
 }

@@ -1,14 +1,14 @@
-import {STAGES,layoutFor} from "./stages/index.js?v=6.3";
-import {Player} from "./player.js?v=6.3";
-import {itemName} from "./inventory.js?v=6.3";
-import {actionHint} from "./dialogue.js?v=6.3";
-import {actorIds,actorInfo,tickCustomers,payable} from "./customers.js?v=6.3";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=6.3";
-import {Investigation} from "./systems/investigation.js?v=6.3";
-import {createShift,workInteraction} from "./systems/work.js?v=6.3";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=6.3";
-import {Tutorial} from "./tutorial.js?v=6.3";
-import {load,save,defaults} from "./storage.js?v=6.3";
+import {STAGES,layoutFor} from "./stages/index.js?v=7.0";
+import {Player} from "./player.js?v=7.0";
+import {itemName} from "./inventory.js?v=7.0";
+import {actionHint} from "./dialogue.js?v=7.0";
+import {actorIds,actorInfo,tickCustomers,payable} from "./customers.js?v=7.0";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=7.0";
+import {Investigation} from "./systems/investigation.js?v=7.0";
+import {createShift,workInteraction} from "./systems/work.js?v=7.0";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=7.0";
+import {Tutorial} from "./tutorial.js?v=7.0";
+import {load,save,defaults} from "./storage.js?v=7.0";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -16,10 +16,11 @@ export class Game{
         this.data=data;this.stageIndex=Math.min(Math.max(data.stage,0),STAGES.length-1);
         this.layout=layoutFor(this.stage);this.phase="ready";this.player=new Player();this.run=null;
         this.pending=null;this.events=[];this.toast="";this.toastUntil=0;this.inputCount=0;
-        this.tutorial=null;this.inspection=null;this.investigation=new Investigation(this);this.practiceStage=0;this.cameraAngle=0;this.lastInteraction=null;this.serial=0;
+        this.tutorial=null;this.inspection=null;this.investigation=new Investigation(this);this.practiceStage=0;this.cameraAngle=0;this.cameraPitch=-.12;this.lastInteraction=null;this.serial=0;
     }
     get stage(){return STAGES[this.stageIndex];}
     get notes(){return this.tutorial?(this.run?.tutorialNotes||[]):(this.data.notes[this.stage.id]||[]);}
+    get limit(){return this.run?.limit??this.data.limit??DURATION;}
     get elapsed(){return this.run?.elapsed||0;}
     get obstacles(){return this.layout.obstacles;}
     get line(){return this.run?.speech||null;}
@@ -39,7 +40,7 @@ export class Game{
     switchStage(index){
         if(!Number.isInteger(index)||!STAGES[index])return;
         this.tutorial=null;this.inspection=null;this.stageIndex=index;this.layout=layoutFor(this.stage);this.data.stage=index;this.save();
-        this.phase="ready";this.run=null;this.player=new Player();this.cameraAngle=0;
+        this.phase="ready";this.run=null;this.player=new Player();this.cameraAngle=0;this.cameraPitch=-.12;
         this.pending=null;this.events=[];this.toast="";this.serial++;
     }
     start(){
@@ -58,9 +59,9 @@ export class Game{
         this.player.route=[];this.player.walk=0;this.pending=null;this.run.speech=null;
     }
     beginRun(tutorial=false){
-        this.inspection=null;this.player=new Player();this.cameraAngle=0;
+        this.inspection=null;this.player=new Player();this.cameraAngle=0;this.cameraPitch=-.12;
         this.pending=null;this.events=[];this.toast="";this.serial++;
-        this.run=createShift(this.stage,this.data.wait,tutorial);
+        this.run=createShift(this.stage,this.data.wait,tutorial,this.data.limit);
         this.phase="running";this.log("새 근무 시작");
     }
     paper(id){return this.investigation.paper(id);}
@@ -78,7 +79,16 @@ export class Game{
     pause(){if(this.phase==="running"){this.phase="paused";this.player.walk=0;}}
     resume(){if(this.phase==="paused")this.phase="running";}
     resetData(){this.data=defaults();this.switchStage(0);}
-    rotate(delta){if(this.phase==="running")this.cameraAngle=(this.cameraAngle+delta+Math.PI*2)%(Math.PI*2);}
+    rotate(delta,pitch=0){if(this.phase==="running"){
+        this.cameraAngle=Math.atan2(Math.sin(this.cameraAngle+delta),Math.cos(this.cameraAngle+delta));
+        this.cameraPitch=Math.max(-.85,Math.min(.85,this.cameraPitch+pitch));
+    }}
+    toggleView(){this.data.view=this.data.view==="third"?"first":"third";this.cameraPitch=-.12;this.save();}
+    faceTarget(p,dt=1){if(this.data.view==="third"||!p)return;
+        const dx=p.x-this.player.x,dz=p.z-this.player.z;if(Math.hypot(dx,dz)<.08)return;
+        const a=Math.atan2(-dx,-dz),d=Math.atan2(Math.sin(a-this.cameraAngle),Math.cos(a-this.cameraAngle));
+        this.cameraAngle+=d*Math.min(1,dt*8);
+    }
     lineClear(a,b){
         const n=Math.max(1,Math.ceil(dist(a,b)/.22));
         for(let i=1;i<n;i++){
@@ -129,7 +139,7 @@ export class Game{
     navigate(id){
         if(this.phase!=="running")return;
         const p=this.point(id);if(!p)return;
-        if(this.inRange(p)){this.interact(id);return;}
+        if(this.inRange(p)){this.faceTarget(p);this.interact(id);return;}
         this.pending=id;this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;
         this.player.goTo(p,this.obstacles,id==="counter"?.38:actorIds.includes(id)?.35:.85);
     }
@@ -158,8 +168,8 @@ export class Game{
     }
     tick(dt,keys=new Set()){
         if(this.phase!=="running")return;
-        const r=this.run;r.elapsed=this.tutorial?r.elapsed+dt:Math.min(DURATION,r.elapsed+dt);
-        if(!this.tutorial&&r.elapsed>=DURATION){this.finish();return;}
+        const r=this.run;r.elapsed=this.tutorial?r.elapsed+dt:Math.min(r.limit,r.elapsed+dt);
+        if(!this.tutorial&&r.elapsed>=r.limit){this.finish();return;}
         const dx=Number(keys.has("d")||keys.has("arrowright"))-Number(keys.has("a")||keys.has("arrowleft"));
         const dz=Number(keys.has("s")||keys.has("arrowdown"))-Number(keys.has("w")||keys.has("arrowup"));
         if(dx||dz){
@@ -168,14 +178,15 @@ export class Game{
             this.player.move(dx*c+dz*v,dz*c-dx*v,dt,this.obstacles,keys.has("shift")?1.48:1);
         }else{
             const p=this.pending&&this.point(this.pending);
-            if(p&&this.inRange(p,1.18))this.interact(this.pending);
+            if(p&&this.inRange(p,1.18)){this.faceTarget(p);this.interact(this.pending);}
             else{
                 if(p&&actorIds.includes(p.id)&&dist(p,this.pendingGoal)>.7&&this.elapsed-this.pendingAt>.45){
                     this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;
                     this.player.goTo(p,this.obstacles,.35);
                 }
+                this.faceTarget(this.player.route[0],dt);
                 if(this.player.follow(dt,this.obstacles)&&this.pending){
-                    if(p&&this.inRange(p,1.5))this.interact(this.pending);
+                    if(p&&this.inRange(p,1.5)){this.faceTarget(p);this.interact(this.pending);}
                     else if(p&&actorIds.includes(p.id)&&this.elapsed-this.pendingAt>.45){
                         this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;this.player.goTo(p,this.obstacles,.22);
                     }else if(!p||!actorIds.includes(p.id)){this.pending=null;this.announce("직접 가까이 이동해 보세요.");}
