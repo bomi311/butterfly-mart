@@ -189,3 +189,14 @@ game.rotate(-game.cameraAngle);renderer.draw();ui.render();debug("mart-v81-wide-
 game.rotate(Math.PI);renderer.draw();ui.render();debug("mart-v81-turned-avatar");
 assert(Math.abs(Math.sin(game.player.face-renderer.camera.angle-Math.PI))<1e-6);
 console.log("PASS wide stockroom corridor render and synced 180-degree camera/character turn");
+
+// Actual keyboard corner: the model changes facing first, then the view follows.
+game.switchStage(2);game.start();game.data.reduced=false;game.data.view="close";
+game.player.x=0;game.player.z=4.85;renderer.draw(.04);
+game.tick(.10,new Set(["d"]));renderer.draw(.033);debug("mart-v82-turn-start");
+assert(Math.abs(game.player.face-Math.PI/2)<1e-6);
+assert(renderer.camera.angle<-.1&&renderer.camera.angle>-Math.PI/2);
+for(let n=0;n<12;n++)renderer.camera.update(game,renderer.cssW/renderer.cssH,.1);
+renderer.draw(.033);debug("mart-v82-turn-followed");
+assert(Math.abs(renderer.camera.angle+Math.PI/2)<1e-6);
+console.log("PASS visible keyboard corner followed by actual camera heading");

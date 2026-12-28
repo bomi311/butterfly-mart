@@ -1,7 +1,7 @@
-import {Game} from "./game.js?v=8.1";
-import {Renderer} from "./renderer.js?v=8.1";
-import {UI} from "./ui.js?v=8.1";
-import {InputController} from "./input.js?v=8.1";
+import {Game} from "./game.js?v=8.2";
+import {Renderer} from "./renderer.js?v=8.2";
+import {UI} from "./ui.js?v=8.2";
+import {InputController} from "./input.js?v=8.2";
 const game=new Game();
 const renderer=new Renderer(document.getElementById("world"),document.getElementById("world-labels"),game);
 const ui=new UI(game),input=new InputController(game,ui,renderer);

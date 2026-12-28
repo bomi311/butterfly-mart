@@ -1,10 +1,10 @@
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.1";
-import {FinaleView} from "./finale-view.js?v=8.1";
-import {campaignSummary} from "./systems/campaign.js?v=8.1";
-import {isPaper} from "./cases.js?v=8.1";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.1";
-import {STAGES} from "./stages/index.js?v=8.1";
-import {decode} from "./storage.js?v=8.1";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.2";
+import {FinaleView} from "./finale-view.js?v=8.2";
+import {campaignSummary} from "./systems/campaign.js?v=8.2";
+import {isPaper} from "./cases.js?v=8.2";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.2";
+import {STAGES} from "./stages/index.js?v=8.2";
+import {decode} from "./storage.js?v=8.2";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -100,7 +100,7 @@ export class UI {
         $("interact").textContent=p?"E · "+g.hint(p.id):"E · 상호작용";
         $("interaction-hint").classList.toggle("available",!!p&&g.canMove&&!g.pending);
         $("interaction-hint").textContent=g.pending?"이동 중 · WASD로 취소":
-            p?"[E] "+p.name+" · "+g.hint(p.id):"WASD 이동 · 마우스 오른쪽 드래그로 시점 회전";
+            p?"[E] "+p.name+" · "+g.hint(p.id):"WASD 방향 전환·이동 · 마우스 오른쪽 드래그로 방향 조정";
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
@@ -284,8 +284,8 @@ export class UI {
         if(type==="help"){
             for(const t of [
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
-                "WASD 이동 · Shift 달리기 · E는 가까운 대상과 상호작용(대화, 계산, 집기, 조사, 전달)입니다.",
-                "마우스 오른쪽 버튼을 누른 채 드래그하면 상하좌우 시점 회전. V로 근접/넓은 시점 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
+                "W는 전진, A/D는 좌우로 돌아 이동, S는 뒤돌아 이동합니다. 방향키를 누르고 있으면 그 방향으로 계속 걸어요. Shift 달리기 · E 상호작용.",
+                "마우스 오른쪽 버튼을 누른 채 드래그하면 캐릭터와 카메라 방향을 조정합니다. V로 근접/넓은 시점 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
                 "추리: 실전에서는 시작할 때부터 증거 물건이 매장에 놓여 있어 먼저 조사해도 됩니다. 첫 매장은 분실물 보관대의 서류, 두 번째는 창고 예약 케이크 보관대의 상자, 세 번째는 계산대의 공식 배차표를 조사하세요. 손님·목격자·안내문 정보도 비교하세요.",

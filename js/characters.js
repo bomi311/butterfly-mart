@@ -1,5 +1,5 @@
-import {WORLD_SCALE} from "./street.js?v=8.1";
-import {product} from "./store-art.js?v=8.1";
+import {WORLD_SCALE} from "./street.js?v=8.2";
+import {product} from "./store-art.js?v=8.2";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";

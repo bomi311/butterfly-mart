@@ -1,25 +1,28 @@
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.1";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.1";
-import {STAGES,layoutFor} from "./stages/index.js?v=8.1";
-import {Player} from "./player.js?v=8.1";
-import {itemName} from "./inventory.js?v=8.1";
-import {actionHint} from "./dialogue.js?v=8.1";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.1";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.1";
-import {Investigation} from "./systems/investigation.js?v=8.1";
-import {createShift,workInteraction} from "./systems/work.js?v=8.1";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.1";
-import {Tutorial} from "./tutorial.js?v=8.1";
-import {load,save,defaults} from "./storage.js?v=8.1";
+import {AvatarMovement,wrapAngle} from "./movement.js?v=8.2";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.2";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.2";
+import {STAGES,layoutFor} from "./stages/index.js?v=8.2";
+import {Player} from "./player.js?v=8.2";
+import {itemName} from "./inventory.js?v=8.2";
+import {actionHint} from "./dialogue.js?v=8.2";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.2";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.2";
+import {Investigation} from "./systems/investigation.js?v=8.2";
+import {createShift,workInteraction} from "./systems/work.js?v=8.2";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.2";
+import {Tutorial} from "./tutorial.js?v=8.2";
+import {load,save,defaults} from "./storage.js?v=8.2";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
     constructor(data=load()){
         this.data=data;this.stageIndex=Math.min(Math.max(data.stage,0),STAGES.length-1);
-        this.scene="store";this.layout=layoutFor(this.stage);this.phase="ready";this.player=new Player();this.player.clearance=.26;this.run=null;
+        this.scene="store";this.layout=layoutFor(this.stage);this.phase="ready";this.player=new Player();this.player.clearance=.26;this.movement=new AvatarMovement();this.run=null;
         this.pending=null;this.events=[];this.toast="";this.toastUntil=0;this.inputCount=0;
         this.tutorial=null;this.inspection=null;this.investigation=new Investigation(this);this.practiceStage=0;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;this.lastInteraction=null;this.serial=0;
     }
+    get cameraAngle(){return this.player?wrapAngle(this.player.face-Math.PI):0;}
+    set cameraAngle(yaw){if(this.player)this.player.face=wrapAngle(yaw+Math.PI);}
     get stage(){return STAGES[this.stageIndex];}
     get notes(){return this.tutorial?(this.run?.tutorialNotes||[]):(this.data.notes[this.stage.id]||[]);}
     get limit(){return this.run?.limit??this.data.limit??DURATION;}
@@ -31,11 +34,11 @@ export class Game{
     get nextStore(){const n=STAGES.findIndex((s,i)=>i>this.stageIndex&&!this.data.clears?.[s.id]);return n>=0?n:STAGES.findIndex(s=>!this.data.clears?.[s.id]);}
     depart(){
         if(this.phase!=="success"||this.run?.aftermath?.remaining>0)return false;
-        this.phase="offDuty";this.player.bounds=this.patioOpen?SHIFT_BOUNDS:DEPARTURE_BOUNDS;this.player.route=[];this.pending=null;this.nearestId=null;this.serial++;if(this.player.z>6.66){this.enterStreet();return true;}this.announce("근무 종료 · 출입구로 걸어 나가세요.");return true;
+        this.phase="offDuty";this.movement.reset();this.player.bounds=this.patioOpen?SHIFT_BOUNDS:DEPARTURE_BOUNDS;this.player.route=[];this.pending=null;this.nearestId=null;this.serial++;if(this.player.z>6.66){this.enterStreet();return true;}this.announce("근무 종료 · 출입구로 걸어 나가세요.");return true;
     }
     enterStreet(){
-        this.scene="street";this.phase="street";this.player.x+=STREET_CENTERS[this.stageIndex];this.player.z=Math.max(7.0,this.player.z);this.player.bounds=STREET_BOUNDS;this.player.route=[];this.pending=null;this.nearestId=null;this.serial++;
-        const next=this.nextStore;this.cameraAngle=next<0?Math.PI:next>this.stageIndex?-Math.PI/2:Math.PI/2;this.syncFacing();
+        this.scene="street";this.phase="street";this.movement.reset();this.player.x+=STREET_CENTERS[this.stageIndex];this.player.z=Math.max(7.0,this.player.z);this.player.bounds=STREET_BOUNDS;this.player.route=[];this.pending=null;this.nearestId=null;this.serial++;
+        const next=this.nextStore;this.cameraAngle=next<0?Math.PI:next>this.stageIndex?-Math.PI/2:Math.PI/2;
         this.announce(this.nextStore<0?"모든 사건 해결! 마을을 자유롭게 둘러보세요.":"다음 근무지 · "+STAGES[this.nextStore].store);
     }
     enterStore(index){
@@ -59,7 +62,7 @@ export class Game{
     switchStage(index){
         if(!Number.isInteger(index)||!STAGES[index])return;
         this.tutorial=null;this.inspection=null;this.stageIndex=index;this.layout=layoutFor(this.stage);this.data.stage=index;this.save();
-        this.scene="store";this.phase="ready";this.run=null;this.player=new Player();this.player.clearance=.26;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
+        this.scene="store";this.phase="ready";this.run=null;this.player=new Player();this.player.clearance=.26;this.movement=new AvatarMovement();this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
         this.pending=null;this.events=[];this.toast="";this.serial++;
     }
     start(){
@@ -78,7 +81,7 @@ export class Game{
         this.player.route=[];this.player.walk=0;this.pending=null;this.run.speech=null;
     }
     beginRun(tutorial=false,variant=0){
-        this.scene="store";this.inspection=null;this.player=new Player();this.player.clearance=.26;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
+        this.scene="store";this.inspection=null;this.player=new Player();this.player.clearance=.26;this.movement=new AvatarMovement();this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
         this.pending=null;this.events=[];this.toast="";this.serial++;
         this.run=createShift(this.stage,this.data.wait,tutorial,this.data.limit,this.data.complexity??5,variant);
         this.phase="running";if(this.patioOpen&&!tutorial)this.player.bounds=SHIFT_BOUNDS;this.log("새 근무 시작");
@@ -95,21 +98,20 @@ export class Game{
     closeInspection(){return this.investigation.close();}
     changeSign(field,delta){return this.investigation.changeSign(field,delta);}
     saveSign(){return this.investigation.saveSign();}
-    pause(){if(this.canMove){this.pausedFrom=this.phase;this.phase="paused";this.player.walk=0;}}
+    pause(){if(this.canMove){this.movement.reset();this.pausedFrom=this.phase;this.phase="paused";this.player.walk=0;}}
     resume(){if(this.phase==="paused")this.phase=this.pausedFrom||"running";}
     resetData(){this.data=defaults();this.switchStage(0);}
-    syncFacing(){this.player.face=Math.atan2(-Math.sin(this.cameraAngle),-Math.cos(this.cameraAngle));}
     rotate(delta,pitch=0){if(this.canMove){
-        this.cameraAngle=Math.atan2(Math.sin(this.cameraAngle+delta),Math.cos(this.cameraAngle+delta));
+        // Mouse steering rotates the character (and any held movement heading),
+        // then the camera follows the new character direction.
+        this.player.face=wrapAngle(this.player.face+delta);
+        this.movement.turn(delta);
         this.cameraPitch=Math.max(-.85,Math.min(.45,this.cameraPitch+pitch));
-        this.syncFacing();
     }}
     toggleView(){this.data.view=this.data.view==="third"?"close":"third";this.cameraPitch=-.23;this.save();}
-    faceTarget(p,dt=1){if(this.data.view==="third"||!p)return;
-        const dx=p.x-this.player.x,dz=p.z-this.player.z;if(Math.hypot(dx,dz)<.08)return;
-        const a=Math.atan2(-dx,-dz),d=Math.atan2(Math.sin(a-this.cameraAngle),Math.cos(a-this.cameraAngle));
-        this.cameraAngle+=d*Math.min(1,dt*8);
-        this.syncFacing();
+    faceTarget(p){if(!p)return;
+        const dx=p.x-this.player.x,dz=p.z-this.player.z;
+        if(Math.hypot(dx,dz)>.08)this.player.face=Math.atan2(dx,dz);
     }
     lineClear(a,b){
         const n=Math.max(1,Math.ceil(dist(a,b)/.22));
@@ -168,6 +170,7 @@ export class Game{
     }
     navigate(id){
         if(!this.canMove)return;
+        this.movement.reset();
         if(id==="stock"&&this.run?.inventory.hand==="delivery-box")id="delivery-stock";
         const p=this.point(id);if(!p)return;
         if(this.travelling){this.pending=id;this.player.goTo(p,this.obstacles,id==="exit"?.18:.50);return;}
@@ -177,7 +180,7 @@ export class Game{
     }
     moveTo(x,z){
         if(!this.canMove)return;
-        this.pending=null;this.player.goTo({x,z},this.obstacles,.22);
+        this.movement.reset();this.pending=null;this.player.goTo({x,z},this.obstacles,.22);
     }
     speak(id,text){
         const r=this.run;if(!r)return;
@@ -202,16 +205,11 @@ export class Game{
     tick(dt,keys=new Set()){
         if(this.run?.aftermath?.remaining>0&&["success","failure"].includes(this.phase)){tickAftermath(this,dt);return;}
         if(this.canMove&&this.travelling){if(this.phase==="offDuty")tickDepartures(this,dt);this.walkTravel(dt,keys);return;}
-        if(this.phase!=="running")return;
+        if(this.phase!=="running"){this.movement.reset();return;}
         const r=this.run;r.elapsed=this.tutorial?r.elapsed+dt:Math.min(r.limit,r.elapsed+dt);
         if(!this.tutorial&&r.elapsed>=r.limit){this.finish();return;}
-        const dx=Number(keys.has("d")||keys.has("arrowright"))-Number(keys.has("a")||keys.has("arrowleft"));
-        const dz=Number(keys.has("s")||keys.has("arrowdown"))-Number(keys.has("w")||keys.has("arrowup"));
-        if(dx||dz){
-            this.player.route=[];this.pending=null;
-            const c=Math.cos(this.cameraAngle),v=Math.sin(this.cameraAngle);
-            this.player.move(dx*c+dz*v,dz*c-dx*v,dt,this.obstacles,keys.has("shift")?1.48:1);
-        }else{
+        if(this.movement.step(this.player,keys,dt,this.obstacles)){this.pending=null;}
+        else{
             const p=this.pending&&this.point(this.pending);
             if(p&&this.inRange(p,1.18)){this.faceTarget(p);this.interact(this.pending);}
             else{
@@ -219,7 +217,6 @@ export class Game{
                     this.pendingGoal={x:p.x,z:p.z};this.pendingAt=this.elapsed;
                     this.player.goTo(p,this.obstacles,.35);
                 }
-                this.faceTarget(this.player.route[Math.min(3,this.player.route.length-1)],dt);
                 if(this.player.follow(dt,this.obstacles)&&this.pending){
                     if(p&&this.inRange(p,1.5)){this.faceTarget(p);this.interact(this.pending);}
                     else if(p&&actorIds.includes(p.id)&&this.elapsed-this.pendingAt>.45){
@@ -228,24 +225,21 @@ export class Game{
                 }
             }
         }
-        this.syncFacing();
+
         if(this.phase!=="running")return;
         tickCustomers(this,dt);
         this.tutorial?.update(this);
     }
     walkTravel(dt,keys){
-        const dx=Number(keys.has("d")||keys.has("arrowright"))-Number(keys.has("a")||keys.has("arrowleft"));
-        const dz=Number(keys.has("s")||keys.has("arrowdown"))-Number(keys.has("w")||keys.has("arrowup"));
-        if(dx||dz){this.pending=null;this.player.route=[];const c=Math.cos(this.cameraAngle),v=Math.sin(this.cameraAngle);this.player.move(dx*c+dz*v,dz*c-dx*v,dt,this.obstacles,keys.has("shift")?1.48:1);}
+        if(this.movement.step(this.player,keys,dt,this.obstacles)){this.pending=null;}
         else{
             const p=this.pending&&this.point(this.pending);
-            this.faceTarget(this.player.route[Math.min(3,this.player.route.length-1)],dt);
             const done=this.player.follow(dt,this.obstacles);
             if(p&&this.scene==="street"&&dist(this.player,p)<.9){this.enterStore(Number(p.id.split("-")[1]));return;}
             if(done&&this.pending&&p?.id==="exit"&&dist(this.player,p)<.65){this.player.move(p.x-this.player.x,p.z-this.player.z,dt,this.obstacles);}
             else if(done)this.pending=null;
         }
-        this.syncFacing();
+
         if(this.phase==="offDuty"&&this.player.z>6.66&&Math.abs(this.player.x-EXIT.x)<.8)this.enterStreet();
     }
     finishIfComplete(){
