@@ -13,7 +13,7 @@ assert.equal(WORLD_SCALE,1.3);
 const g=newStage(1);assert.equal(g.depart(),false);assert.deepEqual(g.player.bounds,SHIFT_BOUNDS);
 moveAct(g,"delivery");assert(g.player.z>6.44);assert.equal(g.run.inventory.hand,"delivery-box");
 const boxes=g.run.inventory.boxes;moveAct(g,"delivery-stock");assert.equal(g.run.inventory.boxes,boxes+2);assert.equal(g.run.delivered,1);assert(g.player.z<0);
-g.player.x=1.25;g.player.z=9.9;g.cameraAngle=0;step(g,1,new Set(["s"]));assert.equal(g.player.z,SHIFT_BOUNDS.maxZ);assert.equal(g.scene,"store");
+g.player.x=1.25;g.player.z=9.9;g.cameraAngle=0;step(g,2,new Set(["s"]));assert.equal(g.player.z,SHIFT_BOUNDS.maxZ);assert.equal(g.scene,"store");
 g.run.returned=true;g.run.gifted=true;g.run.served.guest=true;g.finishIfComplete();step(g,9);assert.equal(g.phase,"success");const t=g.elapsed,records=g.data.records.length;assert(g.depart());assert.equal(g.scene,"street");
 assert.equal(g.enterStore(2),false,"cannot enter a remote store");step(g,1);assert.equal(g.elapsed,t);assert.equal(g.data.records.length,records);
 g.pause();const x=g.player.x;step(g,2,new Set(["d"]));assert.equal(g.player.x,x);assert.equal(g.elapsed,t);g.resume();assert.equal(g.phase,"street");

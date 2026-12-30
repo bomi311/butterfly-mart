@@ -1,5 +1,5 @@
-import {wrapAngle} from "./movement.js?v=8.2";
-import {WORLD_SCALE} from "./street.js?v=8.2";
+import {wrapAngle,turnToward,TURN_RATE} from "./movement.js?v=8.4";
+import {WORLD_SCALE} from "./street.js?v=8.4";
 // High, close follow-camera. Never remove store meshes to get a clear view.
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
@@ -28,15 +28,21 @@ export class Camera {
     update(g,aspect,dt=.04){
         this.far=g.scene==="street"?100:45;
         const close=g.data.view!=="third";
-        const snap=this.serial!==g.serial||g.data.reduced||this.angle===undefined||close!==this.close;
+        const snap=this.serial!==g.serial||this.angle===undefined||close!==this.close;
         this.close=close;this.firstPerson=false;
         this.fov=(close?72:66)*Math.PI/180;
         this.serial=g.serial;
         this.x=g.player.x;this.z=g.player.z;
         // The camera never dictates the avatar model's facing. It follows the
-        // real character heading with a short eased turn (instant with reduced motion).
+        // real character heading; both effect settings have a safe yaw speed limit.
         const desiredYaw=wrapAngle(g.player.face-Math.PI);
-        this.angle=snap?desiredYaw:wrapAngle(this.angle+wrapAngle(desiredYaw-this.angle)*(1-Math.exp(-dt*19)));
+        if(snap)this.angle=desiredYaw;
+        else{
+            const diff=wrapAngle(desiredYaw-this.angle);
+            const eased=g.data.reduced?desiredYaw:wrapAngle(this.angle+diff*(1-Math.exp(-dt*7)));
+            this.angle=turnToward(this.angle,eased,dt,TURN_RATE);
+            if(Math.abs(wrapAngle(desiredYaw-this.angle))<.0008&&Math.abs(diff)<=TURN_RATE*dt)this.angle=desiredYaw;
+        }
         const s=Math.sin(this.angle),c=Math.cos(this.angle);
         const desired=close?2.65:4.10,shoulder=close?.46:.15;
         const eyeY=2.96,anchorY=1.79;

@@ -7,7 +7,7 @@ const epsilon=1e-6;
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const step=(g,n,keys=new Set())=>{for(let i=0;i<n;i++)g.tick(1/30,keys);};
 const assertFacing=(g,camera)=>{
-  for(let i=0;i<45;i++)camera.update(g,16/9,.033);
+  for(let i=0;i<170;i++)camera.update(g,16/9,.033);
   assert(Math.abs(angleDiff(camera.angle,g.cameraAngle))<epsilon);
   assert(Math.abs(angleDiff(g.player.face,camera.angle+Math.PI))<epsilon,"avatar must face with camera");
   const fx=Math.sin(g.player.face),fz=Math.cos(g.player.face);
@@ -27,7 +27,7 @@ for(let stage=0;stage<3;stage++){
   assert(g.player.z<start-5.8,"W can walk directly along the previously blocked corridor");
   assert(Math.abs(g.player.x-middle)<epsilon,"no forced lateral move");
   assert(!g.player.blocked(g.player.x,g.player.z,g.obstacles,g.player.clearance));
-  step(g,29,new Set(["s"]));assert(Math.abs(g.player.z-start)<.04,"S turns the body 180 degrees, then walks back through the same aisle");
+  step(g,68,new Set(["s"]));assert(Math.abs(g.player.z-start)<.04,"S turns the body 180 degrees, then walks back through the same aisle");
   assert(Math.abs(angleDiff(g.player.face,0))<epsilon);
   // Reach each shelf aisle with enough clearance for both the body and held prop.
   for(const x of [(main[0].x+main[1].x)/2,(main[1].x+main[2].x)/2]){
@@ -36,13 +36,13 @@ for(let stage=0;stage<3;stage++){
   g.player.x=1.5;g.player.z=4.70;const camera=new Camera();
   for(const mode of ["close","third"]){
     g.data.view=mode;
-    for(let i=0;i<8;i++){g.rotate(Math.PI/4);assertFacing(g,camera);}
-    g.rotate(-g.cameraAngle);g.movement.reset();
-    const p={x:g.player.x,z:g.player.z};step(g,1,new Set(["d"]));
+    for(let i=0;i<8;i++){g.rotate(Math.PI/4);step(g,25);assertFacing(g,camera);}
+    g.rotate(-g.cameraAngle);step(g,50);g.movement.reset();
+    const p={x:g.player.x,z:g.player.z};step(g,23,new Set(["d"]));
     assert(g.player.x>p.x&&Math.abs(g.player.z-p.z)<epsilon);
     assert(Math.abs(angleDiff(g.player.face,Math.PI/2))<epsilon,"D turns the character right");
     assertFacing(g,camera);
-    step(g,1,new Set(["s"]));assert(Math.abs(angleDiff(g.player.face,-Math.PI/2))<epsilon,"S reverses the character direction");assertFacing(g,camera);
+    step(g,41,new Set(["s"]));assert(Math.abs(angleDiff(g.player.face,-Math.PI/2))<epsilon,"S reverses the character direction");assertFacing(g,camera);
   }
   console.log("PASS stage",stage+1,"stock corridor width",gap.toFixed(2),"scaled", (gap*WORLD_SCALE).toFixed(2),"both directions; central aisles and camera-body sync");
 }

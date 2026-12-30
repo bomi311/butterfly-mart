@@ -1,13 +1,13 @@
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=8.2";
-import {STAGES} from "./stages/index.js?v=8.2";
-import {LOAD} from "./systems/chores.js?v=8.2";
-import {Mesh} from "./mesh.js?v=8.2";
-import {makeStore,product} from "./store-art.js?v=8.2";
-import {person,prop,shadow} from "./characters.js?v=8.2";
-import {actorIds} from "./customers.js?v=8.2";
-import {Camera,segmentBox} from "./camera.js?v=8.2";
-import {Graphics} from "./graphics.js?v=8.2";
-import {labelVisible} from "./label-visibility.js?v=8.2";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=8.4";
+import {STAGES} from "./stages/index.js?v=8.4";
+import {LOAD} from "./systems/chores.js?v=8.4";
+import {Mesh} from "./mesh.js?v=8.4";
+import {makeStore,product} from "./store-art.js?v=8.4";
+import {person,prop,shadow} from "./characters.js?v=8.4";
+import {actorIds} from "./customers.js?v=8.4";
+import {Camera,segmentBox} from "./camera.js?v=8.4";
+import {Graphics} from "./graphics.js?v=8.4";
+import {labelVisible} from "./label-visibility.js?v=8.4";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){

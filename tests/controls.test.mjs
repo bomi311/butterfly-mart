@@ -20,6 +20,6 @@ assert.equal(handleKey(g,ui,"tab",{modalOpen:true,modalType:"settings"}),false);
 handleKey(g,ui,"escape");assert.equal(g.phase,"paused");handleKey(g,ui,"escape");assert.equal(g.phase,"running");
 assert.equal(handleKey(g,ui,"r"),false);
 const walk=new Game(defaults()),run=new Game(defaults());walk.start();run.start();
-walk.tick(.1,new Set(["a"]));run.tick(.1,new Set(["a","shift"]));
+for(let j=0;j<30;j++){walk.tick(1/30,new Set(["a"]));run.tick(1/30,new Set(["a","shift"]));}
 assert(Math.abs(run.player.x-6.1)>Math.abs(walk.player.x-6.1));
 console.log("PASS unified E/Q/F/Tab/Esc controls, key repeat, held item inspection, sprint, keyboard modal access");

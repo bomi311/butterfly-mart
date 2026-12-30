@@ -1,5 +1,5 @@
-import {prepareAftermath} from "../customers.js?v=8.2";
-import {campaignSummary,mergeClear} from "./campaign.js?v=8.2";
+import {prepareAftermath} from "../customers.js?v=8.4";
+import {campaignSummary,mergeClear} from "./campaign.js?v=8.4";
 // Each result is derived from performed actions. Only real rounds enter test records.
 export const DURATION=45;
 export function milestone(g,type,text,latest=false){

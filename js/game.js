@@ -1,17 +1,17 @@
-import {AvatarMovement,wrapAngle} from "./movement.js?v=8.2";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.2";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.2";
-import {STAGES,layoutFor} from "./stages/index.js?v=8.2";
-import {Player} from "./player.js?v=8.2";
-import {itemName} from "./inventory.js?v=8.2";
-import {actionHint} from "./dialogue.js?v=8.2";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.2";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.2";
-import {Investigation} from "./systems/investigation.js?v=8.2";
-import {createShift,workInteraction} from "./systems/work.js?v=8.2";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.2";
-import {Tutorial} from "./tutorial.js?v=8.2";
-import {load,save,defaults} from "./storage.js?v=8.2";
+import {AvatarMovement,wrapAngle} from "./movement.js?v=8.4";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.4";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.4";
+import {STAGES,layoutFor} from "./stages/index.js?v=8.4";
+import {Player} from "./player.js?v=8.4";
+import {itemName} from "./inventory.js?v=8.4";
+import {actionHint} from "./dialogue.js?v=8.4";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.4";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.4";
+import {Investigation} from "./systems/investigation.js?v=8.4";
+import {createShift,workInteraction} from "./systems/work.js?v=8.4";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.4";
+import {Tutorial} from "./tutorial.js?v=8.4";
+import {load,save,defaults} from "./storage.js?v=8.4";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -104,14 +104,13 @@ export class Game{
     rotate(delta,pitch=0){if(this.canMove){
         // Mouse steering rotates the character (and any held movement heading),
         // then the camera follows the new character direction.
-        this.player.face=wrapAngle(this.player.face+delta);
-        this.movement.turn(delta);
+        this.movement.steer(this.player,delta);
         this.cameraPitch=Math.max(-.85,Math.min(.45,this.cameraPitch+pitch));
     }}
     toggleView(){this.data.view=this.data.view==="third"?"close":"third";this.cameraPitch=-.23;this.save();}
     faceTarget(p){if(!p)return;
         const dx=p.x-this.player.x,dz=p.z-this.player.z;
-        if(Math.hypot(dx,dz)>.08)this.player.face=Math.atan2(dx,dz);
+        if(Math.hypot(dx,dz)>.08)this.movement.aim(this.player,Math.atan2(dx,dz));
     }
     lineClear(a,b){
         const n=Math.max(1,Math.ceil(dist(a,b)/.22));
