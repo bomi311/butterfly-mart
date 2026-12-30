@@ -1,5 +1,5 @@
-import {wrapAngle,turnToward,TURN_RATE,AUTO_TURN_RATE} from "./movement.js?v=8.7";
-import {WORLD_SCALE} from "./street.js?v=8.7";
+import {wrapAngle,turnToward,AUTO_TURN_RATE} from "./movement.js?v=8.8";
+import {WORLD_SCALE} from "./street.js?v=8.8";
 // High, close follow-camera. Never remove store meshes to get a clear view.
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
@@ -27,51 +27,54 @@ export class Camera {
     constructor(){this.serial=-1;this.near=.10;this.far=35;this.fov=72*Math.PI/180;}
     update(g,aspect,dt=.04){
         this.far=g.scene==="street"?100:45;
-        const close=g.data.view!=="third";
-        const snap=this.serial!==g.serial||this.angle===undefined||close!==this.close;
-        this.close=close;this.firstPerson=false;
-        this.fov=(close?72:66)*Math.PI/180;
+        const mode=g.data.view==="eye"?"eye":g.data.view==="third"?"third":"close";
+        const close=mode!=="third",firstPerson=mode==="eye";
+        const snap=this.serial!==g.serial||this.angle===undefined||mode!==this.mode;
+        this.mode=mode;this.close=close;this.firstPerson=firstPerson;
+        this.fov=(firstPerson?74:close?72:66)*Math.PI/180;
         this.serial=g.serial;
         this.x=g.player.x;this.z=g.player.z;
-        // The camera never dictates the avatar model's facing. It follows the
-        // real character heading; both effect settings have a safe yaw speed limit.
         const desiredYaw=wrapAngle(g.player.face-Math.PI);
-        if(snap)this.angle=desiredYaw;
-        else{
+        // The player's view is rigidly attached during manual movement.
+        // A/D, a mouse drag and release never leave a queued camera turn.
+        if(snap||firstPerson||g.movement?.directView)this.angle=desiredYaw;
+        else {
             const diff=wrapAngle(desiredYaw-this.angle);
-            const rate=g.movement?.keyboardSteering?(g.turnRate??TURN_RATE):AUTO_TURN_RATE;
-            // Keyboard yaw uses a constant angular speed, including the last frame before release.
-            // mouse aims / click-path changes still use the eased and capped follow.
-            const eased=(g.data.reduced||g.movement?.keyboardSteering)?desiredYaw:wrapAngle(this.angle+diff*(1-Math.exp(-dt*12)));
-            this.angle=turnToward(this.angle,eased,dt,rate);
-            if(Math.abs(wrapAngle(desiredYaw-this.angle))<.0008&&Math.abs(diff)<=rate*dt)this.angle=desiredYaw;
+            const eased=g.data.reduced?desiredYaw:wrapAngle(this.angle+diff*(1-Math.exp(-dt*12)));
+            this.angle=turnToward(this.angle,eased,dt,AUTO_TURN_RATE);
+            if(Math.abs(wrapAngle(desiredYaw-this.angle))<.0008)this.angle=desiredYaw;
         }
         const s=Math.sin(this.angle),c=Math.cos(this.angle);
-        const desired=close?2.65:4.10,shoulder=close?.46:.15;
-        const eyeY=2.96,anchorY=1.79;
-        const bx=(s*desired+c*shoulder)/WORLD_SCALE,bz=(c*desired-s*shoulder)/WORLD_SCALE;
-        const start=[this.x,anchorY,this.z],end=[this.x+bx,eyeY,this.z+bz];
-        // Shorten the camera boom continuously at the shop boundary or a tall
-        // fixture instead of making geometry flash in and out.
-        let allowed=1;
-        for(const [p,d,min,max] of [[this.x,bx,g.player.bounds.minX-.14,g.player.bounds.maxX+.14],[this.z,bz,g.player.bounds.minZ-.14,g.player.bounds.maxZ+.14]]){
-            if(d>0)allowed=Math.min(allowed,(max-p)/d);
-            else if(d<0)allowed=Math.min(allowed,(min-p)/d);
+        const targetPitch=clamp(g.cameraPitch??-.23,-1.15,.65);
+        let pitch=targetPitch;
+        if(firstPerson){
+            // Rotate around the character's eye position, not an orbit around
+            // the shop. A tiny body-relative offset is unnecessary.
+            this.eye=[this.x,1.53,this.z];this.boom=0;this.near=.055;
+        }else{
+            this.near=.10;
+            const desired=close?2.25:4.10;
+            const eyeY=close?2.78:2.96,anchorY=1.79;
+            const bx=s*desired/WORLD_SCALE,bz=c*desired/WORLD_SCALE;
+            const start=[this.x,anchorY,this.z],end=[this.x+bx,eyeY,this.z+bz];
+            let allowed=1;
+            for(const [pos,d,min,max] of [[this.x,bx,g.player.bounds.minX-.14,g.player.bounds.maxX+.14],[this.z,bz,g.player.bounds.minZ-.14,g.player.bounds.maxZ+.14]]){
+                if(d>0)allowed=Math.min(allowed,(max-pos)/d);
+                else if(d<0)allowed=Math.min(allowed,(min-pos)/d);
+            }
+            for(const o of g.obstacles){
+                const hit=segmentBox(start,end,o,.045);
+                if(hit&&hit.exit>.001&&hit.enter<allowed)allowed=Math.max(0,hit.enter-.025);
+            }
+            // The boom follows geometry immediately, so the camera cannot
+            // continue zooming or orbiting after the character stops.
+            this.boom=clamp(allowed,0,1);
+            this.eye=[this.x+bx*this.boom,eyeY,this.z+bz*this.boom];
+            const distance=Math.max(.12,WORLD_SCALE*Math.hypot(this.eye[0]-this.x,this.eye[2]-this.z));
+            const safePitch=Math.atan2(anchorY-eyeY,distance)+.25;
+            const correction=clamp((1.55-distance)/.95,0,1);
+            pitch=targetPitch+correction*(Math.min(targetPitch,safePitch)-targetPitch);
         }
-        for(const o of g.obstacles){
-            const hit=segmentBox(start,end,o,.045);
-            if(hit&&hit.exit>.001&&hit.enter<allowed)allowed=Math.max(0,hit.enter-.025);
-        }
-        allowed=clamp(allowed,0,1);
-        this.boom=snap||this.boom===undefined?allowed:Math.min(allowed,this.boom+(allowed-this.boom)*(1-Math.exp(-dt*5)));
-        this.eye=[this.x+bx*this.boom,eyeY,this.z+bz*this.boom];
-        const distance=Math.max(.12,WORLD_SCALE*Math.hypot(this.eye[0]-this.x,this.eye[2]-this.z));
-        const targetPitch=clamp(g.cameraPitch??-.23,-.85,.45);
-        // At the wall, look slightly farther down so the player remains visible
-        // rather than letting the avatar disappear under the camera.
-        const safePitch=Math.atan2(anchorY-eyeY,distance)+.25;
-        const correction=clamp((2.2-distance)/.8,0,1);
-        const pitch=targetPitch+correction*(Math.min(targetPitch,safePitch)-targetPitch);
         this.forward=[-s*Math.cos(pitch),Math.sin(pitch),-c*Math.cos(pitch)];
         this.right=norm(cross(this.forward,[0,1,0]));this.up=cross(this.right,this.forward);
         this.target=this.eye.map((v,i)=>v+5*this.forward[i]/(i===1?1:WORLD_SCALE));

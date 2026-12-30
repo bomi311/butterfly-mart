@@ -1,12 +1,12 @@
-import {WORLD_SCALE} from "./street.js?v=8.7";
-import {product} from "./store-art.js?v=8.7";
+import {WORLD_SCALE} from "./street.js?v=8.8";
+import {product} from "./store-art.js?v=8.8";
 export function person(m,p,c,isPlayer=false){
-    const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||0))*.04;
+    const x=p.x,z=p.z,face=p.face||0,bob=Math.abs(Math.sin(p.walk||p.pivot||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";
     const at=(a,y,b,rx,ry,rz,col)=>{
         m.sphere(x+(a*cy+b*sy)/WORLD_SCALE,(seated?y*height-.34:y*height)+bob,z+(-a*sy+b*cy)/WORLD_SCALE,rx*1.06/WORLD_SCALE,ry*height,rz*1.06/WORLD_SCALE,col);
     };
-    const stride=Math.sin(p.walk||0)*.075;
+    const stride=Math.sin(p.walk||p.pivot||0)*(p.pivot&&!p.walk? .045:.075);
     if(seated){
         for(const a of [-.14,.14]){
             at(a,.40,.32,.115,.10,.16,"#344e4a");
@@ -62,4 +62,21 @@ export function prop(m,kind,x,y,z,s){
 }
 export function shadow(m,x,z,rx=.34,rz=.23){
     m.sphere(x,.068,z,rx/WORLD_SCALE,.012,rz/WORLD_SCALE,"#b0b69e",12,3);
+}
+
+// A first-person view still shows the worker's sleeves, hands and carried item.
+export function viewmodel(m,camera,g,stage){
+    const swing=g.data.reduced?0:Math.sin(g.player.walk||0)*.035;
+    const at=(x,y,z)=>camera.eye.map((v,i)=>v+(camera.right[i]*x+camera.up[i]*y+camera.forward[i]*z)/(i===1?1:WORLD_SCALE));
+    for(const side of [-1,1]){
+        const x=side*.52;
+        const sleeve=at(x,-.56+side*swing,.80),cuff=at(x*.94,-.45+side*swing,.93),hand=at(x*.91,-.38+side*swing,1.01);
+        m.sphere(...sleeve,.115/WORLD_SCALE,.18,.17/WORLD_SCALE,"#80aa8b",10,6);
+        m.sphere(...cuff,.10/WORLD_SCALE,.115,.12/WORLD_SCALE,"#80aa8b",10,6);
+        m.sphere(...hand,.09/WORLD_SCALE,.105,.10/WORLD_SCALE,"#efc2a1",10,6);
+    }
+    if(g.run?.inventory.hand&&!g.travelling){
+        const item=at(.36,-.39,1.16);
+        prop(m,g.run.inventory.hand,...item,stage);
+    }
 }

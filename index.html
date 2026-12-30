@@ -6,9 +6,9 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#152e30">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=8.7">
-    <link rel="stylesheet" href="./css/game.css?v=8.7">
-    <link rel="stylesheet" href="./css/finale.css?v=8.7">
+    <link rel="stylesheet" href="./css/style.css?v=8.8">
+    <link rel="stylesheet" href="./css/game.css?v=8.8">
+    <link rel="stylesheet" href="./css/finale.css?v=8.8">
 </head>
 <body>
     <header class="header">
@@ -67,7 +67,7 @@
                     <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small><button id="inspect-held" hidden>Q · 든 물건 조사</button></div>
                     <div id="interaction-hint">W/S 전진·후진 · A/D 방향 돌리기</div>
                     <div class="view-controls">
-                        <button id="view-mode" title="근접 / 넓은 시점 전환">V · 근접 시점</button>
+                        <button id="view-mode" title="근접 / 눈높이 / 넓은 시점 전환">V · 근접 시점</button>
                         <button id="rotate-left" title="왼쪽으로 5도 회전" aria-label="왼쪽으로 5도 회전">↶</button>
                         <button id="rotate-right" title="오른쪽으로 5도 회전" aria-label="오른쪽으로 5도 회전">↷</button>
                     </div>
@@ -137,6 +137,7 @@
                 <span><kbd>Shift</kbd> 달리기</span>
                 <span><kbd>E</kbd> 상호작용</span>
                 <span><kbd>V</kbd> 시점 전환</span>
+                <span><kbd>PgUp/PgDn</kbd> 위·아래 보기</span>
                 <span><kbd>Q</kbd> 든 물건 조사</span>
                 <span><kbd>F</kbd> 내려놓기</span>
                 <span><kbd>Tab</kbd> 기억 노트</span>
@@ -157,6 +158,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=8.7"></script>
+    <script type="module" src="./js/main.js?v=8.8"></script>
 </body>
 </html>

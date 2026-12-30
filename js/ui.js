@@ -1,11 +1,11 @@
-import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.7";
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.7";
-import {FinaleView} from "./finale-view.js?v=8.7";
-import {campaignSummary} from "./systems/campaign.js?v=8.7";
-import {isPaper} from "./cases.js?v=8.7";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.7";
-import {STAGES} from "./stages/index.js?v=8.7";
-import {decode} from "./storage.js?v=8.7";
+import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.8";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.8";
+import {FinaleView} from "./finale-view.js?v=8.8";
+import {campaignSummary} from "./systems/campaign.js?v=8.8";
+import {isPaper} from "./cases.js?v=8.8";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.8";
+import {STAGES} from "./stages/index.js?v=8.8";
+import {decode} from "./storage.js?v=8.8";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -91,8 +91,8 @@ export class UI {
         this.renderGuide();this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
         $("rotate-left").disabled=$("rotate-right").disabled=!g.canMove;
-        $("view-mode").textContent=g.data.view==="third"?"V · 넓은 시점":"V · 근접 시점";
-        $("crosshair").hidden=true;
+        $("view-mode").textContent=({close:"V · 근접 시점",eye:"V · 눈높이 시점",third:"V · 넓은 시점"})[g.data.view]||"V · 근접 시점";
+        $("crosshair").hidden=g.data.view!=="eye"||!g.canMove;
         $("notes").textContent="Tab · 기억 노트 "+g.notes.length;
         $("pause").textContent=g.phase==="paused"?"계속":"일시정지";
         $("pause").disabled=!g.canMove&&g.phase!=="paused";
@@ -287,7 +287,7 @@ export class UI {
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
                 "시간선은 한 번의 근무에서 행동으로 만들어진 결과입니다. 같은 매장에 다시 출근하면 다른 미래를 만들 수 있고, 이전 단서는 기억 노트에 남습니다. 상단 근무 횟수는 시작한 실전 근무의 총 횟수예요.",
                 "W는 전진, S는 후진, A/D는 제자리에서 누르는 만큼 회전합니다. 키를 놓으면 회전이 멈춰요. W/S와 A/D를 같이 누르면 방향을 틀며 이동해요. 방향키도 동일합니다. 설정에서 회전 속도를 변경할 수 있어요. Shift 달리기 · E 상호작용.",
-                "마우스 오른쪽 버튼을 누른 채 드래그하면 캐릭터와 카메라 방향을 조정합니다. V로 근접/넓은 시점 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
+                "마우스 오른쪽 버튼을 누른 채 드래그하면 캐릭터와 카메라 방향을 조정합니다. V로 근접·눈높이·넓은 시점 전환. Page Up/Down으로 위아래를 바라봅니다. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
                 "추리: 실전에서는 시작할 때부터 증거 물건이 매장에 놓여 있어 먼저 조사해도 됩니다. 첫 매장은 분실물 보관대의 서류, 두 번째는 창고 예약 케이크 보관대의 상자, 세 번째는 계산대의 공식 배차표를 조사하세요. 손님·목격자·안내문 정보도 비교하세요.",

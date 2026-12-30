@@ -135,6 +135,7 @@ assert(avatar.visible&&avatar.y>=0&&avatar.y<=renderer.cssH);
 assert.equal(renderer.labelMap.get("sign-notice").hidden,false);
 assert(renderer.labelMap.get("sign-notice").textContent.includes("셔틀"));
 debug("mart-close-window");
+ids.get("view-mode").onclick();renderer.draw();assert.equal(game.data.view,"eye");assert(renderer.camera.firstPerson);assert.equal(ids.get("crosshair").hidden,false);
 ids.get("view-mode").onclick();renderer.draw();assert.equal(game.data.view,"third");assert.equal(ids.get("crosshair").hidden,true);
 game.toggleView();game.player.x=6.1;game.player.z=4.05;ids.get("map-window").onclick();
 for(let i=0;i<330&&game.phase==="running";i++)game.tick(1/30);
@@ -214,3 +215,18 @@ ids.get("modal").close();ui.open("help");
 assert(ids.get("modal-content").children.some(e=>e.textContent?.includes("시간선은 한 번의 근무")));
 assert(html.includes("<small>근무 횟수</small>"));
 console.log("PASS settings speed selection and clear shift count/timeline explanation");
+
+// Both camera modes actually render: eye view uses its own foreground mesh.
+game.switchStage(0);game.start();game.data.view="close";game.data.reduced=false;game.cameraPitch=-.23;
+renderer.draw(1/60);debug("mart-v88-close");
+game.toggleView();renderer.draw(1/60);ui.render();debug("mart-v88-eye");
+assert.equal(renderer.camera.firstPerson,true);
+assert.deepEqual(renderer.camera.eye,[game.player.x,1.53,game.player.z]);
+const eyePixels=Buffer.from(pixels.data);
+game.tick(.10,new Set(["d"]));renderer.draw(1/60);debug("mart-v88-eye-turn");
+assert.notDeepEqual(Buffer.from(pixels.data),eyePixels);
+assert.equal(renderer.camera.eye[0],game.player.x);
+assert.equal(renderer.camera.eye[2],game.player.z);
+game.toggleView();renderer.draw(1/60);assert.equal(renderer.camera.mode,"third");
+game.toggleView();renderer.draw(1/60);assert.equal(renderer.camera.mode,"close");
+console.log("PASS rendered eye-height view, fixed pivot while turning, and three view modes");

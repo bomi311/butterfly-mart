@@ -49,7 +49,7 @@ export class Graphics{
         if(this.gl)this.gl.viewport(0,0,w,h);
         else{this.image=this.ctx.createImageData(w,h);this.depth=new Float32Array(w*h);}
     }
-    draw(camera,meshes,dynamic,glass=null){
+    draw(camera,meshes,dynamic,glass=null,foreground=null){
         const gl=this.gl;
         if(gl){
             if(gl.isContextLost())return;
@@ -70,9 +70,11 @@ export class Graphics{
             };
             gl.uniform1f(this.u.opacity,1);meshes.forEach(m=>draw(m,false));draw(dynamic,true);
             if(glass){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.u.opacity,.14);draw(glass,false);gl.depthMask(true);gl.disable(gl.BLEND);}
+            if(foreground?.tris.length){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(this.u.opacity,1);draw(foreground,true);}
         }else{
             this.image.data.fill(0);this.depth.fill(0);
             [...meshes,dynamic].forEach(m=>this.raster(m,camera));if(glass)this.raster(glass,camera,.14);
+            if(foreground?.tris.length){this.depth.fill(0);this.raster(foreground,camera);}
             this.ctx.putImageData(this.image,0,0);
         }
     }

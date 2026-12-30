@@ -29,7 +29,7 @@ for(const hz of [30,60,120])for(const key of ["w","s"]){
  assert(near(g.player.face,heading));const stop=g.player.z;tick(g,[],60);assert.equal(g.player.z,stop);
 }
 
-for(const view of ["close","third"])for(const reduced of [false,true]){
+for(const view of ["close","eye","third"])for(const reduced of [false,true]){
  for(const [key,sign] of [["a",1],["d",-1],["arrowleft",1],["arrowright",-1]]){
    const g=start({view,reduced});const c=new Camera();c.update(g,16/9);
    const p={x:g.player.x,z:g.player.z,face:g.player.face};
@@ -47,7 +47,8 @@ for(const view of ["close","third"])for(const reduced of [false,true]){
    assert.equal(g.player.x,p.x);assert.equal(g.player.z,p.z);
    const heading=g.player.face;tick(g,[],60);assert(near(g.player.face,heading));
    settle(c,g);assert(near(c.angle,heading-Math.PI),"camera follows heading");
-   assert((c.eye[0]-g.player.x)*Math.sin(heading)+(c.eye[2]-g.player.z)*Math.cos(heading)<0);
+   if(view==="eye"){assert.equal(c.eye[0],g.player.x);assert.equal(c.eye[2],g.player.z);}
+   else assert((c.eye[0]-g.player.x)*Math.sin(heading)+(c.eye[2]-g.player.z)*Math.cos(heading)<0);
  }
  const g=start({view,reduced});const c=new Camera();c.update(g,16/9);
  const p={x:g.player.x,z:g.player.z,face:g.player.face};tick(g,["w"],8);
@@ -84,3 +85,29 @@ for(const reduced of [false,true]){
  settle(cam,path);assert(near(cam.angle,path.player.face-Math.PI));
 }
 console.log("PASS 5.4-degree short taps, continuous turn, release stop, separate W/S and A/D, combined steering, frame rates, both views/settings, saved sensitivity and click camera");
+
+for(const view of ["close","eye","third"]){
+ const g=start({view}),cam=new Camera();cam.update(g,16/9);
+ for(let i=0;i<400;i++){
+  g.tick(1/120,new Set(["d"]));
+  if(i%8===7){cam.update(g,16/9,.014);assert(near(cam.angle,g.cameraAngle),"camera exactly follows manual yaw even when render dt differs");}
+ }
+ g.tick(1/60,new Set());cam.update(g,16/9,.014);
+ const eye=cam.eye.slice(),yaw=cam.angle;
+ for(let i=0;i<60;i++){g.tick(1/60,new Set());cam.update(g,16/9,.014);}
+ assert.deepEqual(cam.eye,eye);assert.equal(cam.angle,yaw);
+ g.look(-.2,.1);cam.update(g,16/9,.014);assert(near(cam.angle,g.cameraAngle));
+}
+for(const hz of [30,60,120]){
+ const g=start(),p=g.player;
+ p.x=0;p.z=0;p.bounds={minX:-100,maxX:100,minZ:-100,maxZ:100};
+ for(let i=0;i<hz;i++)g.movement.step(p,new Set(["w","d"]),1/hz,[],g.turnRate);
+ const r=3.72/g.turnRate;
+ assert(Math.abs(p.x-r*(1-Math.cos(g.turnRate)))<1e-6);
+ assert(Math.abs(p.z+r*Math.sin(g.turnRate))<1e-6);
+ assert(near(p.face,Math.PI-g.turnRate));
+}
+const eye=start({view:"eye"});const startPitch=eye.cameraPitch;tick(eye,["pageup"],15);
+assert(eye.cameraPitch>startPitch);assert.equal(eye.player.x,0);assert.equal(eye.player.z,4.95);
+assert.equal(decode(JSON.stringify({...defaults(),view:"eye"})).view,"eye");
+console.log("PASS rigid camera pose, no release drift, instant pointer look, precise circular motion, eye-level camera and keyboard pitch");

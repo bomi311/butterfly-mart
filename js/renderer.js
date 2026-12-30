@@ -1,13 +1,13 @@
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=8.7";
-import {STAGES} from "./stages/index.js?v=8.7";
-import {LOAD} from "./systems/chores.js?v=8.7";
-import {Mesh} from "./mesh.js?v=8.7";
-import {makeStore,product} from "./store-art.js?v=8.7";
-import {person,prop,shadow} from "./characters.js?v=8.7";
-import {actorIds} from "./customers.js?v=8.7";
-import {Camera,segmentBox} from "./camera.js?v=8.7";
-import {Graphics} from "./graphics.js?v=8.7";
-import {labelVisible} from "./label-visibility.js?v=8.7";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=8.8";
+import {STAGES} from "./stages/index.js?v=8.8";
+import {LOAD} from "./systems/chores.js?v=8.8";
+import {Mesh} from "./mesh.js?v=8.8";
+import {makeStore,product} from "./store-art.js?v=8.8";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=8.8";
+import {actorIds} from "./customers.js?v=8.8";
+import {Camera,segmentBox} from "./camera.js?v=8.8";
+import {Graphics} from "./graphics.js?v=8.8";
+import {labelVisible} from "./label-visibility.js?v=8.8";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -27,8 +27,10 @@ export class Renderer{
         if(g.scene==="street"){
             this.street??=makeStreet(STAGES);this.visibleFixtures=[];
             this.camera.update(g,this.cssW/this.cssH,dt);
-            const m=new Mesh();shadow(m,g.player.x,g.player.z);person(m,{...g.player,walk:g.data.reduced?0:g.player.walk},"#80aa8b",true);
-            this.graphics.draw(this.camera,[this.street.mesh],m);this.drawLabels(dt);return;
+            const m=new Mesh(),foreground=new Mesh();shadow(m,g.player.x,g.player.z);
+            if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
+            else person(m,{...g.player,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot},"#80aa8b",true);
+            this.graphics.draw(this.camera,[this.street.mesh],m,null,foreground);this.drawLabels(dt);return;
         }
         if(this.lastStage!==s.id){this.graphics.clearCache();this.store=makeStore(s,l);this.patio=makePatio(s);this.lastStage=s.id;}
         this.camera.update(g,this.cssW/this.cssH,dt);
@@ -54,20 +56,23 @@ export class Renderer{
         // Actual stock boxes on the accessible surface, not a generic invisible action.
         for(let j=0;j<Math.min(r?.inventory.boxes??4,4);j++)prop(m,"box",-7.33+j*.44,1.36,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
-        const avatar={...g.player,walk:g.data.reduced?0:g.player.walk};
-        shadow(m,avatar.x,avatar.z);person(m,avatar,"#80aa8b",true);
+        const avatar={...g.player,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot};
+        const foreground=new Mesh();
+        shadow(m,avatar.x,avatar.z);
+        if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
+        else person(m,avatar,"#80aa8b",true);
         const carry=(a,kind)=>{
             const x=a.x+Math.sin(a.face)*.37/WORLD_SCALE,z=a.z+Math.cos(a.face)*.37/WORLD_SCALE;
             prop(m,kind,x,.79,z,s);
         };
-        if(r?.inventory.hand&&!g.travelling)carry(avatar,r.inventory.hand);
+        if(r?.inventory.hand&&!g.travelling&&!this.camera.firstPerson)carry(avatar,r.inventory.hand);
         for(const id of actorIds){
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);const model=a.state==="eating"?{...a,z:5.40,walk:0}:g.data.reduced?{...a,walk:0}:a;person(m,model,g.info(id).color);
             if(a.basket)carry(model,a.basket);
             else if(id==="finder"&&!r.foundAvailable&&["enter","deliver"].includes(a.state))carry(a,"lost");
         }
-        this.graphics.draw(this.camera,meshes,m,g.patioOpen&&!g.travelling?this.patio.glass:null);this.drawLabels(dt);
+        this.graphics.draw(this.camera,meshes,m,g.patioOpen&&!g.travelling?this.patio.glass:null,foreground);this.drawLabels(dt);
     }
     occluded(x,y,z,excluded=null){
         const end=[x,y,z];

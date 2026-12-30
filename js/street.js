@@ -1,6 +1,6 @@
 // Shared world geometry for the connected night neighbourhood.
-import {Mesh} from "./mesh.js?v=8.7";
-import {BOUNDS} from "./stages/layout.js?v=8.7";
+import {Mesh} from "./mesh.js?v=8.8";
+import {BOUNDS} from "./stages/layout.js?v=8.8";
 export const WORLD_SCALE=1.30;
 export const EXIT={id:"exit",name:"퇴근 출입구",x:1.25,z:6.95,y:2.45};
 export const DEPARTURE_BOUNDS={...BOUNDS,maxZ:7.1};
