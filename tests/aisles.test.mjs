@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {Game} from "../js/game.js";
 import {defaults} from "../js/storage.js";
+import {precisionSeconds} from "../js/movement.js";
 import {Camera} from "../js/camera.js";
 import {WORLD_SCALE} from "../js/street.js";
 const epsilon=1e-6;
@@ -23,26 +24,26 @@ for(let stage=0;stage<3;stage++){
   }
   const middle=(left+right)/2;
   g.player.x=middle;g.player.z=2.35;g.cameraAngle=0;g.movement.reset();
-  const start=g.player.z;step(g,29,new Set(["w"]));
+  const start=g.player.z;step(g,36,new Set(["w"]));
   assert(g.player.z<start-5.8,"W can walk directly along the previously blocked corridor");
   assert(Math.abs(g.player.x-middle)<epsilon,"no forced lateral move");
   assert(!g.player.blocked(g.player.x,g.player.z,g.obstacles,g.player.clearance));
-  step(g,68,new Set(["s"]));assert(Math.abs(g.player.z-start)<.04,"S turns the body 180 degrees, then walks back through the same aisle");
-  assert(Math.abs(angleDiff(g.player.face,0))<epsilon);
+  step(g,36,new Set(["s"]));assert(Math.abs(g.player.z-start)<.04,"S walks backwards through the same aisle without turning");
+  assert(Math.abs(angleDiff(g.player.face,Math.PI))<epsilon);
   // Reach each shelf aisle with enough clearance for both the body and held prop.
   for(const x of [(main[0].x+main[1].x)/2,(main[1].x+main[2].x)/2]){
-    g.player.x=x;g.player.z=2.35;g.cameraAngle=0;g.movement.reset();step(g,29,new Set(["w"]));assert(g.player.z<-3.45);
+    g.player.x=x;g.player.z=2.35;g.cameraAngle=0;g.movement.reset();step(g,36,new Set(["w"]));assert(g.player.z<-3.45);
   }
   g.player.x=1.5;g.player.z=4.70;const camera=new Camera();
   for(const mode of ["close","third"]){
     g.data.view=mode;
-    for(let i=0;i<8;i++){g.rotate(Math.PI/4);step(g,25);assertFacing(g,camera);}
-    g.rotate(-g.cameraAngle);step(g,50);g.movement.reset();
-    const p={x:g.player.x,z:g.player.z};step(g,23,new Set(["d"]));
-    assert(g.player.x>p.x&&Math.abs(g.player.z-p.z)<epsilon);
-    assert(Math.abs(angleDiff(g.player.face,Math.PI/2))<epsilon,"D turns the character right");
+    for(let i=0;i<8;i++){g.rotate(Math.PI/4);step(g,18);assertFacing(g,camera);}
+    g.rotate(-g.cameraAngle);step(g,65);g.movement.reset();
+    const p={x:g.player.x,z:g.player.z,face:g.player.face};step(g,10,new Set(["d"]));
+    assert.equal(g.player.x,p.x);assert.equal(g.player.z,p.z);
+    assert(Math.abs(angleDiff(g.player.face,p.face-Math.PI/2*precisionSeconds(1/3)))<epsilon,"D rotates with precise initial acceleration");
     assertFacing(g,camera);
-    step(g,41,new Set(["s"]));assert(Math.abs(angleDiff(g.player.face,-Math.PI/2))<epsilon,"S reverses the character direction");assertFacing(g,camera);
+    const facing=g.player.face;step(g,6,new Set(["s"]));assert(Math.abs(angleDiff(g.player.face,facing))<epsilon,"S backpedals without changing direction");assertFacing(g,camera);
   }
   console.log("PASS stage",stage+1,"stock corridor width",gap.toFixed(2),"scaled", (gap*WORLD_SCALE).toFixed(2),"both directions; central aisles and camera-body sync");
 }

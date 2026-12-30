@@ -1,17 +1,17 @@
-import {AvatarMovement,wrapAngle} from "./movement.js?v=8.4";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.4";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.4";
-import {STAGES,layoutFor} from "./stages/index.js?v=8.4";
-import {Player} from "./player.js?v=8.4";
-import {itemName} from "./inventory.js?v=8.4";
-import {actionHint} from "./dialogue.js?v=8.4";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.4";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.4";
-import {Investigation} from "./systems/investigation.js?v=8.4";
-import {createShift,workInteraction} from "./systems/work.js?v=8.4";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.4";
-import {Tutorial} from "./tutorial.js?v=8.4";
-import {load,save,defaults} from "./storage.js?v=8.4";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=8.6";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.6";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.6";
+import {STAGES,layoutFor} from "./stages/index.js?v=8.6";
+import {Player} from "./player.js?v=8.6";
+import {itemName} from "./inventory.js?v=8.6";
+import {actionHint} from "./dialogue.js?v=8.6";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.6";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.6";
+import {Investigation} from "./systems/investigation.js?v=8.6";
+import {createShift,workInteraction} from "./systems/work.js?v=8.6";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.6";
+import {Tutorial} from "./tutorial.js?v=8.6";
+import {load,save,defaults} from "./storage.js?v=8.6";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -21,6 +21,7 @@ export class Game{
         this.pending=null;this.events=[];this.toast="";this.toastUntil=0;this.inputCount=0;
         this.tutorial=null;this.inspection=null;this.investigation=new Investigation(this);this.practiceStage=0;this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;this.lastInteraction=null;this.serial=0;
     }
+    get turnRate(){return turnRate(this.data.turnSpeed);}
     get cameraAngle(){return this.player?wrapAngle(this.player.face-Math.PI):0;}
     set cameraAngle(yaw){if(this.player)this.player.face=wrapAngle(yaw+Math.PI);}
     get stage(){return STAGES[this.stageIndex];}
@@ -207,7 +208,7 @@ export class Game{
         if(this.phase!=="running"){this.movement.reset();return;}
         const r=this.run;r.elapsed=this.tutorial?r.elapsed+dt:Math.min(r.limit,r.elapsed+dt);
         if(!this.tutorial&&r.elapsed>=r.limit){this.finish();return;}
-        if(this.movement.step(this.player,keys,dt,this.obstacles)){this.pending=null;}
+        if(this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate)){this.pending=null;}
         else{
             const p=this.pending&&this.point(this.pending);
             if(p&&this.inRange(p,1.18)){this.faceTarget(p);this.interact(this.pending);}
@@ -230,7 +231,7 @@ export class Game{
         this.tutorial?.update(this);
     }
     walkTravel(dt,keys){
-        if(this.movement.step(this.player,keys,dt,this.obstacles)){this.pending=null;}
+        if(this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate)){this.pending=null;}
         else{
             const p=this.pending&&this.point(this.pending);
             const done=this.player.follow(dt,this.obstacles);

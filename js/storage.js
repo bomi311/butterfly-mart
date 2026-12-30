@@ -1,9 +1,10 @@
-import {mergeClear} from "./systems/campaign.js?v=8.4";
+import {DEFAULT_TURN_SPEED,validTurnSpeed} from "./movement.js?v=8.6";
+import {mergeClear} from "./systems/campaign.js?v=8.6";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
+    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
 }
 
 function validRecord(r) {
@@ -33,6 +34,7 @@ export function decode(raw) {
         d.limit = 45;
         d.view = v.view === "third" ? "third" : "close";
         d.reduced = v.reduced === true;
+        d.turnSpeed = validTurnSpeed(v.turnSpeed);
         d.tutorialDone = v.tutorialDone === true;
         if (v.notes && typeof v.notes === "object") {
             for (const [id, notes] of Object.entries(v.notes)) {

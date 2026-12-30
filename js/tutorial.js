@@ -1,6 +1,6 @@
 // Untimed, hands-on practice. Uses real movement, stock, checkout and NPC logic.
 const STEPS=[
-    {title:"매장 둘러보기",text:"W로 전진하고 A/D로 돌아 걸으며 S로 뒤돌아 보세요. 캐릭터가 방향을 바꾸면 카메라가 따라옵니다. Shift는 달리기예요.",done:g=>Math.hypot(g.player.x-g.tutorial.origin.x,g.player.z-g.tutorial.origin.z)>1.3},
+    {title:"매장 둘러보기",text:"W로 전진, S로 후진하세요. A/D를 짧게 누르면 조금만 돌고, 길게 누르면 서서히 빨라져요. W/S와 A/D를 함께 누르면 돌면서 이동합니다. Shift는 달리기예요.",done:g=>Math.hypot(g.player.x-g.tutorial.origin.x,g.player.z-g.tutorial.origin.z)>1.3},
     {title:"첫 손님 계산하기",text:"손님이 과자를 고르고 계산대로 옵니다. 계산대 안쪽에서 기다렸다가 E로 결제하세요.",target:"counter",done:g=>g.run.served.regular},
     {title:"품절 요청 듣기",text:"학생 손님이 병커피를 찾고 있어요. 재고가 없으면 직원에게 다가와 말합니다. 가까이에서 이야기를 들어보세요.",target:"guest",done:g=>g.run.actors.guest?.stockAsked||g.run.restocked>0},
     {title:"창고에서 재고 가져오기",text:"창고의 병커피 상자 가까이에서 E를 누르세요. 머리 위 표지판을 클릭해도 됩니다.",target:"stock",kind:"box",done:g=>g.run.inventory.hand==="box"||g.run.restocked>0},

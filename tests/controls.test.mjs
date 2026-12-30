@@ -20,6 +20,44 @@ assert.equal(handleKey(g,ui,"tab",{modalOpen:true,modalType:"settings"}),false);
 handleKey(g,ui,"escape");assert.equal(g.phase,"paused");handleKey(g,ui,"escape");assert.equal(g.phase,"running");
 assert.equal(handleKey(g,ui,"r"),false);
 const walk=new Game(defaults()),run=new Game(defaults());walk.start();run.start();
-for(let j=0;j<30;j++){walk.tick(1/30,new Set(["a"]));run.tick(1/30,new Set(["a","shift"]));}
-assert(Math.abs(run.player.x-6.1)>Math.abs(walk.player.x-6.1));
+for(const g of [walk,run]){g.player.x=0;g.player.z=4.95;g.cameraAngle=0;}
+for(let j=0;j<8;j++){walk.tick(1/30,new Set(["w"]));run.tick(1/30,new Set(["w","shift"]));}
+assert(Math.abs(run.player.z-4.95)>Math.abs(walk.player.z-4.95));
 console.log("PASS unified E/Q/F/Tab/Esc controls, key repeat, held item inspection, sprint, keyboard modal access");
+
+// Drive the real input controller through keyboard event handlers.
+const {InputController}=await import("../js/input.js");
+function eventSurface(){
+ const listeners=new Map();
+ return {addEventListener(type,fn){const fns=listeners.get(type)||[];fns.push(fn);listeners.set(type,fns);},
+    emit(type,e={}){for(const fn of listeners.get(type)||[])fn(e);}};
+}
+const keyboardGame=new Game(defaults());keyboardGame.start();keyboardGame.player.x=0;keyboardGame.player.z=4.95;keyboardGame.cameraAngle=0;
+const keySurface=eventSurface(),docSurface=eventSurface(),canvas=eventSurface(),labelSurface=eventSurface();
+globalThis.window=keySurface;
+globalThis.document={...docSurface,hidden:false,getElementById(id){return id==="modal"?{open:false}:labelSurface;}};
+const input=new InputController(keyboardGame,{...ui,modalType:""},{canvas});
+function event(type,key,repeat=false){keySurface.emit(type,{key,repeat,target:{matches:()=>false},preventDefault(){}});}
+function frames(n){for(let i=0;i<n;i++)keyboardGame.tick(1/60,input.update());}
+const face0=keyboardGame.player.face;
+for(let j=0;j<10;j++){
+ event("keydown","d");frames(3);event("keydown","d",true);event("keyup","d");frames(3);
+}
+const expected=face0-Math.PI/2*.5*.18;
+assert(Math.abs(keyboardGame.player.face-expected)<1e-8,"ten short taps add only their held durations");
+assert.equal(keyboardGame.player.x,0);assert.equal(keyboardGame.player.z,4.95);
+frames(60);assert(Math.abs(keyboardGame.player.face-expected)<1e-8,"no delayed rotation after key release");
+// A down/up within the same animation frame is still a tiny nudge.
+event("keydown","d");event("keyup","d");const beforeTap=keyboardGame.player.face;
+keyboardGame.tick(.20,input.update());const afterTap=keyboardGame.player.face;
+assert(afterTap<beforeTap&&beforeTap-afterTap<Math.PI/180,"slow frame sub-frame tap is less than one degree");
+frames(10);assert.equal(keyboardGame.player.face,afterTap);
+// Repress between frames after a long hold must reset the acceleration ramp.
+event("keydown","a");frames(30);event("keyup","a");event("keydown","a");
+const beforeRepress=keyboardGame.player.face;frames(1);
+assert(Math.abs(keyboardGame.player.face-beforeRepress-Math.PI/2*.18/60)<1e-8);
+frames(4);keySurface.emit("blur");const face=keyboardGame.player.face;
+frames(60);assert.equal(keyboardGame.phase,"paused");assert.equal(keyboardGame.player.face,face);
+keyboardGame.resume();frames(60);assert.equal(keyboardGame.player.face,face,"focus loss clears held keys");
+delete globalThis.window;delete globalThis.document;
+console.log("PASS real input handler: ten short taps with repeated key events, key release, and no stuck steering on refocus");

@@ -1,7 +1,8 @@
-import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=8.4";
+import {movementAxis} from "./movement.js?v=8.6";
+import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=8.6";
 export class InputController{
     constructor(game,ui,renderer){
-        this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.serial=game.serial;this.phase=game.phase;
+        this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.pressed=new Set();this.serial=game.serial;this.phase=game.phase;
         const canvas=renderer.canvas;let drag=null;
         window.addEventListener("keydown",e=>{
             const k=e.key.toLowerCase(),modal=document.getElementById("modal");
@@ -9,10 +10,16 @@ export class InputController{
             const accepted=handleKey(game,ui,k,{modalOpen:modal.open,modalType:ui.modalType,repeated:e.repeat});
             if(!accepted)return;
             e.preventDefault();
-            if(!e.repeat&&MOVEMENT_KEYS.has(k)&&game.canMove&&!modal.open)this.keys.add(k);
+            if(!e.repeat&&MOVEMENT_KEYS.has(k)&&game.canMove&&!modal.open&&!this.keys.has(k)){
+                this.keys.add(k);
+                if(movementAxis(k)){
+                    this.pressed.add(k);
+                    game.movement.resetKeyRamp(k);
+                }
+            }
         });
         window.addEventListener("keyup",e=>this.keys.delete(e.key.toLowerCase()));
-        const suspend=()=>{this.keys.clear();drag=null;game.pause();};
+        const suspend=()=>{this.keys.clear();this.pressed.clear();drag=null;game.pause();};
         window.addEventListener("blur",suspend);
         document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend();});
         canvas.addEventListener("contextmenu",e=>e.preventDefault());
@@ -31,7 +38,19 @@ export class InputController{
         });
     }
     update(){
-        if(!this.game.canMove||this.serial!==this.game.serial&&this.game.phase==="running"){this.keys.clear();}this.serial=this.game.serial;this.phase=this.game.phase;
-        return this.keys;
+        if(!this.game.canMove||this.serial!==this.game.serial&&this.game.phase==="running"){this.keys.clear();this.pressed.clear();}this.serial=this.game.serial;this.phase=this.game.phase;
+        // Preserve taps completed between animation frames, but give them
+        // only a tiny, bounded nudge rather than a full slow-frame movement.
+        const snapshot=new Set(this.keys);
+        const liveAxes=new Set([...this.keys].map(movementAxis));
+        snapshot.tapOnly=new Set();
+        for(const k of this.pressed){
+            const axis=movementAxis(k);
+            if(!this.keys.has(k)&&!liveAxes.has(axis)){
+                snapshot.add(k);snapshot.tapOnly.add(axis);
+            }
+        }
+        this.pressed.clear();
+        return snapshot;
     }
 }

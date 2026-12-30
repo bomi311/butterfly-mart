@@ -6,9 +6,9 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#152e30">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=8.4">
-    <link rel="stylesheet" href="./css/game.css?v=8.4">
-    <link rel="stylesheet" href="./css/finale.css?v=8.4">
+    <link rel="stylesheet" href="./css/style.css?v=8.6">
+    <link rel="stylesheet" href="./css/game.css?v=8.6">
+    <link rel="stylesheet" href="./css/finale.css?v=8.6">
 </head>
 <body>
     <header class="header">
@@ -38,7 +38,7 @@
                     <strong id="time">00:45</strong>
                     <div class="progress"><div id="time-bar"></div></div>
                 </div>
-                <div class="stat"><small>시간선</small><strong id="loop">1</strong></div>
+                <div class="stat"><small>근무 횟수</small><strong id="loop">0</strong></div>
                 <div class="stat"><small>매출</small><strong id="money">₩0</strong></div>
                 <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
             </div>
@@ -65,11 +65,11 @@
                 </div>
                 <div class="play-hud">
                     <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small><button id="inspect-held" hidden>Q · 든 물건 조사</button></div>
-                    <div id="interaction-hint">WASD 이동 · E 상호작용</div>
+                    <div id="interaction-hint">W/S 전진·후진 · A/D 방향 돌리기</div>
                     <div class="view-controls">
                         <button id="view-mode" title="근접 / 넓은 시점 전환">V · 근접 시점</button>
-                        <button id="rotate-left" title="카메라 왼쪽 회전" aria-label="카메라 왼쪽 회전">↶</button>
-                        <button id="rotate-right" title="카메라 오른쪽 회전" aria-label="카메라 오른쪽 회전">↷</button>
+                        <button id="rotate-left" title="왼쪽으로 5도 회전" aria-label="왼쪽으로 5도 회전">↶</button>
+                        <button id="rotate-right" title="오른쪽으로 5도 회전" aria-label="오른쪽으로 5도 회전">↷</button>
                     </div>
                 </div>
                 <div id="toast" role="status" hidden></div>
@@ -157,6 +157,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=8.4"></script>
+    <script type="module" src="./js/main.js?v=8.6"></script>
 </body>
 </html>

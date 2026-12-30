@@ -1,10 +1,11 @@
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.4";
-import {FinaleView} from "./finale-view.js?v=8.4";
-import {campaignSummary} from "./systems/campaign.js?v=8.4";
-import {isPaper} from "./cases.js?v=8.4";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.4";
-import {STAGES} from "./stages/index.js?v=8.4";
-import {decode} from "./storage.js?v=8.4";
+import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.6";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.6";
+import {FinaleView} from "./finale-view.js?v=8.6";
+import {campaignSummary} from "./systems/campaign.js?v=8.6";
+import {isPaper} from "./cases.js?v=8.6";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.6";
+import {STAGES} from "./stages/index.js?v=8.6";
+import {decode} from "./storage.js?v=8.6";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -49,11 +50,11 @@ export class UI {
         $("inspection-close").onclick=()=>{game.closeInspection();this.render();};
         $("drop").onclick=()=>game.drop();
         $("map-toggle").onclick=()=>this.toggleMap();
-        $("rotate-left").onclick=()=>game.rotate(Math.PI/4);
+        $("rotate-left").onclick=()=>game.rotate(Math.PI/36);
         $("view-mode").onclick=()=>{game.toggleView();this.render();};
         $("map-delivery").onclick=()=>game.navigate(game.run?.inventory.hand==="delivery-box"?"delivery-stock":"delivery");
         $("map-window").onclick=()=>game.navigate(game.travelling?(game.scene==="street"?"store-"+game.nextStore:"exit"):"window");
-        $("rotate-right").onclick=()=>game.rotate(-Math.PI/4);
+        $("rotate-right").onclick=()=>game.rotate(-Math.PI/36);
         for(const id of ["notes","settings","help","test"])$(id).onclick=()=>this.open(id);
         $("close-modal").onclick=()=>$("modal").close();
         $("modal").addEventListener("close",()=>{
@@ -77,7 +78,7 @@ export class UI {
         $("time").textContent=g.travelling?"이동 · ∞":g.tutorial?"연습 · ∞":String(Math.floor(time/60)).padStart(2,"0")+":"+String(time%60).padStart(2,"0");
         $("time-bar").style.width=g.travelling||g.tutorial?"100%":(time/g.limit*100)+"%";
         $("time-bar").classList.toggle("urgent",!g.travelling&&!g.tutorial&&time<=15);
-        $("loop").textContent=g.data.loops||1;
+        $("loop").textContent=g.data.loops;
         $("money").textContent=money(i?.money||0);
         $("status").textContent={offDuty:"퇴근",street:"거리 이동",ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료"}[g.phase];
         $("mission-description").textContent=g.travelling?(g.scene==="street"?"자유롭게 걸어 다음 매장에 입장하세요.":"근무가 완료됐어요. 출입구를 통과해 밖으로 나가세요."):r?.aftermath?.remaining>0?"손님이 퇴장하고 있어요.":g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?"근무 종료 · 다시 시작할 수 있어요.":r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
@@ -100,7 +101,7 @@ export class UI {
         $("interact").textContent=p?"E · "+g.hint(p.id):"E · 상호작용";
         $("interaction-hint").classList.toggle("available",!!p&&g.canMove&&!g.pending);
         $("interaction-hint").textContent=g.pending?"이동 중 · WASD로 취소":
-            p?"[E] "+p.name+" · "+g.hint(p.id):"WASD 방향 전환·이동 · 마우스 오른쪽 드래그로 방향 조정";
+            p?"[E] "+p.name+" · "+g.hint(p.id):"W/S 전진·후진 · A/D 방향 돌리기 · E 상호작용";
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
@@ -242,13 +243,13 @@ export class UI {
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
             desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점";
-            btn="같은 시간선 다시 근무";
+            btn="같은 매장 다시 근무";
             const keyEvents=r.result.chain.filter(e=>!["sale-regular","sale-visitor"].includes(e.type));
             chain.hidden=false;
             if(keyEvents.length===1)chain.append(node("li","단서와 행동이 미래로 이어지지 않았어요."));
             for(const e of keyEvents)chain.append(node("li",String(e.time).padStart(2,"0")+"초 · "+e.text));
             if(g.phase==="success"){
-                btn="퇴근하기 · 출입구로 이동 →";secondary.hidden=false;secondary.textContent="같은 시간선 다시 근무";
+                btn="퇴근하기 · 출입구로 이동 →";secondary.hidden=false;secondary.textContent="같은 매장 다시 근무";
             }
             if(g.stage.id>=2)desc+="\n추가 업무: 물류 "+r.delivered+" · 청소 "+r.cleaned+" · 항의 응대 "+r.calm+" · 소란 "+r.disruptions;
             if(!g.data.reduced&&!r.aftermath?.remaining){$("flash").classList.remove("active");void $("flash").offsetWidth;$("flash").classList.add("active");}
@@ -284,7 +285,8 @@ export class UI {
         if(type==="help"){
             for(const t of [
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
-                "W는 전진, A/D는 좌우로 돌아 이동, S는 뒤돌아 이동합니다. 방향키를 누르고 있으면 그 방향으로 계속 걸어요. Shift 달리기 · E 상호작용.",
+                "시간선은 한 번의 근무에서 행동으로 만들어진 결과입니다. 같은 매장에 다시 출근하면 다른 미래를 만들 수 있고, 이전 단서는 기억 노트에 남습니다. 상단 근무 횟수는 시작한 실전 근무의 총 횟수예요.",
+                "W는 전진, S는 후진, A/D는 제자리에서 누르는 만큼 회전합니다. 키를 놓으면 회전이 멈춰요. W/S와 A/D를 같이 누르면 방향을 틀며 이동해요. 방향키도 동일합니다. 설정에서 회전 속도를 변경할 수 있어요. Shift 달리기 · E 상호작용.",
                 "마우스 오른쪽 버튼을 누른 채 드래그하면 캐릭터와 카메라 방향을 조정합니다. V로 근접/넓은 시점 전환. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
@@ -301,7 +303,17 @@ export class UI {
             const check=document.createElement("input");check.type="checkbox";check.checked=g.data.reduced;
             check.onchange=()=>{g.data.reduced=check.checked;g.save();this.render();};
             row.append(node("span","움직임 및 플래시 효과 줄이기"),check);
-            content.append(row,button("모든 저장 데이터 초기화",()=>{
+            const turnRow=node("label","","setting");
+            const turnSelect=document.createElement("select");
+            turnSelect.id="turn-speed";turnSelect.setAttribute?.("aria-label","키보드 회전 속도");
+            for(const speed of TURN_SPEEDS){
+                const opt=node("option",({60:"느리게",90:"보통",120:"빠르게"})[speed]+" · "+speed+"°/초");
+                opt.value=String(speed);turnSelect.append(opt);
+            }
+            turnSelect.value=String(validTurnSpeed(g.data.turnSpeed));
+            turnSelect.onchange=()=>{g.data.turnSpeed=validTurnSpeed(Number(turnSelect.value));g.save();this.render();};
+            turnRow.append(node("span","키보드 회전 속도"),turnSelect);
+            content.append(turnRow,node("p","W/S와 A/D는 짧게 누르면 매우 조금만 움직이고, 길게 누르면 서서히 빨라집니다."),row,button("모든 저장 데이터 초기화",()=>{
                 if(confirm("모든 기억과 기록을 지울까요?")){
                     this.resumeOnClose=false;g.resetData();m.close();
                 }

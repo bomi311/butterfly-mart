@@ -1,5 +1,5 @@
-import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=8.4";
-import {milestone} from "./timeline.js?v=8.4";
+import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=8.6";
+import {milestone} from "./timeline.js?v=8.6";
 
 // Inspection views own their temporary state. World movement/shift clocks remain paused.
 export class Investigation{
