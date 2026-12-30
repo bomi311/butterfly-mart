@@ -1,5 +1,5 @@
-import {movementAxis} from "./movement.js?v=8.6";
-import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=8.6";
+import {movementAxis} from "./movement.js?v=8.7";
+import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=8.7";
 export class InputController{
     constructor(game,ui,renderer){
         this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.pressed=new Set();this.serial=game.serial;this.phase=game.phase;
@@ -12,10 +12,7 @@ export class InputController{
             e.preventDefault();
             if(!e.repeat&&MOVEMENT_KEYS.has(k)&&game.canMove&&!modal.open&&!this.keys.has(k)){
                 this.keys.add(k);
-                if(movementAxis(k)){
-                    this.pressed.add(k);
-                    game.movement.resetKeyRamp(k);
-                }
+                if(movementAxis(k))this.pressed.add(k);
             }
         });
         window.addEventListener("keyup",e=>this.keys.delete(e.key.toLowerCase()));

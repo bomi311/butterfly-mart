@@ -1,5 +1,5 @@
-import {wrapAngle,turnToward,TURN_RATE} from "./movement.js?v=8.6";
-import {WORLD_SCALE} from "./street.js?v=8.6";
+import {wrapAngle,turnToward,TURN_RATE,AUTO_TURN_RATE} from "./movement.js?v=8.7";
+import {WORLD_SCALE} from "./street.js?v=8.7";
 // High, close follow-camera. Never remove store meshes to get a clear view.
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
@@ -39,8 +39,8 @@ export class Camera {
         if(snap)this.angle=desiredYaw;
         else{
             const diff=wrapAngle(desiredYaw-this.angle);
-            const rate=g.turnRate??TURN_RATE;
-            // Keyboard yaw is already gradual. Follow it directly without added lag;
+            const rate=g.movement?.keyboardSteering?(g.turnRate??TURN_RATE):AUTO_TURN_RATE;
+            // Keyboard yaw uses a constant angular speed, including the last frame before release.
             // mouse aims / click-path changes still use the eased and capped follow.
             const eased=(g.data.reduced||g.movement?.keyboardSteering)?desiredYaw:wrapAngle(this.angle+diff*(1-Math.exp(-dt*12)));
             this.angle=turnToward(this.angle,eased,dt,rate);

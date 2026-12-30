@@ -1,4 +1,4 @@
-import {BOUNDS,CASHIER} from "./stages/layout.js?v=8.6";
+import {BOUNDS,CASHIER} from "./stages/layout.js?v=8.7";
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 

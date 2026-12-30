@@ -1,11 +1,11 @@
-import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.6";
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.6";
-import {FinaleView} from "./finale-view.js?v=8.6";
-import {campaignSummary} from "./systems/campaign.js?v=8.6";
-import {isPaper} from "./cases.js?v=8.6";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.6";
-import {STAGES} from "./stages/index.js?v=8.6";
-import {decode} from "./storage.js?v=8.6";
+import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.7";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.7";
+import {FinaleView} from "./finale-view.js?v=8.7";
+import {campaignSummary} from "./systems/campaign.js?v=8.7";
+import {isPaper} from "./cases.js?v=8.7";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.7";
+import {STAGES} from "./stages/index.js?v=8.7";
+import {decode} from "./storage.js?v=8.7";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -307,13 +307,13 @@ export class UI {
             const turnSelect=document.createElement("select");
             turnSelect.id="turn-speed";turnSelect.setAttribute?.("aria-label","키보드 회전 속도");
             for(const speed of TURN_SPEEDS){
-                const opt=node("option",({60:"느리게",90:"보통",120:"빠르게"})[speed]+" · "+speed+"°/초");
+                const opt=node("option",({36:"느리게",54:"보통",72:"빠르게"})[speed]+" · "+speed+"°/초");
                 opt.value=String(speed);turnSelect.append(opt);
             }
             turnSelect.value=String(validTurnSpeed(g.data.turnSpeed));
             turnSelect.onchange=()=>{g.data.turnSpeed=validTurnSpeed(Number(turnSelect.value));g.save();this.render();};
             turnRow.append(node("span","키보드 회전 속도"),turnSelect);
-            content.append(turnRow,node("p","W/S와 A/D는 짧게 누르면 매우 조금만 움직이고, 길게 누르면 서서히 빨라집니다."),row,button("모든 저장 데이터 초기화",()=>{
+            content.append(turnRow,node("p","W/S는 전진·후진, A/D는 좌우 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
                 if(confirm("모든 기억과 기록을 지울까요?")){
                     this.resumeOnClose=false;g.resetData();m.close();
                 }

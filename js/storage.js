@@ -1,5 +1,5 @@
-import {DEFAULT_TURN_SPEED,validTurnSpeed} from "./movement.js?v=8.6";
-import {mergeClear} from "./systems/campaign.js?v=8.6";
+import {DEFAULT_TURN_SPEED,validTurnSpeed} from "./movement.js?v=8.7";
+import {mergeClear} from "./systems/campaign.js?v=8.7";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
@@ -34,7 +34,9 @@ export function decode(raw) {
         d.limit = 45;
         d.view = v.view === "third" ? "third" : "close";
         d.reduced = v.reduced === true;
-        d.turnSpeed = validTurnSpeed(v.turnSpeed);
+        // Preserve the chosen slow / normal / fast tier from 8.5 and 8.6.
+        const oldTier=[60,90,120].indexOf(v.turnSpeed);
+        d.turnSpeed = oldTier>=0 ? [36,54,72][oldTier] : validTurnSpeed(v.turnSpeed);
         d.tutorialDone = v.tutorialDone === true;
         if (v.notes && typeof v.notes === "object") {
             for (const [id, notes] of Object.entries(v.notes)) {
