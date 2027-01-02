@@ -1,0 +1,2 @@
+V25 actual browser check: NOT COMPLETED.
+Attempted to launch headless Chromium using Playwright for a 1366x768 and 1920x1080 smoke test, Enter/Space confirmation, wallet persistence, and viewport resize. Chromium shell was present but actual Chromium binary was missing; process exited with code 127 before the page loaded. No browser console or viewport pass is claimed.

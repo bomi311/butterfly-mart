@@ -1,8 +1,8 @@
-import {choreInteraction} from "./chores.js?v=24";
-import {Inventory,itemName} from "../inventory.js?v=24";
-import {checkout} from "../customers.js?v=24";
-import {caseFor,isPaper} from "../cases.js?v=24";
-import {milestone} from "./timeline.js?v=24";
+import {choreInteraction} from "./chores.js?v=25";
+import {Inventory,itemName} from "../inventory.js?v=25";
+import {checkout} from "../customers.js?v=25";
+import {caseFor,isPaper} from "../cases.js?v=25";
+import {milestone} from "./timeline.js?v=25";
 
 // Shift-local data is reset together. Saved memories never contain current inventory.
 export function createShift(stage,wait,tutorial=false,limit=45,complexity=5,variant=0,clock=null){

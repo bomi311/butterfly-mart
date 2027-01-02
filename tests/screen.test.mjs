@@ -211,7 +211,7 @@ console.log("PASS visible keyboard corner followed by actual camera heading");
 ui.open("settings");
 const controls=ids.get("modal-content").children;
 const select=controls[0].children[1];
-assert.equal(select.id,"turn-speed");assert.equal(select.value,"120");
+assert.equal(select.id,"turn-speed");assert.equal(select.value,"135");
 select.value="90";select.onchange();assert.equal(game.data.turnSpeed,90);assert(Math.abs(game.turnRate-Math.PI/2)<1e-8);select.value="120";select.onchange();
 const walkSelect=controls[1].children[1];assert.equal(walkSelect.id,"walk-speed");assert.equal(walkSelect.value,"0.9");
 walkSelect.value="1.1";walkSelect.onchange();assert.equal(game.data.walkFactor,1.1);
@@ -263,7 +263,7 @@ assert.equal(ids.get("episode").textContent,"도현");assert.equal(ids.get("note
 for(let n=0;n<45*30+3;n++)storyGame.tick(1/30);
 storyUI.render();assert.equal(storyGame.activeStory.phase,"travel");assert.equal(ids.get("overlay").hidden,false);assert.equal(ids.get("start").textContent,"퇴근하기 · 출입구로 이동");
 ids.get("start").onclick();storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
-assert.equal(storyGame.phase,"street");storyUI.render();storyRenderer.draw();assert.equal(ids.get("guide-title").textContent,"다음 편의점을 찾아보세요");
+assert.equal(storyGame.phase,"street");storyUI.render();storyRenderer.draw();debug("mart-v25-street");assert.equal(ids.get("guide-title").textContent,"다음 편의점을 찾아보세요");
 assert(!storyRenderer.street.signs.some(p=>p.id==="street-sign-5"));
 const target=storyGame.availableStores[0];storyGame.navigate("store-"+target);for(let n=0;n<65*30&&storyGame.phase==="street"&&storyGame.pending;n++)storyGame.tick(1/30);
 if(storyGame.phase==="street"){if(!storyGame.storeOpen(target)){storyGame.interact("store-"+target);assert(storyGame.storeOpen(target));}storyGame.interact("store-"+target);}

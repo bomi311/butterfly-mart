@@ -3,6 +3,12 @@ export const CONTROLS=Object.freeze({interact:"e",inspect:"q",drop:"f",notes:"ta
 export const MOVEMENT_KEYS=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","pageup","pagedown",CONTROLS.sprint]);
 export const CONTROL_KEYS=new Set([...MOVEMENT_KEYS,...Object.values(CONTROLS)]);
 export function handleKey(game,ui,key,{modalOpen=false,modalType="",repeated=false}={}){
+    if(["enter"," ","spacebar"].includes(key)){
+        if(modalOpen)return false;
+        if(repeated&&!["home","inspecting"].includes(game.phase))return true;
+        if(!["ready","paused","success","failure","tutorialComplete"].includes(game.phase))return false;
+        return ui.primaryAction?.()===true;
+    }
     if(!CONTROL_KEYS.has(key))return false;
     if(game.storyMode&&key===CONTROLS.notes)return false;
     if(key===CONTROLS.phone&&!game.storyMode)return false;

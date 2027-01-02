@@ -1,5 +1,5 @@
-import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=24";
-import {milestone} from "./timeline.js?v=24";
+import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=25";
+import {milestone} from "./timeline.js?v=25";
 
 // Inspection views own their temporary state. World movement/shift clocks remain paused.
 export class Investigation{
@@ -11,7 +11,7 @@ export class Investigation{
     set view(v){this.g.inspection=v;}
     paper(id){return this.r?.case.papers.find(p=>p.id===id);}
     paperRead(id){const o=this.r?.observed[id];return !!(o?.code&&o?.mark);}
-    open(view){const g=this.g;this.view=view;g.phase="inspecting";g.player.walk=0;g.player.route=[];g.pending=null;}
+    open(view){const g=this.g;if(["tray","paper","route","notice","sign"].includes(view.kind))g.emitSound("paper");this.view=view;g.phase="inspecting";g.player.walk=0;g.player.route=[];g.pending=null;}
     close(){if(this.g.phase==="inspecting"){this.view=null;this.g.phase="running";}}
     inspectTray(){
         if(this.g.phase!=="running"||!this.r.foundAvailable)return;
@@ -24,7 +24,7 @@ export class Investigation{
     }
     choosePaper(id){
         if(this.g.phase!=="inspecting"||this.view?.kind!=="tray"||!this.paper(id)||this.r.taken[id])return;
-        this.view={kind:"paper",id,side:"front",fromTray:true};this.observe();
+        this.view={kind:"paper",id,side:"front",fromTray:true};this.g.emitSound("paper");this.observe();
     }
     inspectHeld(){
         if(this.g.phase!=="running"||!this.r?.inventory.hand)return;
@@ -37,7 +37,7 @@ export class Investigation{
         o[key]=p[key];
         this.g.remember(p.label+" · "+(key==="code"?this.c.codeLabel+" "+p.code:this.c.markLabel+" "+p.mark));
     }
-    flip(){if(this.g.phase==="inspecting"&&this.view?.kind==="paper"){this.view.side=this.view.side==="front"?"back":"front";this.observe();}}
+    flip(){if(this.g.phase==="inspecting"&&this.view?.kind==="paper"){this.view.side=this.view.side==="front"?"back":"front";this.g.emitSound("paper");this.observe();}}
     take(){
         if(this.g.phase!=="inspecting"||this.view?.kind!=="paper"||!this.view.fromTray)return false;
         const id=this.view.id,r=this.r;

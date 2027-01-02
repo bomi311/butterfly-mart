@@ -1,11 +1,11 @@
-import {newStory,decodeStory} from "./systems/story.js?v=24";
-import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=24";
-import {mergeClear} from "./systems/campaign.js?v=24";
+import {newStory,decodeStory} from "./systems/story.js?v=25";
+import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=25";
+import {mergeClear} from "./systems/campaign.js?v=25";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:45,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true};
+    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:45,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true,turnDefault135:true};
 }
 
 function validRecord(r) {
@@ -41,7 +41,7 @@ export function decode(raw) {
         // Migrate 8.7/8.8 slow / normal / fast tiers to the quicker 8.9 settings.
         const oldTier=[36,54,72].indexOf(v.turnSpeed);
         // Migrate the former 90°/s default once; keep other saved preferences.
-        d.turnSpeed = oldTier>=0 ? [60,90,120][oldTier] : v.turnSpeed===90&&v.turnDefault120!==true?DEFAULT_TURN_SPEED:validTurnSpeed(v.turnSpeed);
+        d.turnSpeed = oldTier>=0 ? [60,90,120][oldTier] : (v.turnSpeed===90&&v.turnDefault120!==true||v.turnSpeed===120&&v.turnDefault135!==true)?DEFAULT_TURN_SPEED:validTurnSpeed(v.turnSpeed);
         d.walkFactor = validWalkFactor(v.walkFactor);
         d.tutorialDone = v.tutorialDone === true;
         d.story=decodeStory(v.story);

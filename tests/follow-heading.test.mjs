@@ -8,7 +8,7 @@ const near=(a,b,e=1e-6)=>Math.abs(delta(a,b))<e;
 const start=(prefs={})=>{const g=new Game({...defaults(),...prefs});g.switchStage(2);g.start();g.player.x=0;g.player.z=4.95;g.cameraAngle=0;return g;};
 const tick=(g,keys,n=1,dt=1/60)=>{for(let i=0;i<n;i++)g.tick(dt,new Set(keys));};
 const settle=(c,g)=>{for(let i=0;i<180;i++)c.update(g,16/9,.033);};
-assert.equal(TURN_RATE,120*Math.PI/180);
+assert.equal(TURN_RATE,135*Math.PI/180);
 // Every interval must be identical from the start, including past the old ramp.
 for(const hz of [30,60,120]){
  for(const keys of [["arrowup"],["arrowdown"],["arrowup","shift"],["arrowdown","shift"]]){
@@ -73,8 +73,8 @@ for(const speed of TURN_SPEEDS)for(const hz of [30,60,120]){
  assert(near(c.angle,-rate));
 }
 for(const speed of TURN_SPEEDS)assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:speed})).turnSpeed,speed);
-for(const speed of [undefined,"120",999,null])assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:speed})).turnSpeed,120);
-assert.equal(decode('{"version":1,"turnSpeed":90}').turnSpeed,120);
+for(const speed of [undefined,"120",999,null])assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:speed})).turnSpeed,135);
+assert.equal(decode('{"version":1,"turnSpeed":90}').turnSpeed,135);
 for(const [oldSpeed,newSpeed] of [[36,60],[54,90],[72,120]])assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:oldSpeed})).turnSpeed,newSpeed);
 // Manual rotate helper and internal scripted path camera remain functional.
 const g=start();const c=new Camera();c.update(g,16/9);g.rotate(-Math.PI/2);tick(g,[],10);assert(!near(g.player.face,Math.PI/2));
@@ -85,7 +85,7 @@ for(const reduced of [false,true]){
  const before=cam.angle;cam.update(path,16/9,.033);assert(Math.abs(delta(cam.angle,before))<=AUTO_TURN_RATE*.033+1e-9);
  settle(cam,path);assert(near(cam.angle,path.player.face-Math.PI));
 }
-console.log("PASS 12-degree short taps, continuous turn, release stop, separate movement and arrow yaw, combined steering, frame rates, both views/settings, saved sensitivity and internal path camera");
+console.log("PASS bounded short taps, continuous turn, release stop, separate movement and arrow yaw, combined steering, frame rates, both views/settings, saved sensitivity and internal path camera");
 
 for(const view of ["close","eye","third"]){
  const g=start({view}),cam=new Camera();cam.update(g,16/9);

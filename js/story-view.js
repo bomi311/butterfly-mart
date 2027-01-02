@@ -1,5 +1,5 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=24";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=24";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=25";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=25";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -32,7 +32,7 @@ export class StoryView{
   const back=()=>this.show("home");
   if(page==="home"){
    const hero=node("div","","home-identity");
-   const emblem=node("img","","home-emblem");emblem.src="./assets/emblem.png";emblem.alt="";hero.append(emblem,node("h2","Butterfly Mart"),node("p","작은 행동이 누군가의 내일을 바꿉니다.","story-lead"));
+   const emblem=node("img","","home-emblem");emblem.src="./assets/emblem.png";emblem.alt="";const title=node("div","","home-wordmark");title.append(node("h2","Butterfly Mart"),emblem);hero.append(title,node("p","작은 행동이 누군가의 내일을 바꿉니다.","story-lead"));
    panel.append(hero);
    const playing=a&&["work","travel"].includes(a.phase);
    const first=!playing&&!g.story.endings.length&&!g.data.tutorialDone&&!g.data.tutorialPromptSeen;
@@ -107,9 +107,10 @@ export class StoryView{
   const g=this.g,ending=ENDINGS[e.key],card=node("article","","story-record");
   if(title)card.append(node("h3",ending.title),node("p",ending.text));
   card.append(node("small",personBy(e.character)?.name+"의 이야기 · "+e.path.map(p=>g.stores[p.store].store).join(" → ")));
+  card.append(node("p","총 매출 ₩"+e.path.reduce((n,p)=>n+(p.revenue||0),0).toLocaleString("ko-KR")+" · 남은 알바비 ₩"+(e.wallet||0).toLocaleString("ko-KR")));
   for(const shift of e.path){
    const detail=node("details","","story-detail"),summary=node("summary",g.stores[shift.store].store+" · "+(shift.resolved?"사건 해결":"근무 종료"));
-   detail.append(summary,node("p",shift.reason));const penalty=penaltyText(shift.penalty,shift!==e.path.at(-1));if(penalty)detail.append(node("p",penalty));
+   detail.append(summary,node("p",shift.reason),node("p","매출 ₩"+(shift.revenue||0).toLocaleString("ko-KR")+" · 알바비 ₩"+(shift.wage||0).toLocaleString("ko-KR")));if(shift.streetHelp)detail.append(node("p","퇴근길에 주민을 도왔습니다."));const penalty=penaltyText(shift.penalty,shift!==e.path.at(-1));if(penalty)detail.append(node("p",penalty));
    for(const event of shift.chain.filter(x=>x.text!==shift.reason))detail.append(node("p",event.time+"초 · "+event.text));
    card.append(detail);
   }

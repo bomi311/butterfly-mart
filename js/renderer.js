@@ -1,14 +1,15 @@
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=24";
-import {STAGES} from "./stages/index.js?v=24";
-import {LOAD} from "./systems/chores.js?v=24";
-import {Mesh} from "./mesh.js?v=24";
-import {makeStore,product} from "./store-art.js?v=24";
-import {person,prop,shadow,viewmodel} from "./characters.js?v=24";
-import {actorIds} from "./customers.js?v=24";
-import {Camera,segmentBox} from "./camera.js?v=24";
-import {Graphics} from "./graphics.js?v=24";
-import {skyAt,SkyView} from "./sky.js?v=24";
-import {labelVisible} from "./label-visibility.js?v=24";
+import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=25";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=25";
+import {STAGES} from "./stages/index.js?v=25";
+import {LOAD} from "./systems/chores.js?v=25";
+import {Mesh} from "./mesh.js?v=25";
+import {makeStore,product} from "./store-art.js?v=25";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=25";
+import {actorIds} from "./customers.js?v=25";
+import {Camera,segmentBox} from "./camera.js?v=25";
+import {Graphics} from "./graphics.js?v=25";
+import {skyAt,SkyView} from "./sky.js?v=25";
+import {labelVisible} from "./label-visibility.js?v=25";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -37,6 +38,22 @@ export class Renderer{
             const m=new Mesh(),foreground=new Mesh();m.lightMode=foreground.lightMode="outdoor";shadow(m,g.player.x,g.player.z);
             if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
             else person(m,{...g.player,hair:g.character?.hair,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot},g.character?.color||"#80aa8b",true);
+            // Optional encounters live in the world, not merely in a side panel.
+            const a=g.activeStory,e=a?.street;
+            if(e){
+                const p=encounterPositions(a),d=ENCOUNTERS[e.kind];
+                shadow(m,p.npc.x,p.npc.z);
+                person(m,{...p.npc,face:Math.atan2(g.player.x-p.npc.x,g.player.z-p.npc.z),walk:0,hair:"#524345"},d.color);
+                if(e.status==="open"&&d.object){
+                    if(e.kind===0){m.box(p.object.x,.085,p.object.z,.29,.14,.22,"#674236");m.box(p.object.x,.16,p.object.z,.24,.025,.035,"#d8b27a");}
+                    else {m.box(p.object.x,.26,p.object.z,.40,.46,.31,"#c59354");m.box(p.object.x,.55,p.object.z,.32,.07,.06,"#795938");}
+                }
+                const v=p.vendor;
+                m.box(v.x,1.02,v.z,.86,2.04,.55,"#253f64");m.box(v.x,1.36,v.z+.29*v.dir,.68,.85,.045,"#e1d1ad");
+                for(let row=0;row<2;row++)for(let j=0;j<4;j++)m.box(v.x-.24+j*.16,1.12+row*.34,v.z+.33*v.dir,.11,.22,.055,["#b2865a","#77a6b2","#ddb06d","#cda9b5"][j]);
+                m.box(v.x,.42,v.z+.30*v.dir,.56,.21,.04,"#151e33");
+                if(e.status==="carrying"&&!this.camera.firstPerson){const q=g.player;m.box(q.x+Math.sin(q.face)*.4,.8,q.z+Math.cos(q.face)*.4,.25,.14,.2,"#9b7358");}
+            }
             this.graphics.draw(this.camera,[this.street.mesh,this.street.glow,this.street.lamp],m,null,foreground,sky.lighting);this.drawLabels(dt);return;
         }
         if(this.lastStage!==s.id){this.graphics.clearCache();this.store=makeStore(s,l);this.patio=makePatio(s);this.lastStage=s.id;}
@@ -127,7 +144,7 @@ export class Renderer{
             const state=stateFor(p.id),q=this.camera.project([p.x,p.y,p.z],this.cssW,this.cssH),d=dist(p,g.player);
             const insideStock=g.player.x<-4.82&&g.player.z<-2.65;
             const available=!["evidence","delivery"].includes(p.target)||!!g.point(p.target);
-            const wanted=available&&!(p.wayfinding&&insideStock)&&inFrame(q,state.visible)&&(p.target||d<(state.visible?8.5:7.5))&&!this.occluded(p.x,p.y,p.z,p.fixture||"");
+            const wanted=available&&!(p.wayfinding&&insideStock)&&inFrame(q,state.visible)&&(p.target||d<(state.visible?8.5:7.5))&&!this.occluded(p.x,p.y,p.z,p.fixture||"")&&(g.scene!=="street"||g.lineClear(g.player,p));
             const visible=labelVisible(state,wanted,dt,behind(q)||!available);
             setHidden(e,!visible);if(!visible)continue;
             const stock=p.type==="coffee"?(r?.inventory.drinks??[0,2,1][(g.stage.template??g.stage.id)-1]):null;
@@ -142,14 +159,14 @@ export class Renderer{
             // flashing name label on top of it; keep NPCs/evidence discoverable.
             let e=this.labelMap.get(p.id);
             if(!e){e=document.createElement("span");e.className="world-label";e.dataset.id=p.id;this.labels.append(e);this.labelMap.set(p.id,e);}
-            const actor=actorIds.includes(p.id),x=p.visualX??p.x,z=p.visualZ??p.z,y=p.y||1.6;
+            const actor=actorIds.includes(p.id)||p.streetActor,x=p.visualX??p.x,z=p.visualZ??p.z,y=p.y||1.6;
             const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player),state=stateFor(p.id);
             const speech=actor&&r?.bubbles[p.id],bubble=speech&&speech.until>g.elapsed?speech.text:"";
             const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation==="stock"?"stockSide":g.stage.itemLocation,decoy:(g.stage.template??g.stage.id)===1?"counter":"lost"})[p.id]||"";
-            const radius=isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
+            const radius=p.id.startsWith("street-")?8.0:isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
             const duplicate=signedTargets.has(p.id);
             const wanted=!duplicate&&inFrame(q,state.visible)&&d<radius+(state.visible?1.25:0)&&
-                !this.occluded(x,y,z,fixture);
+                !this.occluded(x,y,z,fixture)&&(g.scene!=="street"||g.lineClear(g.player,p));
             const visible=labelVisible(state,wanted,dt,behind(q)||duplicate);
             setHidden(e,!visible);if(!visible)continue;
             place(e,q);

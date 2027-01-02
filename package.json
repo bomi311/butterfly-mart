@@ -1,9 +1,9 @@
 {
   "name": "butterfly-mart",
-  "version": "24.0.0",
+  "version": "25.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/controls.test.mjs && node tests/cases.test.mjs && node tests/logic.test.mjs && node tests/tutorial.test.mjs && node tests/screen.test.mjs && node tests/label-visibility.test.mjs && node tests/neighbourhood.test.mjs && node tests/aisles.test.mjs && node tests/follow-heading.test.mjs && node tests/story.test.mjs && node tests/clock.test.mjs && node tests/audio.test.mjs && node tests/sky.test.mjs"
+    "test": "node tests/controls.test.mjs && node tests/cases.test.mjs && node tests/logic.test.mjs && node tests/tutorial.test.mjs && node tests/screen.test.mjs && node tests/label-visibility.test.mjs && node tests/neighbourhood.test.mjs && node tests/aisles.test.mjs && node tests/follow-heading.test.mjs && node tests/story.test.mjs && node tests/clock.test.mjs && node tests/audio.test.mjs && node tests/sky.test.mjs && node tests/economy-street.test.mjs"
   }
 }

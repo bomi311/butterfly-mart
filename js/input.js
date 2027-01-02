@@ -1,5 +1,5 @@
-import {movementAxis} from "./movement.js?v=24";
-import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=24";
+import {movementAxis} from "./movement.js?v=25";
+import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=25";
 export class InputController{
     constructor(game,ui,renderer){
         this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.pressed=new Set();this.serial=game.serial;this.phase=game.phase;

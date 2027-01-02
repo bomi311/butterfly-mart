@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#0b1221">
     <title>Butterfly Mart</title>
     <link rel="icon" href="./assets/emblem.png" type="image/png">
-    <link rel="stylesheet" href="./css/style.css?v=24">
-    <link rel="stylesheet" href="./css/game.css?v=24">
-    <link rel="stylesheet" href="./css/finale.css?v=24">
-    <link rel="stylesheet" href="./css/story.css?v=24">
-    <link rel="stylesheet" href="./css/theme.css?v=24">
+    <link rel="stylesheet" href="./css/style.css?v=25">
+    <link rel="stylesheet" href="./css/game.css?v=25">
+    <link rel="stylesheet" href="./css/finale.css?v=25">
+    <link rel="stylesheet" href="./css/story.css?v=25">
+    <link rel="stylesheet" href="./css/theme.css?v=25">
 </head>
 <body>
     <header class="header">
@@ -44,7 +44,8 @@
                     <div class="progress"><div id="time-bar"></div></div>
                 </div>
                 <div class="stat"><small>근무 횟수</small><strong id="loop">0</strong></div>
-                <div class="stat"><small>매출</small><strong id="money">₩0</strong></div>
+                <div class="stat" id="revenue-stat"><small>가게 매출 / 목표</small><strong id="money">₩0 / ₩3,000</strong></div>
+                <div class="stat" id="wallet-stat"><small>내 지갑</small><strong id="wallet">₩0</strong></div>
                 <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
             </div>
             <div class="game-viewport" id="viewport">
@@ -68,7 +69,7 @@
                 </section>
                 <div class="weather-badge" id="world-clock">☾ 비 오는 밤</div>
                 <div class="minimap" id="minimap" aria-label="편의점 안내도">
-                    <div class="map-title"><span>매장 안내도</span><button id="map-toggle" aria-label="지도 접기">접기 −</button></div>
+                    <div class="map-title"><span id="map-heading">매장 안내도</span><button id="map-toggle" aria-label="지도 접기">접기 −</button></div>
                     <div id="map-floor" class="map-floor"></div>
                     <div id="map-shortcuts" class="map-shortcuts"><span id="map-window">창문 안내문</span><span id="map-delivery" hidden>물류 하역장</span></div>
                 </div>
@@ -79,7 +80,7 @@
                     <div class="hand-card">
                         <div id="held-visual" class="held-visual" data-kind="empty" aria-hidden="true"></div>
                         <div class="held-copy"><small>손에 든 물건</small><strong id="inventory">빈손</strong></div>
-                        <div class="hand-metrics"><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small></div>
+                        <div class="hand-metrics" id="hand-metrics"><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small></div>
                         <button id="inspect-held" hidden>Q · 든 물건 조사</button>
                     </div>
                     <div id="interaction-hint">WASD 이동 · ←/→ 회전</div>
@@ -112,7 +113,7 @@
                             <ul id="result-chain" class="result-chain" hidden></ul>
                         </div>
                         <div class="overlay-actions">
-                            <button id="start" class="primary">근무 시작</button>
+                            <button id="start" class="primary" title="Enter 또는 Space">근무 시작</button>
                             <button id="secondary-start" hidden></button>
                         </div>
                     </div>
@@ -179,6 +180,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=24"></script>
+    <script type="module" src="./js/main.js?v=25"></script>
 </body>
 </html>

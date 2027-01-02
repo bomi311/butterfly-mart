@@ -1,7 +1,7 @@
-import {Player} from "../player.js?v=24";
-import {Inventory} from "../inventory.js?v=24";
-import {actorIds} from "../customers.js?v=24";
-import {caseFor,isPaper} from "../cases.js?v=24";
+import {Player} from "../player.js?v=25";
+import {Inventory} from "../inventory.js?v=25";
+import {actorIds} from "../customers.js?v=25";
+import {caseFor,isPaper} from "../cases.js?v=25";
 const finite=(v,min=-100,max=100)=>Number.isFinite(v)&&v>=min&&v<=max;
 const whole=(v,min=0,max=1000000)=>Number.isInteger(v)&&v>=min&&v<=max;
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -27,6 +27,7 @@ export function captureShift(g){
 export function usableSnapshot(s){
  if(!obj(s)||s.version!==1||!whole(s.store,0,5)||!whole(s.variant,0,2999)||![3,5].includes(s.complexity)||!finite(s.elapsed,0,44.9999999)||!isPoint(s.player)||!finite(s.player.face,-10,10)||!finite(s.pitch,-1.2,.7)||!obj(s.inventory)||!obj(s.actors))return false;
  const i=s.inventory;
+ if(i.revenue!==undefined&&!whole(i.revenue))return false;
  if(!["drinks","snacks","boxes","gifts","money","nextDrop"].every(k=>whole(i[k]))||i.drinks>8||!item(i.hand)||!Array.isArray(i.dropped)||i.dropped.length>100||!i.dropped.every(d=>isPoint(d)&&typeof d.id==="string"&&/^drop-\d+$/.test(d.id)&&item(d.kind)&&d.kind!==null))return false;
  if(!booleans.every(k=>typeof s[k]==="boolean")||!counts.every(k=>whole(s[k])))return false;
  if(!["present","arrived","served","clues","observed","taken","labelled"].every(k=>obj(s[k])))return false;
@@ -53,6 +54,7 @@ export function restoreShift(g,s){
  if(!finite(s.player.x,p.bounds.minX,p.bounds.maxX)||!finite(s.player.z,p.bounds.minZ,p.bounds.maxZ)||p.blocked(s.player.x,s.player.z,g.obstacles,p.clearance))return false;
  const i=new Inventory();
  for(const k of ["drinks","snacks","boxes","gifts","money","nextDrop","hand"])i[k]=s.inventory[k];
+ i.revenue=s.inventory.revenue??Math.max(0,i.money-s.delivered*500-s.cleaned*300-s.calm*300);
  i.dropped=clone(s.inventory.dropped);
  const actors={};
  for(const [id,a] of Object.entries(s.actors)){

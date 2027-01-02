@@ -1,5 +1,6 @@
 /* All assets are original, local MP3s. Browser playback starts on a real gesture. */
-export const SOUND_NAMES=["click","register","pickup","clue","success","failure"];
+export const SOUND_NAMES=["click","register","pickup","clue","success","failure","door","footstep","paper","street"];
+const GAINS={footstep:.27,door:.70,paper:.65,pickup:.72,street:.62};
 export class GameAudio{
  constructor(game,AudioClass=globalThis.Audio,hidden=()=>globalThis.document?.hidden===true){
   this.game=game;this.hidden=hidden;this.unlocked=false;this.wanted=false;
@@ -11,7 +12,7 @@ export class GameAudio{
  effect(name){
   if(!this.unlocked||this.hidden()||!this.game.data.effectsEnabled||!this.game.data.effectsVolume)return;
   const clip=this.clips[name];if(!clip)return;
-  clip.volume=this.game.data.effectsVolume/100;
+  clip.volume=this.game.data.effectsVolume/100*(GAINS[name]??1);
   try{clip.currentTime=0;}catch{}
   this.play(clip);
  }
@@ -22,8 +23,8 @@ export class GameAudio{
   if(wanted&&!this.wanted)this.play(this.music);
   else if(!wanted&&this.wanted)this.music.pause();
   this.wanted=wanted;
-  for(const clip of Object.values(this.clips)){
-   clip.volume=d.effectsVolume/100;
+  for(const [name,clip] of Object.entries(this.clips)){
+   clip.volume=d.effectsVolume/100*(GAINS[name]??1);
    if((hidden||!d.effectsEnabled||!d.effectsVolume)&&!clip.paused){clip.pause();try{clip.currentTime=0;}catch{}}
   }
   // Never play saved/stale sounds after muting or a hidden tab.

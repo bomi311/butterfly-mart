@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import {Game} from "../js/game.js";
+import {defaults,decode} from "../js/storage.js";
+import {handleKey} from "../js/controls.js";
+import {streetDoor,STREET_ORIGINS,STREET_OBSTACLES,STORY_STREET_BOUNDS} from "../js/street.js";
+import {Player} from "../js/player.js";
+import {encounterPositions,ENCOUNTERS} from "../js/systems/street-events.js";
+import {shiftPay,PACK_PRICE} from "../js/systems/economy.js";
+import {nextOpening} from "../js/systems/clock.js";
+const fresh=data=>{const g=new Game(data||defaults());g.enableStory();return g;};
+const g=fresh();g.chooseCharacter("yuna");
+g.run.inventory.revenue=3200;g.run.inventory.money=4000;g.run.delivered=1;g.run.cleaned=1;
+g.run.returned=g.run.gifted=g.run.served.guest=true;
+g.finish();const a=g.activeStory,o=a.path.at(-1);
+assert.equal(o.revenue,3200,"chores excluded from revenue");assert.equal(o.wage,1820);assert.equal(a.wallet,1820);assert(o.salesTargetMet);
+g.finish();assert.equal(a.wallet,1820,"no double pay");
+const ui={primaryAction(){return g.depart();}};
+assert(handleKey(g,ui,"enter"));assert.equal(g.phase,"offDuty");
+g.player.x=1.25;g.player.z=6.6;g.player.face=0;g.tick(.08,new Set(["w"]));assert.equal(g.scene,"street");assert(g.soundQueue.includes("door"));
+const pos=encounterPositions(a),event=a.street;
+assert.equal(event.kind,0);assert(g.point("street-object"));
+function near(p){g.player.x=p.x;g.player.z=p.z;}
+near(pos.npc);g.tick(.016);assert(g.toast.includes("지갑"));g.interact("street-npc");assert.equal(event.status,"open");
+near(pos.object);g.interact("street-object");assert.equal(event.status,"carrying");assert.equal(g.point("street-object"),null);
+near(pos.npc);g.interact("street-npc");assert.equal(event.status,"helped");assert.equal(a.wallet,2320);
+g.interact("street-npc");assert.equal(a.wallet,2320);
+near(pos.vendor);g.interact("street-vendor");assert.equal(a.wallet,2320-PACK_PRICE);assert(event.vendorBought);
+g.interact("street-vendor");assert.equal(a.wallet,1620);
+g.save();const reload=fresh(decode(JSON.stringify(g.data)));assert(reload.continueStory());assert.equal(reload.activeStory.wallet,1620);assert.equal(reload.activeStory.street.status,"helped");assert.equal(reload.player.x,g.player.x);assert.equal(reload.player.z,g.player.z);
+const target=reload.availableStores[0];reload.activeStory.clock=nextOpening(target,reload.worldClock);
+Object.assign(reload.player,streetDoor(target));assert(reload.enterStore(target));assert.equal(reload.activeStory.path[0].streetHelp,true);assert.equal(reload.activeStory.path[0].streetPack,true);
+assert.equal(reload.run.wait,36);assert.equal(reload.run.inventory.boxes,5);
+assert.equal(reload.run.inventory.drinks,4);
+assert.equal(reload.activeStory.street,null);
+reload.pause();let calls=0;const resume={primaryAction(){calls++;reload.resume();return true;}};
+assert(handleKey(reload,resume," "));assert.equal(reload.phase,"running");assert(handleKey(reload,resume," ",{repeated:true}));assert.equal(calls,1);
+assert.equal(handleKey(reload,resume,"enter",{modalOpen:true}),false);
+assert.deepEqual(shiftPay(0),{revenue:0,wage:1000,salesTargetMet:false});
+assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:120,turnDefault135:false})).turnSpeed,135);
+assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:120})).turnSpeed,120);
+assert(new Set(STREET_ORIGINS.map(p=>p.z)).size>=3);
+for(let i=0;i<6;i++)for(let j=0;j<6;j++)if(i!==j){
+ const from=streetDoor(i),dest=streetDoor(j),p=new Player(from.x,from.z);p.bounds=STORY_STREET_BOUNDS;p.clearance=.26;
+ assert(p.goTo(dest,STREET_OBSTACLES,.5),"physical route "+i+" "+j);
+ const last=p.route.at(-1);assert(p.near(dest,.5)||last&&Math.hypot(last.x-dest.x,last.z-dest.z)<=.5,"reachable door "+i+" "+j);
+ assert(p.route.every(q=>!p.blocked(q.x,q.z,STREET_OBSTACLES,p.clearance)));
+}
+console.log("PASS all 30 store-to-store street paths, revenue vs wage, one-time payouts, wallet spend, optional incident and persisted location, supplies/patience effects, Enter/Space and default rotation migration");

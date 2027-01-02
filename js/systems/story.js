@@ -1,7 +1,9 @@
-import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=24";
-import {usableSnapshot} from "./story-checkpoint.js?v=24";
+import {applyIncome,balance,grossSales} from "./economy.js?v=25";
+import {decodeEncounter,finalizeStreet} from "./street-events.js?v=25";
+import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=25";
+import {usableSnapshot} from "./story-checkpoint.js?v=25";
 // A single continuing story, separate from per-shift measurements and practice.
-import {STORY_STORES} from "../stages/story-stores.js?v=24";
+import {STORY_STORES} from "../stages/story-stores.js?v=25";
 export const PEOPLE=[
  {id:"yuna",name:"유나",role:"첫 출근",description:"낯선 밤, 새로운 인연을 만난다.",start:0,color:"#80aa8b",hair:"#59453f"},
  {id:"dohyun",name:"도현",role:"경력직",description:"익숙한 손님들 사이에서 뜻밖의 일을 마주한다.",start:1,color:"#8b9ec2",hair:"#353d4e"},
@@ -24,13 +26,13 @@ export const SECRETS={
 export const personBy=id=>PEOPLE.find(p=>p.id===id);
 export const newStory=()=>({active:null,endings:[],secrets:[]});
 export const availablePeople=story=>PEOPLE.filter(p=>!p.secret||story.secrets.includes("jun"));
-export const beginStory=id=>({character:id,store:personBy(id).start,path:[],next:[],receipt:false,phase:"work",variant:null,clock:START_CLOCK[id],caseClock:true});
+export const beginStory=id=>({character:id,store:personBy(id).start,path:[],next:[],receipt:false,phase:"work",variant:null,clock:START_CLOCK[id],caseClock:true,wallet:0,street:null,streetPosition:null});
 export const findSecret=(story,id)=>{if(SECRETS[id]&&!story.secrets.includes(id))story.secrets.push(id);};
 export function shiftOutcome(g){
  const r=g.run;
  return {store:g.stageIndex,resolved:!!r.returned,helped:!!r.gifted,guestPaid:!!r.served.guest,
   sales:Object.values(r.served).filter(Boolean).length,restocked:r.restocked,delivered:r.delivered,cleaned:r.cleaned,calm:r.calm,disruptions:r.disruptions,
-  elapsed:r.elapsed,reason:r.result.reason,chain:r.result.chain.map(e=>({time:e.time,text:e.text})),score:r.result.score};
+  revenue:grossSales(r),elapsed:r.elapsed,reason:r.result.reason,chain:r.result.chain.map(e=>({time:e.time,text:e.text})),score:r.result.score};
 }
 const untouched=o=>!o.resolved&&!o.helped&&!o.sales&&!o.restocked&&!o.delivered&&!o.cleaned&&!o.calm;
 const uniq=a=>[...new Set(a)];
@@ -66,7 +68,7 @@ export function finishShift(story,o){
  const a=story.active;
  if(!a||a.phase!=="work"||a.store!==o.store)return null;
  o.penalty=penaltyFor(o);a.clock=(a.clock??START_CLOCK[a.character])+(Number.isFinite(o.elapsed)?o.elapsed:45)*WORK_RATE+o.penalty.delay;
- a.path.push(o);a.snapshot=null;
+ applyIncome(a,o);a.path.push(o);a.snapshot=null;
  const p=a.path,dead=p.length>=2&&p.slice(-2).every(untouched);
  const options=nextChoices(a);
  if(dead&&!options.length){a.phase="dead";a.next=[];return {dead:true};}
@@ -75,7 +77,7 @@ export function finishShift(story,o){
  if(o.store===5||p.length>=4||p.length>=3&&!options.includes(5)||!options.length){
   const solved=p.filter(x=>x.resolved).length,helps=p.filter(x=>x.helped).length;
   const key=o.store===5&&o.resolved?"midnight":activeCross(a)&&solved>=2?"return":solved===p.length&&helps>=2?"dawn":helps>=2?"neighbour":solved?"crossroads":"quiet";
-  const e={key,character:a.character,path:p.map(x=>({...x})),receipt:a.receipt};
+  const e={key,character:a.character,path:p.map(x=>({...x})),receipt:a.receipt,wallet:a.wallet};
   const fingerprint=JSON.stringify([key,a.character,p.map(x=>[x.store,x.resolved,x.helped,x.guestPaid])]);
   const old=story.endings.findIndex(e=>e.fingerprint===fingerprint);
   if(old>=0)story.endings.splice(old,1);
@@ -89,7 +91,7 @@ export function finishShift(story,o){
 function activeCross(a){return a.path.some(p=>p.helped&&p.store!==personBy(a.character).start&&PEOPLE.some(x=>x.id!==a.character&&x.start===p.store))&&a.path.length>=3;}
 export function arrive(story,i){
  const a=story.active;if(!a||a.phase!=="travel"||!a.next.includes(i))return false;
- a.store=i;a.phase="work";a.caseClock=true;a.next=[];a.variant=null;a.snapshot=null;
+ finalizeStreet(a);a.store=i;a.phase="work";a.caseClock=true;a.next=[];a.variant=null;a.snapshot=null;
  if(i===5)findSecret(story,"store");return true;
 }
 // Explicit validation keeps malformed saved story data away from routing code.
@@ -98,7 +100,7 @@ const cleanText=(x,max=300)=>typeof x==="string"?x.slice(0,max):"";
 const cleanOutcome=o=>{
  if(!o||!integer(o.store,0,5))return null;
  const n=k=>integer(o[k],0,1000000)?o[k]:0;
- return {store:o.store,resolved:o.resolved===true,helped:o.helped===true,guestPaid:o.guestPaid===true,sales:n("sales"),restocked:n("restocked"),delivered:n("delivered"),cleaned:n("cleaned"),calm:n("calm"),disruptions:n("disruptions"),elapsed:Number.isFinite(o.elapsed)&&o.elapsed>=0&&o.elapsed<=45?o.elapsed:45,penalty:penaltyFor(o),score:n("score"),reason:cleanText(o.reason),chain:Array.isArray(o.chain)?o.chain.slice(0,30).filter(e=>e&&integer(e.time,0,60)&&typeof e.text==="string").map(e=>({time:e.time,text:cleanText(e.text)})):[]};
+ return {store:o.store,resolved:o.resolved===true,helped:o.helped===true,guestPaid:o.guestPaid===true,sales:n("sales"),restocked:n("restocked"),delivered:n("delivered"),cleaned:n("cleaned"),calm:n("calm"),disruptions:n("disruptions"),elapsed:Number.isFinite(o.elapsed)&&o.elapsed>=0&&o.elapsed<=45?o.elapsed:45,penalty:penaltyFor(o),score:n("score"),revenue:n("revenue"),wage:n("wage"),salesTargetMet:o.salesTargetMet===true,streetKind:integer(o.streetKind,0,2)?o.streetKind:null,streetHelp:o.streetHelp===true,streetPack:o.streetPack===true,reason:cleanText(o.reason),chain:Array.isArray(o.chain)?o.chain.slice(0,30).filter(e=>e&&integer(e.time,0,60)&&typeof e.text==="string").map(e=>({time:e.time,text:cleanText(e.text)})):[]};
 };
 export function decodeStory(v){
  const out=newStory();if(!v||typeof v!=="object")return out;
@@ -108,12 +110,13 @@ export function decodeStory(v){
   if(!e||!Object.hasOwn(ENDINGS,e.key)||!personBy(e.character)||!Array.isArray(e.path))continue;
   const path=e.path.map(cleanOutcome);if(path.length<1||path.length>4||path.some(x=>!x))continue;
   const fingerprint=JSON.stringify([e.key,e.character,path.map(x=>[x.store,x.resolved,x.helped,x.guestPaid])]);
-  out.endings.push({key:e.key,character:e.character,path,receipt:e.receipt===true,fingerprint});
+  out.endings.push({key:e.key,character:e.character,path,receipt:e.receipt===true,wallet:balance(e.wallet),fingerprint});
  }
  const a=v.active;if(!a||!canUse(a.character)||!integer(a.store,0,5)||!["work","travel","ending","dead"].includes(a.phase)||!Array.isArray(a.path)||a.path.length>4)return out;
  const path=a.path.map(cleanOutcome);if(path.some(p=>!p)||new Set(path.map(p=>p.store)).size!==path.length)return out;
  if(a.phase==="work"&&path.some(p=>p.store===a.store)||a.phase!=="work"&&path.at(-1)?.store!==a.store)return out;
- const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*135),caseClock:a.caseClock===true};
+ const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*135),caseClock:a.caseClock===true,wallet:balance(a.wallet),street:decodeEncounter(a.street),streetPosition:null};
+ if(a.phase==="travel"&&a.streetPosition&&Number.isFinite(a.streetPosition.x)&&Number.isFinite(a.streetPosition.z)&&Number.isFinite(a.streetPosition.face))active.streetPosition={x:a.streetPosition.x,z:a.streetPosition.z,face:a.streetPosition.face};
  if(a.phase==="travel"){active.next=nextChoices(active);if(!active.next.length)return out;}
  if(a.phase==="ending"){if(!out.endings.some(e=>e.fingerprint===a.ending))return out;active.ending=a.ending;}
  if(a.phase==="work"&&usableSnapshot(a.snapshot)&&a.snapshot.store===a.store&&a.snapshot.variant===active.variant)active.snapshot=a.snapshot;
