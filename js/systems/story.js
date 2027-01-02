@@ -1,9 +1,10 @@
-import {applyIncome,balance,grossSales} from "./economy.js?v=27";
-import {decodeEncounter,finalizeStreet} from "./street-events.js?v=27";
-import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=27";
-import {usableSnapshot} from "./story-checkpoint.js?v=27";
+import {newTownProgress,decodeTown} from "./facilities.js?v=28";
+import {applyIncome,balance,grossSales} from "./economy.js?v=28";
+import {decodeEncounter,finalizeStreet} from "./street-events.js?v=28";
+import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=28";
+import {usableSnapshot} from "./story-checkpoint.js?v=28";
 // A single continuing story, separate from per-shift measurements and practice.
-import {STORY_STORES} from "../stages/story-stores.js?v=27";
+import {STORY_STORES} from "../stages/story-stores.js?v=28";
 export const PEOPLE=[
  {id:"yuna",name:"유나",role:"첫 출근",description:"낯선 밤, 새로운 인연을 만난다.",start:0,color:"#80aa8b",hair:"#59453f"},
  {id:"dohyun",name:"도현",role:"경력직",description:"익숙한 손님들 사이에서 뜻밖의 일을 마주한다.",start:1,color:"#8b9ec2",hair:"#353d4e"},
@@ -26,7 +27,7 @@ export const SECRETS={
 export const personBy=id=>PEOPLE.find(p=>p.id===id);
 export const newStory=()=>({active:null,endings:[],secrets:[]});
 export const availablePeople=story=>PEOPLE.filter(p=>!p.secret||story.secrets.includes("jun"));
-export const beginStory=id=>({character:id,store:personBy(id).start,path:[],next:[],receipt:false,phase:"work",variant:null,clock:START_CLOCK[id],caseClock:true,wallet:0,energy:100,street:null,streetPosition:null});
+export const beginStory=id=>({character:id,store:personBy(id).start,path:[],next:[],receipt:false,phase:"work",variant:null,clock:START_CLOCK[id],caseClock:true,wallet:0,energy:100,town:newTownProgress(),facilityVisit:null,street:null,streetPosition:null});
 export const findSecret=(story,id)=>{if(SECRETS[id]&&!story.secrets.includes(id))story.secrets.push(id);};
 export function shiftOutcome(g){
  const r=g.run;
@@ -91,7 +92,7 @@ export function finishShift(story,o){
 function activeCross(a){return a.path.some(p=>p.helped&&p.store!==personBy(a.character).start&&PEOPLE.some(x=>x.id!==a.character&&x.start===p.store))&&a.path.length>=3;}
 export function arrive(story,i){
  const a=story.active;if(!a||a.phase!=="travel"||!a.next.includes(i))return false;
- finalizeStreet(a);a.store=i;a.phase="work";a.caseClock=true;a.next=[];a.variant=null;a.snapshot=null;
+ finalizeStreet(a);a.facilityVisit=null;a.store=i;a.phase="work";a.caseClock=true;a.next=[];a.variant=null;a.snapshot=null;
  if(i===5)findSecret(story,"store");return true;
 }
 // Explicit validation keeps malformed saved story data away from routing code.
@@ -115,8 +116,12 @@ export function decodeStory(v){
  const a=v.active;if(!a||!canUse(a.character)||!integer(a.store,0,5)||!["work","travel","ending","dead"].includes(a.phase)||!Array.isArray(a.path)||a.path.length>4)return out;
  const path=a.path.map(cleanOutcome);if(path.some(p=>!p)||new Set(path.map(p=>p.store)).size!==path.length)return out;
  if(a.phase==="work"&&path.some(p=>p.store===a.store)||a.phase!=="work"&&path.at(-1)?.store!==a.store)return out;
- const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*180),caseClock:a.caseClock===true,wallet:balance(a.wallet),energy:Number.isFinite(a.energy)?Math.max(0,Math.min(100,a.energy)):100,street:decodeEncounter(a.street),streetPosition:null};
+ const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*180),caseClock:a.caseClock===true,wallet:balance(a.wallet),energy:Number.isFinite(a.energy)?Math.max(0,Math.min(100,a.energy)):100,town:decodeTown(a.town),facilityVisit:null,street:decodeEncounter(a.street),streetPosition:null};
  if(a.phase==="travel"&&a.streetPosition&&Number.isFinite(a.streetPosition.x)&&Number.isFinite(a.streetPosition.z)&&Number.isFinite(a.streetPosition.face))active.streetPosition={x:a.streetPosition.x,z:a.streetPosition.z,face:a.streetPosition.face};
+ if(a.phase==="travel"&&a.facilityVisit&&["town-hospital","town-apartment","town-house"].includes(a.facilityVisit.id)){
+  const v=a.facilityVisit,p=v.position;
+  if(p&&Number.isFinite(p.x)&&Math.abs(p.x)<=5.8&&Number.isFinite(p.z)&&p.z>=-4.2&&p.z<=4.9&&Number.isFinite(p.face))active.facilityVisit={id:v.id,position:{x:p.x,z:p.z,face:p.face},message:cleanText(v.message)};
+ }
  if(a.phase==="travel"){active.next=nextChoices(active);if(!active.next.length)return out;}
  if(a.phase==="ending"){if(!out.endings.some(e=>e.fingerprint===a.ending))return out;active.ending=a.ending;}
  if(a.phase==="work"&&usableSnapshot(a.snapshot)&&a.snapshot.store===a.store&&a.snapshot.variant===active.variant)active.snapshot=a.snapshot;

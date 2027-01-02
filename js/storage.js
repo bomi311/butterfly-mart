@@ -1,11 +1,11 @@
-import {newStory,decodeStory} from "./systems/story.js?v=27";
-import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=27";
-import {mergeClear} from "./systems/campaign.js?v=27";
+import {newStory,decodeStory} from "./systems/story.js?v=28";
+import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=28";
+import {mergeClear} from "./systems/campaign.js?v=28";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,comfort:true,worldNames:false,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:120,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true,turnDefault135:true};
+    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,comfort:true,worldNames:false,directoryDefault28:true,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:120,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true,turnDefault135:true};
 }
 
 function validRecord(r) {
@@ -34,7 +34,7 @@ export function decode(raw) {
         if(v.clears&&typeof v.clears==="object")for(const id of [1,2,3]){const r=v.clears[id];if(validRecord(r)&&r.stage===id)mergeClear(d.clears,r);}
         d.limit = 120;
         d.view = ["close","eye","third"].includes(v.view)?v.view:"close";
-        d.reduced = v.reduced === true;d.comfort=v.comfort!==false;d.worldNames=v.worldNames===true;
+        d.reduced = v.reduced === true;d.comfort=v.comfort!==false;d.worldNames=v.directoryDefault28===true&&v.worldNames===true;
         d.musicEnabled = v.musicEnabled !== false;
         d.effectsEnabled = v.effectsEnabled !== false;
         for(const key of ["musicVolume","effectsVolume"])if(typeof v[key]==="number"&&Number.isFinite(v[key]))d[key]=Math.round(Math.max(0,Math.min(100,v[key])));

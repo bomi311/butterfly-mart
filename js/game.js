@@ -1,24 +1,25 @@
-import {townPoints,townHint,townInteract,energyOf,recharge,VISIT_PRICES} from "./systems/town.js?v=27";
-import {ensureEncounter,eventPoints,streetHint,interactStreet,tickEncounter} from "./systems/street-events.js?v=27";
-import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=27";
-import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=27";
-import {STORY_STORES} from "./stages/story-stores.js?v=27";
-import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=27";
-import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=27";
-import {cleaningHint} from "./systems/cleaning.js?v=27";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=27";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_ORIGINS,streetPoint,streetObstacles,FRONT_WALLS,streetDoor} from "./street.js?v=27";
-import {STAGES,layoutFor} from "./stages/index.js?v=27";
-import {Player} from "./player.js?v=27";
-import {itemName} from "./inventory.js?v=27";
-import {actionHint} from "./dialogue.js?v=27";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=27";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=27";
-import {Investigation} from "./systems/investigation.js?v=27";
-import {createShift,workInteraction} from "./systems/work.js?v=27";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=27";
-import {Tutorial} from "./tutorial.js?v=27";
-import {load,save,defaults} from "./storage.js?v=27";
+import {FACILITY_DATA,FACILITY_BOUNDS,FACILITY_OBSTACLES,facilityPoints,facilityHint,facilityAction} from "./systems/facilities.js?v=28";
+import {townPoints,townHint,townInteract,energyOf,recharge,VISIT_PRICES} from "./systems/town.js?v=28";
+import {ensureEncounter,eventPoints,streetHint,interactStreet,tickEncounter} from "./systems/street-events.js?v=28";
+import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=28";
+import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=28";
+import {STORY_STORES} from "./stages/story-stores.js?v=28";
+import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=28";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=28";
+import {cleaningHint} from "./systems/cleaning.js?v=28";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=28";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_ORIGINS,streetPoint,streetObstacles,FRONT_WALLS,streetDoor} from "./street.js?v=28";
+import {STAGES,layoutFor} from "./stages/index.js?v=28";
+import {Player} from "./player.js?v=28";
+import {itemName} from "./inventory.js?v=28";
+import {actionHint} from "./dialogue.js?v=28";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=28";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=28";
+import {Investigation} from "./systems/investigation.js?v=28";
+import {createShift,workInteraction} from "./systems/work.js?v=28";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=28";
+import {Tutorial} from "./tutorial.js?v=28";
+import {load,save,defaults} from "./storage.js?v=28";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -46,20 +47,25 @@ export class Game{
     goHome(){
         this.save();
         if(this.tutorial){this.tutorial=null;this.inspection=null;}
-        this.scene="store";this.stageIndex=this.activeStory?.store??0;this.layout=layoutFor(this.stage);this.phase="home";this.visit=null;this.pending=null;this.run=null;this.player=new Player();this.player.clearance=.26;this.movement.reset();this.serial++;this.save();
+        this.scene="store";this.stageIndex=this.activeStory?.store??0;this.layout=layoutFor(this.stage);this.phase="home";this.visit=null;this.facility=null;this.pending=null;this.run=null;this.player=new Player();this.player.clearance=.26;this.movement.reset();this.serial++;this.save();
     }
     chooseCharacter(id){
         if(!this.storyMode||!availablePeople(this.story).some(p=>p.id===id))return false;
         this.data.tutorialPromptSeen=true;this.story.active=beginStory(id);this.switchStage(this.activeStory.store);this.start();return true;
     }
     continueStory(){
-        const a=this.activeStory;if(!a||!["work","travel"].includes(a.phase))return false;
+        const a=this.activeStory;if(!a||!["work","travel"].includes(a.phase))return false;const facilityVisit=a.facilityVisit;
         this.switchStage(a.store);
         if(a.phase==="work"){const checkpoint=a.snapshot;this.start();if(checkpoint&&!restoreShift(this,checkpoint)){a.snapshot=null;this.announce("저장된 근무 상태를 복구할 수 없어 이 매장만 다시 시작해요.");}this.save();return true;}
         this.scene="street";this.phase="street";const d=streetDoor(a.store),dir=STREET_ORIGINS[a.store].dir;this.player.x=d.x;this.player.z=d.z+.23*dir;this.player.bounds=this.streetBounds;this.player.face=dir===1?0:Math.PI;
         const pos=a.streetPosition;if(pos&&pos.x>=this.streetBounds.minX&&pos.x<=this.streetBounds.maxX&&pos.z>=this.streetBounds.minZ&&pos.z<=this.streetBounds.maxZ&&!this.player.blocked(pos.x,pos.z,this.obstacles,this.player.clearance)){this.player.x=pos.x;this.player.z=pos.z;this.player.face=wrapAngle(pos.face);}
         ensureEncounter(a);
-        this.announce("근무 연락과 매장 공고를 확인하세요.");this.serial++;return true;
+        this.announce("근무 연락과 매장 공고를 확인하세요.");this.serial++;
+        if(facilityVisit&&this.enterFacility(facilityVisit.id)){
+            const p=facilityVisit.position;if(p&&!this.player.blocked(p.x,p.z,this.obstacles,this.player.clearance)){this.player.x=p.x;this.player.z=p.z;this.player.face=wrapAngle(p.face);}
+            this.facility.message=facilityVisit.message||"";this.save();
+        }
+        return true;
     }
     finishStoryShift(){
         if(!this.storyMode||this.tutorial||!this.activeStory)return;
@@ -70,6 +76,21 @@ export class Game{
         // Undo the failed route's income/penalty/clock, preserve historical records.
         this.story.active=JSON.parse(JSON.stringify(this.retryState));this.data.loops++;
         this.switchStage(this.activeStory.store);this.start();this.save();return true;
+    }
+    enterFacility(id){
+        const p=townPoints(this).find(p=>p.id==="enter-"+id);
+        if(this.phase!=="street"||!FACILITY_DATA[id]||!p||dist(this.player,p)>1.45)return false;
+        this.save();
+        this.facility={id,position:{x:this.player.x,z:this.player.z,face:this.player.face},message:""};
+        this.scene="facility";this.phase="facility";this.run=null;this.player=new Player(0,3.25);
+        this.player.bounds={...FACILITY_BOUNDS};this.player.clearance=.26;this.player.face=Math.PI;
+        this.pending=null;this.nearestId=null;this.movement.reset();this.serial++;this.emitSound("door");return true;
+    }
+    exitFacility(){
+        if(!this.facility)return false;
+        const p=this.facility.position;this.facility=null;if(this.activeStory)this.activeStory.facilityVisit=null;this.scene="street";this.phase="street";
+        this.player=new Player(p.x,p.z);this.player.face=p.face;this.player.bounds=this.streetBounds;this.player.clearance=.26;
+        this.pending=null;this.nearestId=null;this.movement.reset();this.serial++;this.emitSound("door");this.save();return true;
     }
     visitPoints(){
         if(this.scene==="street")return this.stores.flatMap((s,i)=>i===5&&!this.story.secrets.includes("store")||!this.storeOpen(i)?[]:[{id:"visit-"+i,name:s.store+" · 손님 입장",...this.visitDoor(i),y:1.6}]);
@@ -110,10 +131,11 @@ export class Game{
     get elapsed(){return this.run?.elapsed||0;}
     get visiting(){return this.phase==="visiting"||this.phase==="paused"&&this.pausedFrom==="visiting";}
     get energy(){return energyOf(this);}
-    get travelling(){return this.scene==="street"||this.phase==="offDuty"||this.phase==="paused"&&this.pausedFrom==="offDuty";}
-    get canMove(){return ["running","offDuty","street","visiting"].includes(this.phase);}
+    get inFacility(){return this.scene==="facility";}
+    get travelling(){return this.inFacility||this.scene==="street"||this.phase==="offDuty"||this.phase==="paused"&&this.pausedFrom==="offDuty";}
+    get canMove(){return ["running","offDuty","street","visiting","facility"].includes(this.phase);}
     get patioOpen(){return !this.tutorial&&this.stage.id>=2&&!!this.run;}
-    get obstacles(){return this.scene==="street"?streetObstacles(this.stores.length):this.travelling||this.visiting||this.patioOpen?[...this.layout.obstacles,...PATIO_WALLS]:this.layout.obstacles;}
+    get obstacles(){return this.inFacility?FACILITY_OBSTACLES:this.scene==="street"?streetObstacles(this.stores.length):this.travelling||this.visiting||this.patioOpen?[...this.layout.obstacles,...PATIO_WALLS]:this.layout.obstacles;}
     get nextStore(){if(this.storyMode)return this.availableStores[0]??-1;const n=STAGES.findIndex((s,i)=>i>this.stageIndex&&!this.data.clears?.[s.id]);return n>=0?n:STAGES.findIndex(s=>!this.data.clears?.[s.id]);}
     depart(){
         if((this.storyMode?(!["success","failure"].includes(this.phase)||this.activeStory?.phase!=="travel"):this.phase!=="success"))return false;
@@ -142,7 +164,7 @@ export class Game{
     get hand(){return itemName(this.run?.inventory.hand,this.stage);}
     get checkoutCustomer(){return payable(this);}
     info(id){return actorInfo(this.stage,id);}
-    save(){if(this.scene==="street"&&this.activeStory?.phase==="travel")this.activeStory.streetPosition={x:this.player.x,z:this.player.z,face:this.player.face};const snapshot=captureShift(this);if(snapshot)this.activeStory.snapshot=snapshot;return save(this.data);}
+    save(){if(this.scene==="street"&&this.activeStory?.phase==="travel"){this.activeStory.streetPosition={x:this.player.x,z:this.player.z,face:this.player.face};this.activeStory.facilityVisit=null;}if(this.inFacility&&this.activeStory?.phase==="travel"&&this.facility){this.activeStory.facilityVisit={id:this.facility.id,position:{x:this.player.x,z:this.player.z,face:this.player.face},message:this.facility.message};}const snapshot=captureShift(this);if(snapshot)this.activeStory.snapshot=snapshot;return save(this.data);}
     log(text){this.events.unshift({time:Math.floor(this.elapsed),text});this.events=this.events.slice(0,20);}
     announce(text){this.toast=text;this.toastUntil=Date.now()+2300;}
     recordClue(kind,text){this.run.clues[kind]=text;this.remember(text);milestone(this,"clue-"+kind,({claim:"손님의 사연을 들음",witness:"배달원의 증언을 들음",notice:"창문 안내문을 조사함",route:"공식 배차표를 조사함"})[kind]||"단서 발견");}
@@ -249,6 +271,7 @@ export class Game{
     atRegister(){return this.player.z>3.61&&dist(this.player,this.layout.cashier)<1.5;}
     point(id){
         const r=this.run,l=this.layout;
+        if(this.inFacility)return facilityPoints(this.facility.id).find(p=>p.id===id)||null;
         if(this.visiting)return this.visitPoints().find(p=>p.id===id)||null;
         if(this.scene==="street"){const event=[...eventPoints(this),...townPoints(this),...(this.storyMode?this.visitPoints():[])].find(p=>p.id===id);if(event)return event;const i=Number(id?.split("-")[1]);return id?.startsWith("store-")&&this.availableStores.includes(i)&&this.stores[i]?{id,name:this.stores[i].store,...streetDoor(i),y:2.5}:null;}
         if(this.travelling)return id==="exit"?EXIT:null;
@@ -272,8 +295,8 @@ export class Game{
         const d=r?.inventory.dropped.find(d=>d.id===id);
         return d?{...d,name:itemName(d.kind,this.stage),y:.27}:null;
     }
-    points(){if(this.visiting)return this.visitPoints();if(this.scene==="street")return [...this.availableStores.map(i=>this.point("store-"+i)).filter(Boolean),...eventPoints(this),...townPoints(this),...(this.storyMode?this.visitPoints():[])];if(this.travelling)return [EXIT];return [...(this.receiptPoint()?["old-receipt"]:[]),...chorePoints(this).map(p=>p.id),...Object.keys(this.layout.points),"evidence",...actorIds,...(this.run?.inventory.dropped||[]).map(d=>d.id)].map(id=>this.point(id)).filter(Boolean);}
-    hint(id){if(this.visiting)return id==="visit-pay"?"결제 · 먹고 마시기":id==="exit"?"직접 출입구 통과":id==="visit-drink"?"음료 고르기 · 500원":"간식 고르기 · 350원";return townHint(this,id)||cleaningHint(this,id)||streetHint(this,id)|| (id==="old-receipt"?"영수증 읽기":id==="delivery"?"물류 상자 집기":id==="delivery-stock"?"창고에 적재":id?.startsWith("mess-")?"청소하기":id==="rude"?"손님 진정시키기":id==="diner"?"취식 손님 응대":id==="exit"?"직접 출입구 통과":id?.startsWith("store-")?(this.storeOpen(Number(id.split("-")[1]))?"매장 입장 · 근무 시작":"근무 시작 시간까지 기다리기"):actionHint(this,id));}
+    points(){if(this.inFacility)return facilityPoints(this.facility.id);if(this.visiting)return this.visitPoints();if(this.scene==="street")return [...this.availableStores.map(i=>this.point("store-"+i)).filter(Boolean),...eventPoints(this),...townPoints(this),...(this.storyMode?this.visitPoints():[])];if(this.travelling)return [EXIT];return [...(this.receiptPoint()?["old-receipt"]:[]),...chorePoints(this).map(p=>p.id),...Object.keys(this.layout.points),"evidence",...actorIds,...(this.run?.inventory.dropped||[]).map(d=>d.id)].map(id=>this.point(id)).filter(Boolean);}
+    hint(id){if(this.inFacility)return facilityHint(this,id);if(this.visiting)return id==="visit-pay"?"결제 · 먹고 마시기":id==="exit"?"직접 출입구 통과":id==="visit-drink"?"음료 고르기 · 500원":"간식 고르기 · 350원";return townHint(this,id)||cleaningHint(this,id)||streetHint(this,id)|| (id==="old-receipt"?"영수증 읽기":id==="delivery"?"물류 상자 집기":id==="delivery-stock"?"창고에 적재":id?.startsWith("mess-")?"청소하기":id==="rude"?"손님 진정시키기":id==="diner"?"취식 손님 응대":id==="exit"?"직접 출입구 통과":id?.startsWith("store-")?(this.storeOpen(Number(id.split("-")[1]))?"매장 입장 · 근무 시작":"근무 시작 시간까지 기다리기"):actionHint(this,id));}
     inRange(p,radius=1.28){
         if(this.travelling||this.visiting)return dist(this.player,p)<=radius;
         if(p.id==="counter")return this.atRegister();
@@ -329,6 +352,7 @@ export class Game{
     }
     interact(id=this.interactionTarget()?.id){
         if(!this.canMove||!id)return;
+        if(this.inFacility){const p=this.point(id);if(p&&this.inRange(p,1.45)){this.inputCount++;facilityAction(this,id);}return;}
         if(this.visiting){const p=this.point(id);if(p&&this.inRange(p,1.45)){this.inputCount++;this.visitAction(id);}return;}
         if(this.travelling){const p=this.point(id);if(!p||!this.inRange(p,1.45))return;if(id==="exit")this.announce("WASD 또는 ↑/↓로 출입구를 직접 통과하세요.");else if(this.scene==="street"&&id.startsWith("visit-")){this.inputCount++;this.enterVisit(Number(id.split("-")[1]));}else if(this.scene==="street"&&townInteract(this,id)){this.inputCount++;}else if(this.scene==="street"&&interactStreet(this,id)){this.pending=null;this.player.route=[];}else this.enterStore(Number(id.split("-")[1]),true);return;}
         const p=this.point(id);if(!p||!this.inRange(p,1.5)){this.announce("조금 더 가까이 가세요.");return;}
@@ -363,6 +387,7 @@ export class Game{
             }
         }
         if(["success","failure"].includes(this.phase)){if(this.run?.aftermath?.remaining>0)tickAftermath(this,dt);else tickDepartures(this,dt);return;}
+        if(this.phase==="facility"){this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate,this.data.walkFactor);if(this.player.z>4.45&&Math.abs(this.player.x)<1.0)this.exitFacility();return;}
         if(this.phase==="visiting"){this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate,this.data.walkFactor);if(this.player.z>6.66&&Math.abs(this.player.x-EXIT.x)<.80)this.exitVisit();return;}
         if(this.canMove&&this.travelling){if(this.storyMode&&this.activeStory?.phase==="travel")this.activeStory.clock+=dt*STREET_RATE;if(this.phase==="offDuty")tickDepartures(this,dt);this.walkTravel(dt,keys);if(this.scene==="street")tickEncounter(this);return;}
         if(this.phase!=="running"){this.movement.reset();return;}

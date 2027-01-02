@@ -1,5 +1,5 @@
-import {CLEANING_RACK,TRASH_BIN} from "./systems/cleaning.js?v=27";
-import {Mesh} from "./mesh.js?v=27";
+import {CLEANING_RACK,TRASH_BIN} from "./systems/cleaning.js?v=28";
+import {Mesh} from "./mesh.js?v=28";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){

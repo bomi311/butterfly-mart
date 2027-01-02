@@ -1,6 +1,6 @@
 // Source of truth shared by rendering, wayfinding, stock and customer AI.
 // Units approximate metres; positive z is toward the entrance.
-import {CLEANING_RACK,TRASH_BIN} from "../systems/cleaning.js?v=27";
+import {CLEANING_RACK,TRASH_BIN} from "../systems/cleaning.js?v=28";
 export const BOUNDS={minX:-8.2,maxX:8.2,minZ:-6.15,maxZ:6.1};
 export const ENTRANCE={x:1.25,z:5.95};
 export const CASHIER={x:6.1,z:4.05};

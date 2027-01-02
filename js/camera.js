@@ -1,5 +1,5 @@
-import {wrapAngle,turnToward,AUTO_TURN_RATE} from "./movement.js?v=27";
-import {WORLD_SCALE} from "./street.js?v=27";
+import {wrapAngle,turnToward,AUTO_TURN_RATE} from "./movement.js?v=28";
+import {WORLD_SCALE} from "./street.js?v=28";
 // High, close follow-camera. Never remove store meshes to get a clear view.
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};

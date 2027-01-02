@@ -1,9 +1,9 @@
-import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=27";
-import {addMess,PATIO_WALLS} from "./systems/chores.js?v=27";
+import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=28";
+import {addMess,PATIO_WALLS} from "./systems/chores.js?v=28";
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=27";
-import {Player} from "./player.js?v=27";
+import {milestone} from "./systems/timeline.js?v=28";
+import {Player} from "./player.js?v=28";
 export const actorIds=["regular","guest","finder","visitor","diner","rude"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:s.id===4?"나래":["현우","은서","지호"][(s.template??s.id)-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
@@ -35,7 +35,9 @@ function seek(g,a,dt,staff=false){
     let target=p;
     if(!staff&&p.x<-4.82&&p.z<-2.5)target=l.stockDoor;
     if(!staff&&p.x>4.85&&p.z>3.6)target=l.queue[0];
-    if(g.canTalk(a.id,2.65)){face(a,p);return true;}
+    if(g.canTalk(a.id,2.65)){a.route=[];a.walk=0;if(g.data.view!=="eye")face(a,p);return true;}
+    // In eye mode, a shopper approaches a fixed service area, never chases the camera.
+    if(g.data.view==="eye"){target=a.id==="finder"?l.finderWait:a.state==="seekCashier"||a.state==="argue"?l.queue[0]:l.guestWait;travel(g,a,target,dt,{radius:.30,staff});return g.canTalk(a.id,2.65);}
     travel(g,a,target,dt,{radius:target===p?(distance(a,p)<2.65?.30:1.20):.25,staff,repath:true});
     return g.canTalk(a.id,2.65);
 }
@@ -151,7 +153,7 @@ function tickShopper(g,a,dt){
             break;
         case "waitStory":
             travel(g,a,l.guestWait,dt,{radius:.3});
-            if(g.canTalk(id,2.4))face(a,g.player);
+            if(g.data.view!=="eye"&&g.canTalk(id,2.4))face(a,g.player);
             break;
     }
 }
@@ -172,7 +174,7 @@ function tickFinder(g,a,dt){
         }
     }else if(a.state==="waitGift"){
         travel(g,a,l.finderWait,dt,{radius:.25,staff:true});
-        if(g.canTalk(a.id,2.4))face(a,g.player);
+        if(g.data.view!=="eye"&&g.canTalk(a.id,2.4))face(a,g.player);
     }
 }
 function tickExtra(g,a,dt){

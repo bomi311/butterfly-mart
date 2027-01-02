@@ -1,6 +1,6 @@
-import {characterHead} from "./character-head.js?v=27";
-import {WORLD_SCALE} from "./street.js?v=27";
-import {product} from "./store-art.js?v=27";
+import {characterHead} from "./character-head.js?v=28";
+import {WORLD_SCALE} from "./street.js?v=28";
+import {product} from "./store-art.js?v=28";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,hair=p.hair||"#59453f",bob=Math.abs(Math.sin(p.walk||p.pivot||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";

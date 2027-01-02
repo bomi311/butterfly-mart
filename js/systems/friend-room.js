@@ -38,3 +38,32 @@ export class DirectRoom{
  send(v){if(this.channel?.readyState==="open"&&this.channel.bufferedAmount<64000)this.channel.send(JSON.stringify(v));}
  close(){const pc=this.pc,ch=this.channel;this.pc=null;this.channel=null;if(ch){ch.onclose=null;ch.onmessage=null;ch.close();}if(pc)pc.close();this.onState?.(false);}
 }
+
+// Four-person host-authoritative room; each invited seat owns its own connection.
+export const GROUP_SLOTS=["host","guest1","guest2","guest3"];
+export const GROUP_BOXES=4,GROUP_GOAL=GROUP_BOXES*3;
+export const groupRoomState=()=>({stock:GROUP_BOXES,drinks:0,hands:Object.fromEntries(GROUP_SLOTS.map(k=>[k,false]))});
+export function validGroupRoom(s){
+ return !!s&&Number.isInteger(s.stock)&&s.stock>=0&&s.stock<=GROUP_BOXES&&Number.isInteger(s.drinks)&&s.drinks>=0&&s.drinks<=GROUP_GOAL&&s.drinks%3===0&&s.hands&&GROUP_SLOTS.every(k=>typeof s.hands[k]==="boolean")&&s.stock+GROUP_SLOTS.filter(k=>s.hands[k]).length+s.drinks/3===GROUP_BOXES;
+}
+export function groupAct(s,who,id,pose,layout){
+ if(!validGroupRoom(s)||!GROUP_SLOTS.includes(who)||!validPose(pose)||!["stock","fridge"].includes(id))return false;
+ const p=layout.points[id];if(!p||Math.hypot(p.x-pose.x,p.z-pose.z)>1.45)return false;
+ if(id==="stock"&&!s.hands[who]&&s.stock>0){s.stock--;s.hands[who]=true;return true;}
+ if(id==="fridge"&&s.hands[who]&&s.drinks<GROUP_GOAL){s.hands[who]=false;s.drinks+=3;return true;}
+ return false;
+}
+export function releaseGroupHand(s,who){if(validGroupRoom(s)&&GROUP_SLOTS.includes(who)&&s.hands[who]){s.hands[who]=false;s.stock++;return true;}return false;}
+export const validRoomId=id=>typeof id==="string"&&/^[a-f0-9]{16}$/.test(id);
+export function roomLink(base,type,room,slot,code){
+ if(!["invite","reply"].includes(type)||!validRoomId(room)||!GROUP_SLOTS.slice(1).includes(slot)||typeof code!=="string"||code.length>140000)throw Error("링크 정보가 올바르지 않습니다.");
+ const url=new URL(base);url.hash=new URLSearchParams({type,room,slot,code}).toString();return url.href;
+}
+export function parseRoomLink(value){
+ try{
+  const p=new URL(value).hash.slice(1),q=new URLSearchParams(p),type=q.get("type"),room=q.get("room"),slot=q.get("slot"),code=q.get("code");
+  if(!["invite","reply"].includes(type)||!validRoomId(room)||!GROUP_SLOTS.slice(1).includes(slot)||!code||code.length>140000)return null;
+  decode(code,type==="invite"?"offer":"answer");
+  return {type,room,slot,code};
+ }catch{return null;}
+}

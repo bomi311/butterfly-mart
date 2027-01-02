@@ -1,6 +1,6 @@
 // Physical housekeeping. The single carried-item slot prevents a tool and parcel
 // being held simultaneously. Dirty spots progress through distinct operations.
-import {milestone} from "./timeline.js?v=27";
+import {milestone} from "./timeline.js?v=28";
 export const CLEANING_RACK={id:"cleaning-rack",x:-7.86,z:-1.30,w:.38,d:.89,height:1.25};
 export const TRASH_BIN={id:"trash-bin",name:"쓰레기통",x:-4.45,z:5.66,y:.95,approach:{x:-4.45,z:5.00},w:.51,d:.47,height:.80};
 export const toolKind=k=>["broom","mop"].includes(k);

@@ -1,7 +1,7 @@
 // Shared world geometry for the connected night neighbourhood.
-import {LANDMARKS} from "./systems/town.js?v=27";
-import {Mesh} from "./mesh.js?v=27";
-import {BOUNDS} from "./stages/layout.js?v=27";
+import {LANDMARKS} from "./systems/town.js?v=28";
+import {Mesh} from "./mesh.js?v=28";
+import {BOUNDS} from "./stages/layout.js?v=28";
 export const WORLD_SCALE=1.30;
 export const EXIT={id:"exit",name:"퇴근 출입구",x:1.25,z:6.95,y:2.45};
 export const DEPARTURE_BOUNDS={...BOUNDS,maxZ:7.1};
@@ -18,7 +18,7 @@ const blockObstacles=({x,z,dir})=>[{x,z:z+dir,w:17.15,d:10.7,height:4.2},{x:x-6.
 export const STREET_ROADS=[{x:-1.5,z:-3,w:83,d:5.8},{x:-1.5,z:21.5,w:83,d:5.1},{x:14,z:-3,w:5.6,d:55},{x:-16.5,z:10,w:5,d:26},{x:-10,z:-16.5,w:4.6,d:23}];
 export const STREET_PARK={x:-11,z:-7.7,w:5.2,d:3.2};
 export const STREET_FURNITURE=[{x:-11,z:-7.7,w:2.1,d:1.25,height:.65},{x:7.5,z:1.5,w:.9,d:.9,height:3.5},{x:34,z:2,w:.9,d:.9,height:3.5},{x:-36,z:-7.4,w:1.5,d:.9,height:2.1},{x:-39,z:-23,w:.55,d:.55,height:3.5}];
-const worldColliders=[null,null,null,...[3,4,5,6].map(count=>[...STREET_ORIGINS.slice(0,count).flatMap(blockObstacles),...STREET_FURNITURE,...LANDMARKS.map(p=>({x:p.x,z:24.4,w:1.9,d:.65,height:.8}))])];
+const worldColliders=[null,null,null,...[3,4,5,6].map(count=>[...STREET_ORIGINS.slice(0,count).flatMap(blockObstacles),...STREET_FURNITURE,...LANDMARKS.flatMap(p=>[{x:p.x,z:24.4,w:1.9,d:.65,height:.8},{x:p.bx,z:p.bz,w:p.w,d:5.7,height:p.h}])])];
 export const streetObstacles=count=>worldColliders[count]||worldColliders[6];
 export const STREET_OBSTACLES=streetObstacles(6);
 export function makeStreet(stages,open=null,showSecret=false,scheduled=open){
@@ -60,7 +60,7 @@ export function makeStreet(stages,open=null,showSecret=false,scheduled=open){
    for(let j=-2;j<=2;j++){m.box(x,h+.12+(.55*(2-Math.abs(j))),z+j*1.2,w+.45,.23,1.30,"#99725f");}
    for(const j of [-3.2,3.2]){glow.box(x+j,2.0,z-2.90,1.5,1.15,.08,"#e5c798");m.box(x+j,1.36,z-3.0,1.7,.17,.36,"#b88c6a");}
   }
-  m.box(x,1.10,z-2.91,1.65,2.2,.08,"#425267");
+  m.box(x+2.3,1.10,z-2.91,1.65,2.2,.08,"#425267");
   m.box(x,.10,24.4,2.10,.18,.73,"#89969b");m.box(x,.52,24.4,1.85,.14,.58,"#bc956d");for(const d of [-.70,.70])m.box(x+d,.29,24.4,.11,.44,.47,"#596977");
   signs.push({id:"sign-"+p.id,target:p.id,text:p.short+" · 휴식",x:p.x,y:1.65,z:p.z,type:"street-shop"});
  }

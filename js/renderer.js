@@ -1,17 +1,18 @@
-import {pedestrians} from "./systems/town.js?v=27";
-import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=27";
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=27";
-import {STAGES} from "./stages/index.js?v=27";
-import {CLEANING_RACK,toolAvailable} from "./systems/cleaning.js?v=27";
-import {LOAD} from "./systems/chores.js?v=27";
-import {Mesh} from "./mesh.js?v=27";
-import {makeStore,product} from "./store-art.js?v=27";
-import {person,prop,shadow,viewmodel} from "./characters.js?v=27";
-import {actorIds} from "./customers.js?v=27";
-import {Camera,segmentBox} from "./camera.js?v=27";
-import {Graphics} from "./graphics.js?v=27";
-import {skyAt,SkyView} from "./sky.js?v=27";
-import {labelVisible} from "./label-visibility.js?v=27";
+import {facilityMesh} from "./systems/facilities.js?v=28";
+import {pedestrians} from "./systems/town.js?v=28";
+import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=28";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=28";
+import {STAGES} from "./stages/index.js?v=28";
+import {CLEANING_RACK,toolAvailable} from "./systems/cleaning.js?v=28";
+import {LOAD} from "./systems/chores.js?v=28";
+import {Mesh} from "./mesh.js?v=28";
+import {makeStore,product} from "./store-art.js?v=28";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=28";
+import {actorIds} from "./customers.js?v=28";
+import {Camera,segmentBox} from "./camera.js?v=28";
+import {Graphics} from "./graphics.js?v=28";
+import {skyAt,SkyView} from "./sky.js?v=28";
+import {labelVisible} from "./label-visibility.js?v=28";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -33,6 +34,15 @@ export class Renderer{
         const g=this.game,s=g.stage,r=g.run,l=g.layout;
         const sky=skyAt(g.storyMode&&!g.tutorial?g.worldClock:20*60);
         if(this.lastScene!==g.scene){this.graphics.clearCache();this.lastScene=g.scene;}
+        if(g.scene==="facility"){
+            if(this.facilityId!==g.facility.id){this.facilityId=g.facility.id;this.facilityMesh=facilityMesh(this.facilityId);}
+            this.visibleFixtures=[];this.camera.update(g,this.cssW/this.cssH,dt);this.sky.draw(sky,this.camera,this.cssW,this.cssH);
+            const m=new Mesh(),foreground=new Mesh();m.lightMode=foreground.lightMode="indoor";
+            const worker={x:-3,z:-3.15,face:0,walk:0,hair:"#58463a"};
+            person(m,worker,g.facility.id==="town-hospital"?"#f0ebdf":g.facility.id==="town-apartment"?"#8b9dbc":"#bd9775");
+            if(!this.camera.firstPerson){shadow(m,g.player.x,g.player.z);person(m,{...g.player,walk:0,hair:g.character?.hair},g.character?.color||"#80aa8b",true);}
+            this.graphics.draw(this.camera,[this.facilityMesh],m,null,foreground,sky.lighting);this.drawLabels(dt);return;
+        }
         if(g.scene==="street"){
             const open=g.storyMode?g.availableStores:null;
             const visibleSecret=!!g.storyMode&&(open.includes(5)||g.story.secrets.includes("store"));
@@ -40,8 +50,8 @@ export class Renderer{
             const streetKey=JSON.stringify([!!g.storyMode,open,visibleSecret,scheduled]);
             if(this.streetKey!==streetKey){this.graphics.clearCache();this.street=makeStreet(g.stores||STAGES,open,visibleSecret,scheduled);this.streetKey=streetKey;}this.visibleFixtures=[];
             this.camera.update(g,this.cssW/this.cssH,dt);this.sky.draw(sky,this.camera,this.cssW,this.cssH);
-            const m=new Mesh(),foreground=new Mesh();m.lightMode=foreground.lightMode="outdoor";shadow(m,g.player.x,g.player.z);
-            if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
+            const m=new Mesh(),foreground=new Mesh();m.lightMode=foreground.lightMode="outdoor";if(!this.camera.firstPerson)shadow(m,g.player.x,g.player.z);
+            if(this.camera.firstPerson){}
             else person(m,{...g.player,hair:g.character?.hair,walk:g.data.reduced||g.data.comfort?0:g.player.walk,pivot:g.data.reduced||g.data.comfort?0:g.player.pivot},g.character?.color||"#80aa8b",true);
             if(g.storyMode)for(const p of pedestrians(g)){shadow(m,p.x,p.z);person(m,p,p.color);}
             // Optional encounters live in the world, not merely in a side panel.
@@ -49,7 +59,7 @@ export class Renderer{
             if(e){
                 const p=encounterPositions(a),d=ENCOUNTERS[e.kind];
                 shadow(m,p.npc.x,p.npc.z);
-                person(m,{...p.npc,face:Math.atan2(g.player.x-p.npc.x,g.player.z-p.npc.z),walk:0,hair:"#524345"},d.color);
+                person(m,{...p.npc,face:0,walk:0,hair:"#524345"},d.color);
                 if(e.status==="open"&&d.object){
                     if(e.kind===0){m.box(p.object.x,.085,p.object.z,.29,.14,.22,"#674236");m.box(p.object.x,.16,p.object.z,.24,.025,.035,"#d8b27a");}
                     else {m.box(p.object.x,.26,p.object.z,.40,.46,.31,"#c59354");m.box(p.object.x,.55,p.object.z,.32,.07,.06,"#795938");}
@@ -90,16 +100,15 @@ export class Renderer{
             else prop(m,"gift",-7.02,1.02,2.08,s);
         }
         const coffee=l.coolers.find(o=>o.id==="coffee"),drinks=g.visiting?6:r?.inventory.drinks??[0,2,1][(g.stage.template??g.stage.id)-1];
-        for(let j=0;j<Math.min(6,drinks);j++)product(m,"coffee",coffee.x-coffee.w/2+.28+j*.28,1.64,coffee.z+.70,["#b17b51","#a87555","#c59b77"][(s.template??s.id)-1]);
+        for(let j=0;j<Math.min(g.groupMode?12:6,drinks);j++)product(m,"coffee",coffee.x-coffee.w/2+.28+(j%6)*.28,1.64-Math.floor(j/6)*.38,coffee.z+.70,["#b17b51","#a87555","#c59b77"][(s.template??s.id)-1]);
         // Actual stock boxes on the accessible surface, not a generic invisible action.
         for(let j=0;j<Math.min(r?.inventory.boxes??4,8);j++)prop(m,"box",-7.56+(j%4)*.55,1.36+Math.floor(j/4)*.41,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
         const avatar={...g.player,hair:g.character?.hair,walk:g.data.reduced||g.data.comfort?0:g.player.walk,pivot:g.data.reduced||g.data.comfort?0:g.player.pivot};
         const foreground=new Mesh();foreground.lightMode=m.lightMode;
         if(g.receiptPoint?.())m.box(-6.02,.87,5.50,.23,.02,.15,"#f9e8b7");
-        shadow(m,avatar.x,avatar.z);
-        if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
-        else person(m,avatar,g.character?.color||"#80aa8b",true);
+        if(this.camera.firstPerson){if(g.visit?.basket||r?.inventory.hand)viewmodel(foreground,this.camera,g,s);}
+        else {shadow(m,avatar.x,avatar.z);person(m,avatar,g.character?.color||"#80aa8b",true);}
         const carry=(a,kind)=>{
             const x=a.x+Math.sin(a.face)*.37/WORLD_SCALE,z=a.z+Math.cos(a.face)*.37/WORLD_SCALE;
             prop(m,kind,x,.79,z,s);
@@ -112,7 +121,7 @@ export class Renderer{
             }else carry(avatar,g.visit?.basket||r.inventory.hand);
         }
         if(g.visiting){const clerk={x:l.cashier.x,z:l.cashier.z,face:Math.PI,walk:0,hair:"#504644"};shadow(m,clerk.x,clerk.z);person(m,clerk,"#87a5c2",true);}
-        if(g.remotePlayer&&g.remotePlayer.scene===g.scene&&g.remotePlayer.stage===g.stageIndex){const p=g.remotePlayer;shadow(m,p.x,p.z);person(m,p,"#b18cce",true);if(p.hand)carry(p,p.hand);}
+        for(const p of g.remotePlayers||[g.remotePlayer].filter(Boolean)){if(p.scene!==g.scene||p.stage!==g.stageIndex)continue;shadow(m,p.x,p.z);person(m,p,p.color||"#b18cce",true);if(p.hand)carry(p,p.hand);}
         for(const id of actorIds){
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);const model=a.state==="eating"?{...a,z:5.40,walk:0}:g.data.reduced?{...a,walk:0}:a;person(m,model,g.info(id).color);
@@ -130,9 +139,9 @@ export class Renderer{
         });
     }
     drawLabels(dt=.04){
-        const g=this.game,r=g.run,points=[...g.points(),...(g.scene==="store"&&!g.travelling?actorIds.flatMap(id=>{const a=r?.present[id]&&r.actors[id];return a?.state==="leaving"&&r.bubbles[id]?.until>g.elapsed?[{id,...g.info(id),x:a.x,z:a.z,y:2.13,state:"leaving"}]:[]}):[])],signs=g.scene==="street"?this.street.signs:g.travelling?[{...EXIT,id:"exit-sign",target:"exit",text:"퇴근 · 출입구",type:"street-shop"}]:[...this.store.signs,...(g.patioOpen?[{id:"patio-delivery-sign",target:"delivery",text:"물류 하역장",x:LOAD.x,y:1.6,z:LOAD.z,type:"street-shop"},{id:"patio-border",text:"근무 구역 · 퇴근 후 해제",x:1.25,y:2.25,z:10.35,type:"boundary"}]:[])];
+        const g=this.game,r=g.run,points=[...g.points(),...(g.scene==="store"&&!g.travelling?actorIds.flatMap(id=>{const a=r?.present[id]&&r.actors[id];return a?.state==="leaving"&&r.bubbles[id]?.until>g.elapsed?[{id,...g.info(id),x:a.x,z:a.z,y:2.13,state:"leaving"}]:[]}):[])],signs=g.scene==="facility"?[]:g.scene==="street"?this.street.signs:g.travelling?[{...EXIT,id:"exit-sign",target:"exit",text:"퇴근 · 출입구",type:"street-shop"}]:[...this.store.signs,...(g.patioOpen?[{id:"patio-delivery-sign",target:"delivery",text:"물류 하역장",x:LOAD.x,y:1.6,z:LOAD.z,type:"street-shop"},{id:"patio-border",text:"근무 구역 · 퇴근 후 해제",x:1.25,y:2.25,z:10.35,type:"boundary"}]:[])];
         if(this.labelSerial!==g.serial){
-            this.labelSerial=g.serial;this.labelStates.clear();g.setHover(null);this.pointer=null;
+            this.labelSerial=g.serial;this.labelStates.clear();g.setHover(null);this.pointer=null;g.focusId=null;this.focusCandidate=null;this.focusTime=0;
             for(const e of this.labelMap.values())e.remove();this.labelMap.clear();
         }
         const ids=new Set([...points,...signs].map(p=>p.id));
@@ -188,7 +197,7 @@ export class Renderer{
             const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player),state=stateFor(p.id);
             const bubble=""; // Dialogue stays in the fixed subtitle panel.
             const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation==="stock"?"stockSide":g.stage.itemLocation,decoy:(g.stage.template??g.stage.id)===1?"counter":"lost"})[p.id]||"";
-            const radius=p.id.startsWith("street-")||p.id.startsWith("town-")||p.id.startsWith("visit-")?8.0:isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
+            const radius=p.id.startsWith("facility-")?6:p.id.startsWith("street-")||p.id.startsWith("town-")||p.id.startsWith("visit-")?8.0:isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
             const duplicate=signedTargets.has(p.id);
             const wanted=!duplicate&&inFrame(q,state.visible)&&d<radius+(state.visible?1.25:0)&&
                 !this.occluded(x,y,z,fixture)&&(g.scene!=="street"||g.lineClear(g.player,p));
@@ -215,7 +224,16 @@ export class Renderer{
             g.setHover(hit?.id??null);
         }
         this.pointerDirty=false;
+        // The text is never projected to the scene in fixed-label mode. Instead,
+        // the bottom bar names the centered object after a short dwell.
+        const focus=this.regions.map(q=>({...q,d:Math.hypot(q.x-this.cssW/2,q.y-this.cssH*.52)})).filter(q=>q.d<Math.min(this.cssW*.23,175)).sort((a,b)=>a.d-b.d)[0]?.id||null;
+        if(focus!==this.focusCandidate){this.focusCandidate=focus;this.focusTime=0;}else this.focusTime=(this.focusTime||0)+dt;
+        if(this.focusTime>=.18||!g.focusId)g.focusId=focus;
         const p=g.interactionTarget(),ready=g.canInteract(p),b=this.actionButton;
+        const marker=document.getElementById("target-marker");
+        if(marker){const target=p?.id||g.focusId,a=target&&this.regions.find(q=>q.id===target);marker.hidden=!!g.data.worldNames||!a||!g.canMove;
+          if(!marker.hidden){marker.style.left=Math.round(a.x)+"px";marker.style.top=Math.round(a.y)+"px";}}
+
         if(b){
             const anchors=p?this.regions.filter(q=>q.id===p.id):[];
             const a=anchors.sort((a,b)=>Math.hypot(a.x-this.cssW/2,a.y-this.cssH/2)-Math.hypot(b.x-this.cssW/2,b.y-this.cssH/2))[0];

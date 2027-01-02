@@ -1,4 +1,4 @@
-import {STAGES} from "./index.js?v=27";
+import {STAGES} from "./index.js?v=28";
 const [a,b,c]=STAGES;
 export const STORY_STORES=[
  ...STAGES,
