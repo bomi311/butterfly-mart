@@ -269,6 +269,16 @@ const target=storyGame.availableStores[0];storyGame.navigate("store-"+target);fo
 if(storyGame.phase==="street"){if(!storyGame.storeOpen(target)){storyGame.interact("store-"+target);assert(storyGame.storeOpen(target));}storyGame.interact("store-"+target);}
 assert.equal(storyGame.stageIndex,target);storyUI.render();storyRenderer.draw();assert(pixels.data.some((v,i)=>i%4===3&&v===255));
 storyGame.goHome();storyUI.storyView.show("home");assert(tags(storyContents).includes("이어하기"));
+const homeMenu=storyContents.children.find(e=>e.className.includes("home-menu"));
+assert.equal(homeMenu.children.at(-1).textContent,"이어하기");assert(homeMenu.children.at(-1).className.includes("continue-main"));
+assert.equal(homeMenu.children.at(-2).textContent,"설정");
+ids.get("modal").close();storyUI.open("settings");
+const audioSettings=ids.get("modal-content").children.find(e=>e.className==="audio-settings");
+const musicGroup=audioSettings.children[1],effectGroup=audioSettings.children[2];
+const musicToggle=musicGroup.children[0].children[1],effectSlider=effectGroup.children[1].children[1];
+musicToggle.checked=false;musicToggle.onchange();effectSlider.value="25";effectSlider.oninput();
+assert.equal(storyGame.data.musicEnabled,false);assert.equal(storyGame.data.effectsVolume,25);assert.equal(musicGroup.children[1].children[1].disabled,true);
+ids.get("modal").close();
 storyGame.story.secrets.push("store");storyUI.storyView.sig="";storyUI.render();assert(tags(storyContents).includes("나의 비밀 컬렉션"));
 // Unlock a normal ending, then a hidden ending; neither locked slot nor hidden title leaks.
 const previousStory=storyGame.story.active;

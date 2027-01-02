@@ -1,14 +1,14 @@
-import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=22";
-import {workMessages} from "./systems/story.js?v=22";
-import {StoryView} from "./story-view.js?v=22";
-import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=22";
-import {STREET_CENTERS,EXIT} from "./street.js?v=22";
-import {FinaleView} from "./finale-view.js?v=22";
-import {campaignSummary} from "./systems/campaign.js?v=22";
-import {isPaper} from "./cases.js?v=22";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=22";
-import {STAGES} from "./stages/index.js?v=22";
-import {decode} from "./storage.js?v=22";
+import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=23";
+import {workMessages} from "./systems/story.js?v=23";
+import {StoryView} from "./story-view.js?v=23";
+import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=23";
+import {STREET_CENTERS,EXIT} from "./street.js?v=23";
+import {FinaleView} from "./finale-view.js?v=23";
+import {campaignSummary} from "./systems/campaign.js?v=23";
+import {isPaper} from "./cases.js?v=23";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=23";
+import {STAGES} from "./stages/index.js?v=23";
+import {decode} from "./storage.js?v=23";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -119,6 +119,7 @@ export class UI {
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
+        document.body.classList.toggle("story-home",g.storyMode&&g.phase==="home");
         this.renderDialogue();this.renderOverlay();this.renderInspection();if(g.storyMode){$("finale").hidden=true;this.storyView.render();}else this.finale.render();
     }
 
@@ -370,7 +371,23 @@ export class UI {
             walkSelect.value=String(validWalkFactor(g.data.walkFactor));
             walkSelect.onchange=()=>{g.data.walkFactor=validWalkFactor(Number(walkSelect.value));g.save();this.render();};
             walkRow.append(node("span","걷기 속도"),walkSelect);
-            content.append(turnRow,walkRow,node("p","방향키는 전후좌우 이동, WASD는 시점 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
+            content.append(turnRow,walkRow,node("p","방향키는 전후좌우 이동, WASD는 시점 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row);
+            const audioSettings=node("section","","audio-settings");
+            audioSettings.append(node("h3","소리"));
+            for(const [key,label] of [["music","배경음악"],["effects","효과음"]]){
+                const enabled=key+"Enabled",volume=key+"Volume";
+                const group=node("div","","audio-setting-group"),toggle=node("label","","setting");
+                const on=document.createElement("input");on.type="checkbox";on.id=key+"-enabled";on.checked=g.data[enabled];
+                const slider=document.createElement("input");slider.type="range";slider.id=key+"-volume";slider.min="0";slider.max="100";slider.step="1";slider.value=String(g.data[volume]);slider.disabled=!on.checked;
+                slider.setAttribute?.("aria-label",label+" 볼륨");
+                const value=node("output",slider.value+"%","volume-value");
+                on.onchange=()=>{g.data[enabled]=on.checked;slider.disabled=!on.checked;g.save();};
+                slider.oninput=()=>{g.data[volume]=Number(slider.value);value.textContent=slider.value+"%";g.save();};
+                toggle.append(node("span",label),on);
+                const controls=node("label","","audio-volume");controls.append(node("span","볼륨"),slider,value);
+                group.append(toggle,controls);audioSettings.append(group);
+            }
+            content.append(audioSettings,button("모든 저장 데이터 초기화",()=>{
                 if(confirm("현재 이야기와 엔딩, 발견 기록, 설정을 모두 지울까요?")){
                     this.resumeOnClose=false;g.resetData();if(g.storyMode)this.storyView.show("home");m.close();
                 }

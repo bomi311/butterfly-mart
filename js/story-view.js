@@ -1,5 +1,5 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=22";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=22";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=23";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=23";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -23,6 +23,7 @@ export class StoryView{
   const visible=g.phase==="home"||ended;
   root.hidden=!visible;$("home-button").hidden=g.phase==="home";if(!visible){this.sig="";return;}
   const page=ended?"result":this.page;
+  root.dataset.page=page;
   const sig=JSON.stringify([page,g.serial,g.story.endings.map(e=>e.fingerprint),g.story.secrets,g.data.tutorialPromptSeen,g.data.tutorialDone,a?.phase,a?.ending,a?.store]);
   if(sig===this.sig)return;this.sig=sig;
   const panel=$("story-screen-content");panel.replaceChildren();
@@ -30,24 +31,25 @@ export class StoryView{
   const actions=node("div","","story-actions");
   const back=()=>this.show("home");
   if(page==="home"){
-   heading("Butterfly Mart","작은 행동이 누군가의 내일을 바꿉니다.");
+   const hero=node("div","","home-identity");
+   hero.append(node("h2","Butterfly Mart"),node("p","작은 행동이 누군가의 내일을 바꿉니다.","story-lead"));
+   panel.append(hero);
    const playing=a&&["work","travel"].includes(a.phase);
    const first=!playing&&!g.story.endings.length&&!g.data.tutorialDone&&!g.data.tutorialPromptSeen;
    const practice=()=>{this.page="home";g.startTutorial();this.ui.render();};
+   actions.className="story-actions home-menu";
    if(first){
     const intro=node("section","","story-onboarding");
-    intro.append(node("h3","첫 출근이신가요?"),node("p","시간 제한 없이 이동, 계산, 재고 보충부터 사건을 추리하고 해결하는 방법까지 직접 익혀 보세요."));
-    const options=node("div","","story-actions");
-    options.append(button("튜토리얼 시작",practice,"primary"),button("바로 게임 시작",()=>this.choose()));
-    intro.append(options);panel.append(intro);
+    intro.append(node("h3","첫 출근이신가요?"),node("p","시간 제한 없이 이동, 계산, 재고 보충부터 사건을 추리하고 해결하는 방법까지 직접 익혀 보세요."),button("튜토리얼 시작",practice,"tutorial-main"));
+    actions.append(intro);
    }else{
-    if(playing)actions.append(button("이어하기",()=>{g.continueStory();this.ui.render();},"primary"));
-    actions.append(button(playing||g.story.endings.length?"새로 시작하기":"게임 시작",()=>this.choose(),playing?"":"primary"));
+    if(playing)actions.append(button("새로 시작하기",()=>this.choose()));
     actions.append(button("튜토리얼",practice));
    }
    actions.append(button("나의 엔딩",()=>this.show("endings")));
    if(g.story.secrets.length)actions.append(button("나의 비밀 컬렉션",()=>this.show("secrets")));
-   actions.append(button("게임 방법",()=>this.ui.open("help")),button("설정",()=>this.ui.open("settings")));
+   actions.append(button("게임 방법",()=>this.ui.open("help")),button("플레이 테스트",()=>this.ui.open("test")),button("설정",()=>this.ui.open("settings")));
+   actions.append(playing?button("이어하기",()=>{g.continueStory();this.ui.render();},"primary continue-main"):button(first?"바로 게임 시작":g.story.endings.length?"새로 시작하기":"게임 시작",()=>this.choose(),"primary continue-main"));
    panel.append(actions);
   }else if(page==="characters"){
    heading("누구의 이야기를 시작할까요?","캐릭터마다 첫 근무지와 만나는 사람이 달라요.");

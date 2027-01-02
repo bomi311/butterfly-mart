@@ -1,11 +1,11 @@
-import {newStory,decodeStory} from "./systems/story.js?v=22";
-import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=22";
-import {mergeClear} from "./systems/campaign.js?v=22";
+import {newStory,decodeStory} from "./systems/story.js?v=23";
+import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=23";
+import {mergeClear} from "./systems/campaign.js?v=23";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,wait:30,limit:45,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true};
+    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:45,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true};
 }
 
 function validRecord(r) {
@@ -35,6 +35,9 @@ export function decode(raw) {
         d.limit = 45;
         d.view = ["close","eye","third"].includes(v.view)?v.view:"close";
         d.reduced = v.reduced === true;
+        d.musicEnabled = v.musicEnabled !== false;
+        d.effectsEnabled = v.effectsEnabled !== false;
+        for(const key of ["musicVolume","effectsVolume"])if(typeof v[key]==="number"&&Number.isFinite(v[key]))d[key]=Math.round(Math.max(0,Math.min(100,v[key])));
         // Migrate 8.7/8.8 slow / normal / fast tiers to the quicker 8.9 settings.
         const oldTier=[36,54,72].indexOf(v.turnSpeed);
         // Migrate the former 90°/s default once; keep other saved preferences.

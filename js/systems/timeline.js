@@ -1,5 +1,5 @@
-import {prepareAftermath} from "../customers.js?v=22";
-import {campaignSummary,mergeClear} from "./campaign.js?v=22";
+import {prepareAftermath} from "../customers.js?v=23";
+import {campaignSummary,mergeClear} from "./campaign.js?v=23";
 // Each result is derived from performed actions. Only real rounds enter test records.
 export const DURATION=45;
 export function milestone(g,type,text,latest=false){
@@ -7,6 +7,8 @@ export function milestone(g,type,text,latest=false){
     if(latest)g.run.milestones=g.run.milestones.filter(e=>e.type!==type);
     else if(g.run.milestones.some(e=>e.type===type))return;
     g.run.milestones.push({type,time:Math.floor(g.elapsed),text});
+    if(type.startsWith("sale"))g.emitSound?.("register");
+    else if(type.startsWith("clue-")||type==="receipt"||type==="resolved")g.emitSound?.("clue");
 }
 export function allGoalsComplete(r){return !!(r?.returned&&r.gifted&&r.served.guest);}
 export function finishTimeline(g){
@@ -25,7 +27,7 @@ export function finishTimeline(g){
     if(!success&&r.guestLeftAt!==undefined)reason+=" 손님이 "+Math.floor(r.guestLeftAt)+"초에 떠났다.";
     const score=Math.max(0,r.inventory.money+(success?5000:0)+(perfect?3000:0)-r.disruptions*350);
     r.result={result,reason,score,early:perfect&&r.elapsed<r.limit,chain:[...r.milestones,{type:"outcome",time:Math.floor(r.elapsed+1e-7),text:reason}]};
-    g.phase=success?"success":"failure";g.player.route=[];g.player.walk=0;g.pending=null;r.speech=null;
+    g.phase=success?"success":"failure";g.emitSound?.(success?"success":"failure");g.player.route=[];g.player.walk=0;g.pending=null;r.speech=null;
     g.data.best=Math.max(g.data.best,score);
     g.data.records.push({stage:s.id,limit:r.limit,wait:r.wait,continued:!!(g.storyMode&&g.activeStory?.path.length),complexity:r.case.complexity,variant:r.case.variant,wrongReturns:r.wrongReturns,inspections:Object.keys(r.observed).length,score,duration:r.elapsed,result,reason});
     g.data.records=g.data.records.slice(-300);
