@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#0b1221">
     <title>Butterfly Mart</title>
     <link rel="icon" href="./assets/emblem.png" type="image/png">
-    <link rel="stylesheet" href="./css/style.css?v=26">
-    <link rel="stylesheet" href="./css/game.css?v=26">
-    <link rel="stylesheet" href="./css/finale.css?v=26">
-    <link rel="stylesheet" href="./css/story.css?v=26">
-    <link rel="stylesheet" href="./css/theme.css?v=26">
+    <link rel="stylesheet" href="./css/style.css?v=27">
+    <link rel="stylesheet" href="./css/game.css?v=27">
+    <link rel="stylesheet" href="./css/finale.css?v=27">
+    <link rel="stylesheet" href="./css/story.css?v=27">
+    <link rel="stylesheet" href="./css/theme.css?v=27">
 </head>
 <body>
     <header class="header">
@@ -45,7 +45,7 @@
                 </div>
                 <div class="stat"><small>근무 횟수</small><strong id="loop">0</strong></div>
                 <div class="stat" id="revenue-stat"><small>가게 매출 / 목표</small><strong id="money">₩0 / ₩3,000</strong></div>
-                <div class="stat" id="wallet-stat"><small>알바비 · 거리 자판기</small><strong id="wallet">₩0</strong></div>
+                <div class="stat" id="energy-stat"><small>체력</small><strong id="energy-value">100%</strong><div class="energy-track"><span id="energy-bar"></span></div></div><div class="stat" id="wallet-stat"><small>알바비 · 거리 자판기</small><strong id="wallet">₩0</strong></div>
                 <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
             </div>
             <div class="game-viewport" id="viewport">
@@ -60,6 +60,7 @@
                 <div id="world-labels"><button type="button" id="world-action" hidden></button></div>
                 <div id="crosshair" aria-hidden="true" hidden>+</div>
                 <div class="location-badge" id="store-name">밤비마트</div>
+                <div id="shift-history" class="shift-history" hidden></div>
                 <section id="guide-card" class="guide-card" hidden>
                     <small id="guide-label"></small>
                     <strong id="guide-title"></strong>
@@ -184,6 +185,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=26"></script>
+    <script type="module" src="./js/main.js?v=27"></script>
 </body>
 </html>
