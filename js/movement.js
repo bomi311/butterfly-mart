@@ -3,7 +3,10 @@ export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const TURN_SPEEDS=Object.freeze([60,90,120,150,180]); // degrees per second
 export const DEFAULT_TURN_SPEED=90;
 export const AUTO_TURN_RATE=Math.PI/2;
-const WALK_FACTOR=.6, RUN_FACTOR=1.48;
+export const WALK_FACTORS=Object.freeze([.6,.75,.9,1.1]);
+export const DEFAULT_WALK_FACTOR=.9;
+export const validWalkFactor=value=>WALK_FACTORS.includes(value)?value:DEFAULT_WALK_FACTOR;
+const RUN_FACTOR=1.48;
 export const TURN_RATE=DEFAULT_TURN_SPEED*Math.PI/180;
 export const validTurnSpeed=value=>TURN_SPEEDS.includes(value)?value:DEFAULT_TURN_SPEED;
 export const turnRate=value=>validTurnSpeed(value)*Math.PI/180;
@@ -34,7 +37,7 @@ export class AvatarMovement{
         player.face=turnToward(player.face,this.heading,dt,rate);
         if(Math.abs(wrapAngle(this.heading-player.face))<1e-5)this.heading=null;
     }
-    step(player,keys,dt,obstacles,rate=TURN_RATE){
+    step(player,keys,dt,obstacles,rate=TURN_RATE,walkFactor=DEFAULT_WALK_FACTOR){
         const left=keys.has("a")||keys.has("arrowleft");
         const right=keys.has("d")||keys.has("arrowright");
         const forward=keys.has("w")||keys.has("arrowup");
@@ -66,7 +69,7 @@ export class AvatarMovement{
         }
         player.pivot=0;
         const facing=left||right?startFace:player.face;
-        const factor=keys.has("shift")?RUN_FACTOR:WALK_FACTOR;
+        const factor=keys.has("shift")?RUN_FACTOR:validWalkFactor(walkFactor);
         // Walk a true circular arc during a simultaneous turn. Substeps keep
         // collision checks accurate and remove frame-rate-dependent corner cuts.
         const n=Math.max(1,Math.ceil(travelSeconds*120));

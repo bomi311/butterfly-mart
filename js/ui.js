@@ -1,11 +1,11 @@
-import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.9";
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.9";
-import {FinaleView} from "./finale-view.js?v=8.9";
-import {campaignSummary} from "./systems/campaign.js?v=8.9";
-import {isPaper} from "./cases.js?v=8.9";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.9";
-import {STAGES} from "./stages/index.js?v=8.9";
-import {decode} from "./storage.js?v=8.9";
+import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=8.10";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.10";
+import {FinaleView} from "./finale-view.js?v=8.10";
+import {campaignSummary} from "./systems/campaign.js?v=8.10";
+import {isPaper} from "./cases.js?v=8.10";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.10";
+import {STAGES} from "./stages/index.js?v=8.10";
+import {decode} from "./storage.js?v=8.10";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -313,7 +313,17 @@ export class UI {
             turnSelect.value=String(validTurnSpeed(g.data.turnSpeed));
             turnSelect.onchange=()=>{g.data.turnSpeed=validTurnSpeed(Number(turnSelect.value));g.save();this.render();};
             turnRow.append(node("span","키보드 회전 속도"),turnSelect);
-            content.append(turnRow,node("p","W/S는 전진·후진, A/D는 좌우 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
+            const walkRow=node("label","","setting");
+            const walkSelect=document.createElement("select");
+            walkSelect.id="walk-speed";walkSelect.setAttribute?.("aria-label","걷기 속도");
+            for(const factor of WALK_FACTORS){
+                const opt=node("option",({.6:"느리게",.75:"보통",.9:"빠르게 (기본)",1.1:"매우 빠르게"})[factor]+" · "+Math.round(factor/.6*100)+"%");
+                opt.value=String(factor);walkSelect.append(opt);
+            }
+            walkSelect.value=String(validWalkFactor(g.data.walkFactor));
+            walkSelect.onchange=()=>{g.data.walkFactor=validWalkFactor(Number(walkSelect.value));g.save();this.render();};
+            walkRow.append(node("span","걷기 속도"),walkSelect);
+            content.append(turnRow,walkRow,node("p","W/S는 전진·후진, A/D는 좌우 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
                 if(confirm("모든 기억과 기록을 지울까요?")){
                     this.resumeOnClose=false;g.resetData();m.close();
                 }

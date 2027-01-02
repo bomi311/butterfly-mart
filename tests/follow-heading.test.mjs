@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {Game} from "../js/game.js";
 import {defaults,decode} from "../js/storage.js";
 import {Camera} from "../js/camera.js";
-import {TURN_RATE,turnRate,TURN_SPEEDS,AUTO_TURN_RATE} from "../js/movement.js";
+import {TURN_RATE,turnRate,TURN_SPEEDS,AUTO_TURN_RATE,WALK_FACTORS,DEFAULT_WALK_FACTOR} from "../js/movement.js";
 const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const near=(a,b,e=1e-6)=>Math.abs(delta(a,b))<e;
 const start=(prefs={})=>{const g=new Game({...defaults(),...prefs});g.switchStage(2);g.start();g.player.x=0;g.player.z=4.95;g.cameraAngle=0;return g;};
@@ -13,7 +13,7 @@ assert.equal(TURN_RATE,90*Math.PI/180);
 for(const hz of [30,60,120]){
  for(const keys of [["w"],["s"],["w","shift"],["s","shift"]]){
   const g=start();g.player.bounds={minX:-100,maxX:100,minZ:-100,maxZ:100};
-  const speed=keys.includes("shift")?6.2*1.48:3.72;
+  const speed=keys.includes("shift")?6.2*1.48:5.58;
   const sign=keys[0]==="w"?-1:1;
   for(let i=0;i<hz;i++){
    const z=g.player.z;
@@ -25,7 +25,7 @@ for(const hz of [30,60,120]){
 for(const hz of [30,60,120])for(const key of ["w","s"]){
  const g=start(),z=g.player.z,heading=g.player.face;
  tick(g,[key],hz/10,1/hz);
- assert(Math.abs(Math.abs(g.player.z-z)-0.372)<1e-8,"short W/S tap must move only 0.372 units");
+ assert(Math.abs(Math.abs(g.player.z-z)-0.558)<1e-8,"short W/S tap must move only 0.558 units");
  assert(near(g.player.face,heading));const stop=g.player.z;tick(g,[],60);assert.equal(g.player.z,stop);
 }
 
@@ -102,7 +102,7 @@ for(const hz of [30,60,120]){
  const g=start(),p=g.player;
  p.x=0;p.z=0;p.bounds={minX:-100,maxX:100,minZ:-100,maxZ:100};
  for(let i=0;i<hz;i++)g.movement.step(p,new Set(["w","d"]),1/hz,[],g.turnRate);
- const r=3.72/g.turnRate;
+ const r=5.58/g.turnRate;
  assert(Math.abs(p.x-r*(1-Math.cos(g.turnRate)))<1e-6);
  assert(Math.abs(p.z+r*Math.sin(g.turnRate))<1e-6);
  assert(near(p.face,Math.PI-g.turnRate));
@@ -111,3 +111,16 @@ const eye=start({view:"eye"});const startPitch=eye.cameraPitch;tick(eye,["pageup
 assert(eye.cameraPitch>startPitch);assert.equal(eye.player.x,0);assert.equal(eye.player.z,4.95);
 assert.equal(decode(JSON.stringify({...defaults(),view:"eye"})).view,"eye");
 console.log("PASS rigid camera pose, no release drift, instant pointer look, precise circular motion, eye-level camera and keyboard pitch");
+
+// Adjustable walking speed persists and never changes sprint or yaw.
+for(const factor of WALK_FACTORS){
+ const g=start({walkFactor:factor});
+ for(const key of ["w","s"]){
+  g.player.x=0;g.player.z=4.0;const z=g.player.z;
+  tick(g,[key],6);assert(Math.abs(Math.abs(g.player.z-z)-.1*6.2*factor)<1e-8);
+ }
+ assert.equal(decode(JSON.stringify({...defaults(),walkFactor:factor})).walkFactor,factor);
+ assert.equal(g.turnRate,TURN_RATE);
+}
+for(const value of [undefined,null,-1,99,".9"])assert.equal(decode(JSON.stringify({...defaults(),walkFactor:value})).walkFactor,DEFAULT_WALK_FACTOR);
+console.log("PASS four walking speed choices, persistence, invalid setting recovery, unchanged yaw");

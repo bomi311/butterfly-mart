@@ -1,17 +1,17 @@
-import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=8.9";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.9";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.9";
-import {STAGES,layoutFor} from "./stages/index.js?v=8.9";
-import {Player} from "./player.js?v=8.9";
-import {itemName} from "./inventory.js?v=8.9";
-import {actionHint} from "./dialogue.js?v=8.9";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.9";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.9";
-import {Investigation} from "./systems/investigation.js?v=8.9";
-import {createShift,workInteraction} from "./systems/work.js?v=8.9";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.9";
-import {Tutorial} from "./tutorial.js?v=8.9";
-import {load,save,defaults} from "./storage.js?v=8.9";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=8.10";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=8.10";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=8.10";
+import {STAGES,layoutFor} from "./stages/index.js?v=8.10";
+import {Player} from "./player.js?v=8.10";
+import {itemName} from "./inventory.js?v=8.10";
+import {actionHint} from "./dialogue.js?v=8.10";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=8.10";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=8.10";
+import {Investigation} from "./systems/investigation.js?v=8.10";
+import {createShift,workInteraction} from "./systems/work.js?v=8.10";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=8.10";
+import {Tutorial} from "./tutorial.js?v=8.10";
+import {load,save,defaults} from "./storage.js?v=8.10";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -217,7 +217,7 @@ export class Game{
         if(this.phase!=="running"){this.movement.reset();return;}
         const r=this.run;r.elapsed=this.tutorial?r.elapsed+dt:Math.min(r.limit,r.elapsed+dt);
         if(!this.tutorial&&r.elapsed>=r.limit){this.finish();return;}
-        if(this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate)){this.pending=null;}
+        if(this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate,this.data.walkFactor)){this.pending=null;}
         else{
             const p=this.pending&&this.point(this.pending);
             if(p&&this.inRange(p,1.18)){this.faceTarget(p);this.interact(this.pending);}
@@ -240,7 +240,7 @@ export class Game{
         this.tutorial?.update(this);
     }
     walkTravel(dt,keys){
-        if(this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate)){this.pending=null;}
+        if(this.movement.step(this.player,keys,dt,this.obstacles,this.turnRate,this.data.walkFactor)){this.pending=null;}
         else{
             const p=this.pending&&this.point(this.pending);
             const done=this.player.follow(dt,this.obstacles);
