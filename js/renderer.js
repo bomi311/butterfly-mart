@@ -1,18 +1,20 @@
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=23";
-import {STAGES} from "./stages/index.js?v=23";
-import {LOAD} from "./systems/chores.js?v=23";
-import {Mesh} from "./mesh.js?v=23";
-import {makeStore,product} from "./store-art.js?v=23";
-import {person,prop,shadow,viewmodel} from "./characters.js?v=23";
-import {actorIds} from "./customers.js?v=23";
-import {Camera,segmentBox} from "./camera.js?v=23";
-import {Graphics} from "./graphics.js?v=23";
-import {labelVisible} from "./label-visibility.js?v=23";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=24";
+import {STAGES} from "./stages/index.js?v=24";
+import {LOAD} from "./systems/chores.js?v=24";
+import {Mesh} from "./mesh.js?v=24";
+import {makeStore,product} from "./store-art.js?v=24";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=24";
+import {actorIds} from "./customers.js?v=24";
+import {Camera,segmentBox} from "./camera.js?v=24";
+import {Graphics} from "./graphics.js?v=24";
+import {skyAt,SkyView} from "./sky.js?v=24";
+import {labelVisible} from "./label-visibility.js?v=24";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
         this.labels=labels;this.game=game;this.graphics=new Graphics(canvas);this.canvas=this.graphics.canvas;
         this.camera=new Camera();this.lastStage=0;this.labelMap=new Map();this.labelStates=new Map();this.labelSerial=-1;
+        this.sky=new SkyView(document.getElementById("sky"),document.getElementById("sky-sun"),document.getElementById("sky-moon"),document.getElementById("sky-stars"),Array.from({length:6},(_,i)=>document.getElementById("sky-cloud-"+i)).filter(Boolean));
         this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(this.canvas.parentElement);this.resize();
     }
     resize(){
@@ -23,6 +25,7 @@ export class Renderer{
     ground(x,y){return this.camera.ground(x,y,this.cssW,this.cssH);}
     draw(dt=.04){
         const g=this.game,s=g.stage,r=g.run,l=g.layout;
+        const sky=skyAt(g.storyMode&&!g.tutorial?g.worldClock:20*60);
         if(this.lastScene!==g.scene){this.graphics.clearCache();this.lastScene=g.scene;}
         if(g.scene==="street"){
             const open=g.storyMode?g.availableStores:null;
@@ -30,18 +33,19 @@ export class Renderer{
             const scheduled=g.storyMode?g.scheduledStores:null;
             const streetKey=JSON.stringify([!!g.storyMode,open,visibleSecret,scheduled]);
             if(this.streetKey!==streetKey){this.graphics.clearCache();this.street=makeStreet(g.stores||STAGES,open,visibleSecret,scheduled);this.streetKey=streetKey;}this.visibleFixtures=[];
-            this.camera.update(g,this.cssW/this.cssH,dt);
-            const m=new Mesh(),foreground=new Mesh();shadow(m,g.player.x,g.player.z);
+            this.camera.update(g,this.cssW/this.cssH,dt);this.sky.draw(sky,this.camera,this.cssW,this.cssH);
+            const m=new Mesh(),foreground=new Mesh();m.lightMode=foreground.lightMode="outdoor";shadow(m,g.player.x,g.player.z);
             if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
             else person(m,{...g.player,hair:g.character?.hair,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot},g.character?.color||"#80aa8b",true);
-            this.graphics.draw(this.camera,[this.street.mesh],m,null,foreground);this.drawLabels(dt);return;
+            this.graphics.draw(this.camera,[this.street.mesh,this.street.glow,this.street.lamp],m,null,foreground,sky.lighting);this.drawLabels(dt);return;
         }
         if(this.lastStage!==s.id){this.graphics.clearCache();this.store=makeStore(s,l);this.patio=makePatio(s);this.lastStage=s.id;}
-        this.camera.update(g,this.cssW/this.cssH,dt);
-        const {base,back,left,east,front,fixtures}=this.store;
-        const meshes=[base,back,left,east,front,...fixtures.map(f=>f.mesh)];
+        this.camera.update(g,this.cssW/this.cssH,dt);this.sky.draw(sky,this.camera,this.cssW,this.cssH);
+        const {base,back,left,east,front,outside,windows,fixtures}=this.store;
+        const meshes=[outside,windows,base,back,left,east,front,...fixtures.map(f=>f.mesh)];
+        for(const mesh of meshes)mesh.lightMode??="indoor";
         this.visibleFixtures=fixtures;
-        const m=new Mesh();
+        const m=new Mesh();m.lightMode=g.player.z>6.6?"outdoor":"indoor";
         if(g.patioOpen||g.travelling)meshes.push(this.patio.mesh);
         if(g.patioOpen&&!g.travelling)meshes.push(this.patio.frame);
         if(g.patioOpen&&r?.deliveries>0&&!g.travelling)for(let j=0;j<r.deliveries;j++)prop(m,"delivery-box",LOAD.x+j*.62,.28,LOAD.z,s);
@@ -61,7 +65,7 @@ export class Renderer{
         for(let j=0;j<Math.min(r?.inventory.boxes??4,4);j++)prop(m,"box",-7.33+j*.44,1.36,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
         const avatar={...g.player,hair:g.character?.hair,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot};
-        const foreground=new Mesh();
+        const foreground=new Mesh();foreground.lightMode=m.lightMode;
         if(g.receiptPoint?.())m.box(-6.02,.87,5.50,.23,.02,.15,"#f9e8b7");
         shadow(m,avatar.x,avatar.z);
         if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
@@ -77,7 +81,7 @@ export class Renderer{
             if(a.basket)carry(model,a.basket);
             else if(id==="finder"&&!r.foundAvailable&&["enter","deliver"].includes(a.state))carry(a,"lost");
         }
-        this.graphics.draw(this.camera,meshes,m,g.patioOpen&&!g.travelling?this.patio.glass:null,foreground);this.drawLabels(dt);
+        this.graphics.draw(this.camera,meshes,m,g.patioOpen&&!g.travelling?this.patio.glass:null,foreground,sky.lighting);this.drawLabels(dt);
     }
     occluded(x,y,z,excluded=null){
         const end=[x,y,z];
@@ -116,8 +120,8 @@ export class Renderer{
         for(const p of signs){
             let e=this.labelMap.get(p.id);
             if(!e){
-                e=document.createElement(p.target?"button":"span");
-                e.className="world-sign "+p.type;if(p.target){e.type="button";e.dataset.id=p.target;}
+                e=document.createElement("span");
+                e.className="world-sign "+p.type;if(p.target)e.dataset.id=p.target;
                 this.labels.append(e);this.labelMap.set(p.id,e);
             }
             const state=stateFor(p.id),q=this.camera.project([p.x,p.y,p.z],this.cssW,this.cssH),d=dist(p,g.player);
@@ -137,7 +141,7 @@ export class Renderer{
             // A nearby fixture already has its own sign. Do not stack a second
             // flashing name label on top of it; keep NPCs/evidence discoverable.
             let e=this.labelMap.get(p.id);
-            if(!e){e=document.createElement("button");e.type="button";e.className="world-label";e.dataset.id=p.id;this.labels.append(e);this.labelMap.set(p.id,e);}
+            if(!e){e=document.createElement("span");e.className="world-label";e.dataset.id=p.id;this.labels.append(e);this.labelMap.set(p.id,e);}
             const actor=actorIds.includes(p.id),x=p.visualX??p.x,z=p.visualZ??p.z,y=p.y||1.6;
             const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player),state=stateFor(p.id);
             const speech=actor&&r?.bubbles[p.id],bubble=speech&&speech.until>g.elapsed?speech.text:"";
@@ -170,7 +174,7 @@ export class Renderer{
 }
 
 function makePatio(s){
- const mesh=new Mesh(),frame=new Mesh(),glass=new Mesh();
+ const mesh=new Mesh(),frame=new Mesh(),glass=new Mesh();mesh.lightMode=frame.lightMode=glass.lightMode="outdoor";
  mesh.box(0,-.075,8.55,17.1,.15,4.25,"#a6b4ae");
  for(let x=-8;x<8;x+=1.4)mesh.box(x,.007,8.55,.025,.015,4.15,"#cbd2c5");
  mesh.box(4.38,.065,8.8,2.3,.13,1.45,"#aa9477");

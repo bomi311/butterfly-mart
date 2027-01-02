@@ -38,9 +38,9 @@ for(let stage=0;stage<3;stage++){
     g.data.view=mode;
     for(let i=0;i<8;i++){g.rotate(Math.PI/4);step(g,18);assertFacing(g,camera);}
     g.rotate(-g.cameraAngle);step(g,65);g.movement.reset();
-    const p={x:g.player.x,z:g.player.z,face:g.player.face};step(g,10,new Set(["d"]));
+    const p={x:g.player.x,z:g.player.z,face:g.player.face};step(g,10,new Set(["arrowright"]));
     assert.equal(g.player.x,p.x);assert.equal(g.player.z,p.z);
-    assert(Math.abs(angleDiff(g.player.face,p.face-g.turnRate/3))<epsilon,"D rotates 40 degrees in one third of a second");
+    assert(Math.abs(angleDiff(g.player.face,p.face-g.turnRate/3))<epsilon,"Right arrow rotates 40 degrees in one third of a second");
     assertFacing(g,camera);
     const facing=g.player.face;step(g,6,new Set(["arrowdown"]));assert(Math.abs(angleDiff(g.player.face,facing))<epsilon,"Down arrow backpedals without changing direction");assertFacing(g,camera);
   }

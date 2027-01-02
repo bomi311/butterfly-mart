@@ -1,9 +1,9 @@
 // Untimed, hands-on practice. Uses real movement, stock, checkout and NPC logic.
 const STEPS=[
-    {title:"매장 둘러보기",text:"↑/↓로 전진·후진, ←/→로 옆걸음하세요. A/D로 좌우 회전, W/S로 위·아래를 봅니다. 방향키와 WASD를 함께 누르면 이동하며 둘러볼 수 있어요. 마우스 드래그로도 시점을 돌릴 수 있고 Shift는 달리기예요.",done:g=>Math.hypot(g.player.x-g.tutorial.origin.x,g.player.z-g.tutorial.origin.z)>1.3},
+    {title:"매장 둘러보기",text:"W/S로 전진·후진, A/D로 좌우 이동하세요. ←/→로 좌우 회전, ↑/↓로도 전진·후진할 수 있어요. 마우스 드래그는 시점 회전만 해요. Shift는 달리기예요.",done:g=>Math.hypot(g.player.x-g.tutorial.origin.x,g.player.z-g.tutorial.origin.z)>1.3},
     {title:"첫 손님 계산하기",text:"손님이 과자를 고르고 계산대로 옵니다. 계산대 안쪽에서 기다렸다가 E로 결제하세요.",target:"counter",done:g=>g.run.served.regular},
     {title:"품절 요청 듣기",text:"학생 손님이 병커피를 찾고 있어요. 재고가 없으면 직원에게 다가와 말합니다. 가까이에서 이야기를 들어보세요.",target:"guest",done:g=>g.run.actors.guest?.stockAsked||g.run.restocked>0},
-    {title:"창고에서 재고 가져오기",text:"창고의 병커피 상자 가까이에서 E를 누르세요. 머리 위 표지판을 클릭해도 됩니다.",target:"stock",kind:"box",done:g=>g.run.inventory.hand==="box"||g.run.restocked>0},
+    {title:"창고에서 재고 가져오기",text:"창고의 병커피 상자 가까이에서 E를 누르세요. 안내도와 머리 위 표지판을 참고해 직접 걸어가세요.",target:"stock",kind:"box",done:g=>g.run.inventory.hand==="box"||g.run.restocked>0},
     {title:"커피 진열하기",text:"병커피 냉장고로 이동해 E를 누르면 상자 속 커피가 진열됩니다.",target:"fridge",kind:"box",done:g=>g.run.restocked>0},
     {title:"학생 손님 계산하기",text:"손님은 커피를 직접 가져옵니다. 계산대로 돌아가 준비된 상품을 E로 결제하세요.",target:"counter",done:g=>g.run.served.guest},
     {title:"사건 발생 · 분실물",text:"손님이 가방을 확인하다가 잃어버린 물건을 알아챕니다. 민아에게 가까이 가서 진술을 듣고, 어떤 물건인지 기억하세요. 물건을 조사할 때 오른쪽에서 확인한 정보를 비교할 수 있어요.",target:"guest",done:g=>g.run.clues.claim},

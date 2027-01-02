@@ -139,10 +139,10 @@ assert(renderer.labelMap.get("sign-notice").textContent.includes("셔틀"));
 debug("mart-close-window");
 ids.get("view-mode").onclick();renderer.draw();assert.equal(game.data.view,"eye");assert(renderer.camera.firstPerson);assert.equal(ids.get("crosshair").hidden,false);
 ids.get("view-mode").onclick();renderer.draw();assert.equal(game.data.view,"third");assert.equal(ids.get("crosshair").hidden,true);
-game.toggleView();game.player.x=6.1;game.player.z=4.05;ids.get("map-window").onclick();
-for(let i=0;i<330&&game.phase==="running";i++)game.tick(1/30);
-assert.equal(game.phase,"inspecting");assert.equal(game.inspection.kind,"sign");
-console.log("PASS elevated close follow-camera window signage, view switching, map shortcut and actual approach");
+game.toggleView();game.player.x=game.layout.points.window.x;game.player.z=game.layout.points.window.z;
+ui.render();assert.equal(ids.get("map-window").onclick,undefined);assert.equal(ids.get("guide-target").onclick,undefined);
+game.interact("window");assert.equal(game.phase,"inspecting");assert.equal(game.inspection.kind,"sign");
+console.log("PASS elevated close follow-camera window signage, view switching, informational map and E inspection");
 
 // Exercise the actual renderer at a repeatedly changing edge. A stock shelf has
 // exactly one actionable label, even if its sign falls outside the view.
@@ -196,10 +196,10 @@ console.log("PASS wide stockroom corridor render and synced 180-degree camera/ch
 // Actual keyboard corner: the model changes facing first, then the view follows.
 game.switchStage(2);game.start();game.data.reduced=false;game.data.view="close";
 game.player.x=0;game.player.z=4.85;renderer.draw(.04);
-game.tick(.10,new Set(["d"]));renderer.draw(.033);debug("mart-v82-turn-start");
+game.tick(.10,new Set(["arrowright"]));renderer.draw(.033);debug("mart-v82-turn-start");
 assert(game.player.face>Math.PI/2&&game.player.face<Math.PI);
 assert(renderer.camera.angle<0&&renderer.camera.angle>-Math.PI/2);
-for(let j=0;j<10;j++)game.tick(.033,new Set(["d"]));
+for(let j=0;j<10;j++)game.tick(.033,new Set(["arrowright"]));
 const intended=Math.PI-game.turnRate*(.10+10*.033);
 assert(Math.abs(game.player.face-intended)<1e-6);
 game.tick(.1);assert(Math.abs(game.player.face-intended)<1e-6);
@@ -228,7 +228,7 @@ game.toggleView();renderer.draw(1/60);ui.render();debug("mart-v88-eye");
 assert.equal(renderer.camera.firstPerson,true);
 assert.deepEqual(renderer.camera.eye,[game.player.x,1.53,game.player.z]);
 const eyePixels=Buffer.from(pixels.data);
-game.tick(.10,new Set(["d"]));renderer.draw(1/60);debug("mart-v88-eye-turn");
+game.tick(.10,new Set(["arrowright"]));renderer.draw(1/60);debug("mart-v88-eye-turn");
 assert.notDeepEqual(Buffer.from(pixels.data),eyePixels);
 assert.equal(renderer.camera.eye[0],game.player.x);
 assert.equal(renderer.camera.eye[2],game.player.z);

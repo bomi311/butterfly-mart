@@ -45,25 +45,25 @@ function event(type,key,repeat=false){keySurface.emit(type,{key,repeat,target:{m
 function frames(n){for(let i=0;i<n;i++)keyboardGame.tick(1/60,input.update());}
 const face0=keyboardGame.player.face;
 for(let j=0;j<10;j++){
- event("keydown","d");frames(3);event("keydown","d",true);event("keyup","d");frames(3);
+ event("keydown","ArrowRight");frames(3);event("keydown","ArrowRight",true);event("keyup","ArrowRight");frames(3);
 }
 const expected=face0-keyboardGame.turnRate*.5;
 assert(Math.abs(keyboardGame.player.face-expected)<1e-8,"ten short taps add only their held durations");
 assert.equal(keyboardGame.player.x,0);assert.equal(keyboardGame.player.z,4.95);
 frames(60);assert(Math.abs(keyboardGame.player.face-expected)<1e-8,"no delayed rotation after key release");
 // A down/up within the same animation frame is still a tiny nudge.
-event("keydown","d");event("keyup","d");const beforeTap=keyboardGame.player.face;
+event("keydown","ArrowRight");event("keyup","ArrowRight");const beforeTap=keyboardGame.player.face;
 keyboardGame.tick(.20,input.update());const afterTap=keyboardGame.player.face;
 assert(afterTap<beforeTap&&Math.abs(beforeTap-afterTap-keyboardGame.turnRate/60)<1e-8,"slow frame sub-frame tap is exactly one 60Hz sample");
 frames(10);assert.equal(keyboardGame.player.face,afterTap);
 // Restarting a turn gives the same displacement as a sustained turn.
-event("keydown","a");frames(30);event("keyup","a");event("keydown","a");
+event("keydown","ArrowLeft");frames(30);event("keyup","ArrowLeft");event("keydown","ArrowLeft");
 const beforeRepress=keyboardGame.player.face;frames(1);
 assert(Math.abs(Math.atan2(Math.sin(keyboardGame.player.face-beforeRepress-keyboardGame.turnRate/60),Math.cos(keyboardGame.player.face-beforeRepress-keyboardGame.turnRate/60)))<1e-8);
 frames(4);keySurface.emit("blur");const face=keyboardGame.player.face;
 frames(60);assert.equal(keyboardGame.phase,"paused");assert.equal(keyboardGame.player.face,face);
 keyboardGame.resume();frames(60);assert.equal(keyboardGame.player.face,face,"focus loss clears held keys");
-// Both button drags rotate, and only a short left click navigates.
+// Both button drags rotate. Clicking the world or a label never navigates.
 const pointer=(type,x,y,button=0,pointerId=1)=>canvas.emit(type,{button,pointerId,clientX:x,clientY:y,preventDefault(){}});
 const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 let yaw=keyboardGame.cameraAngle,pitch=keyboardGame.cameraPitch;
@@ -72,17 +72,30 @@ pointer("pointermove",130,80);pointer("pointerup",130,80);
 assert(Math.abs(delta(keyboardGame.cameraAngle,yaw)+.12)<1e-8);assert(keyboardGame.cameraPitch>pitch);assert.equal(picks,0);assert.equal(navigations,0);
 yaw=keyboardGame.cameraAngle;pointer("pointerdown",100,100,2);pointer("pointermove",80,120,2);pointer("pointerup",80,120,2);
 assert(Math.abs(delta(keyboardGame.cameraAngle,yaw)-.08)<1e-8);assert.equal(picks,0);
-pointer("pointerdown",100,100);pointer("pointermove",102,100);pointer("pointerup",102,100);
-assert.equal(picks,1);assert.equal(navigations,1);
-pointer("pointerdown",100,100);pointer("pointercancel",100,100);pointer("pointerup",100,100);assert.equal(navigations,1);
-// Real arrow tap axis is independent from A/D turning and W/S pitch.
+const beforeClick=[keyboardGame.player.x,keyboardGame.player.z,keyboardGame.cameraAngle],beforeActions=keyboardGame.inputCount;
+pointer("pointerdown",100,100);pointer("pointerup",100,100);
+pointer("pointerdown",100,100,2);pointer("pointerup",100,100,2);
+labelSurface.emit("click",{target:{closest:()=>({dataset:{id:"counter"}})}});
+frames(10);
+assert.equal(picks,0);assert.equal(groundCalls,0);assert.equal(navigations,0);
+assert.equal(keyboardGame.inputCount,beforeActions);assert.deepEqual([keyboardGame.player.x,keyboardGame.player.z,keyboardGame.cameraAngle],beforeClick);
+pointer("pointerdown",100,100);pointer("pointercancel",100,100);pointer("pointerup",100,100);assert.equal(navigations,0);
+// A D strafe, W S and up/down translate, left/right arrows turn.
 keyboardGame.player.x=0;keyboardGame.player.z=4.95;keyboardGame.cameraAngle=0;
-event("keydown","ArrowRight");event("keyup","ArrowRight");keyboardGame.tick(.2,input.update());
-assert(Math.abs(keyboardGame.player.x-.093)<1e-8);
-assert.equal(keyboardGame.player.z,4.95);
-const pos=[keyboardGame.player.x,keyboardGame.player.z],beforePitch=keyboardGame.cameraPitch;
-event("keydown","w");event("keyup","w");keyboardGame.tick(.2,input.update());
-assert(keyboardGame.cameraPitch>beforePitch);assert.deepEqual([keyboardGame.player.x,keyboardGame.player.z],pos);
-console.log("PASS left and right drag, click threshold, cancel, independent arrow/pitch tap");
+const tap=key=>{event("keydown",key);event("keyup",key);keyboardGame.tick(.2,input.update());};
+tap("d");assert(Math.abs(keyboardGame.player.x-.093)<1e-8);assert.equal(keyboardGame.player.z,4.95);assert.equal(keyboardGame.cameraAngle,0);
+tap("a");assert(Math.abs(keyboardGame.player.x)<1e-8);
+const pitch0=keyboardGame.cameraPitch;
+tap("w");assert(Math.abs(keyboardGame.player.z-4.857)<1e-8);
+tap("s");assert(Math.abs(keyboardGame.player.z-4.95)<1e-8);
+tap("ArrowUp");assert(Math.abs(keyboardGame.player.z-4.857)<1e-8);
+tap("ArrowDown");assert(Math.abs(keyboardGame.player.z-4.95)<1e-8);
+assert.equal(keyboardGame.cameraPitch,pitch0);
+let pos=[keyboardGame.player.x,keyboardGame.player.z];
+tap("ArrowRight");assert(Math.abs(delta(keyboardGame.cameraAngle,0)+keyboardGame.turnRate/60)<1e-8);assert.deepEqual([keyboardGame.player.x,keyboardGame.player.z],pos);
+tap("ArrowLeft");assert(Math.abs(keyboardGame.cameraAngle)<1e-8);
+tap("PageUp");assert(keyboardGame.cameraPitch>pitch0);assert.deepEqual([keyboardGame.player.x,keyboardGame.player.z],pos);
+tap("PageDown");assert(Math.abs(keyboardGame.cameraPitch-pitch0)<1e-8);
+console.log("PASS both mouse drags, no click movement on canvas or world labels, WASD move, arrow yaw/forward/back, PageUp/Down pitch");
 delete globalThis.window;delete globalThis.document;
 console.log("PASS real input handler: ten short taps with repeated key events, key release, and no stuck steering on refocus");

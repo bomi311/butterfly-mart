@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=23";
+import {Mesh} from "./mesh.js?v=24";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -101,8 +101,8 @@ function plant(m,x,z){
     m.sphere(x-.18,.86,z+.05,.25,.31,.26,"#91b389",12,7);
 }
 export function makeStore(s,l){
-    const t=s.theme,base=new Mesh(),back=new Mesh(),left=new Mesh(),east=new Mesh(),front=new Mesh(),fixtures=[],signs=[];
-    sidewalk(base);
+    const t=s.theme,base=new Mesh(),back=new Mesh(),left=new Mesh(),east=new Mesh(),front=new Mesh(),outside=new Mesh(),windows=new Mesh(),fixtures=[],signs=[];
+    outside.lightMode="outdoor";windows.lightMode="windows";sidewalk(outside);
     base.box(0,-.065,0,17.25,.15,13.1,t.floor);
     for(let i=0;i<19;i++)for(let j=0;j<14;j++){
         const x=-8.10+i*.90,z=-5.99+j*.91;
@@ -121,7 +121,7 @@ export function makeStore(s,l){
     }
     // Right-side advertising and night windows.
     for(const z of [-2.5,2.18]){
-        east.box(8.42,1.8,z,.055,1.58,2.75,"#365664");
+        windows.box(8.42,1.8,z,.055,1.58,2.75,"#78a7c5");
         for(const k of [-1,1])east.box(8.38,1.8,z+k*1.39,.10,1.68,.10,t.trim);
         east.box(8.38,2.63,z,.10,.10,2.82,t.trim);east.box(8.38,.98,z,.10,.10,2.82,t.trim);
         for(let j=0;j<5;j++){const d=z-1.13+j*.53,h=.3+(j%3)*.15;
@@ -134,7 +134,7 @@ export function makeStore(s,l){
     front.box(0,2.99,6.44,17.25,.42,.20,t.wall);
     for(const [x,w] of [[(-8.56+doorX-doorW/2)/2,doorX-doorW/2+8.56],[(8.56+doorX+doorW/2)/2,8.56-doorX-doorW/2]]){
         front.box(x,.38,6.44,w,.76,.18,t.wall);
-        front.box(x,1.77,6.44,w,2.04,.06,"#43626f");
+        windows.box(x,1.77,6.44,w,2.04,.06,"#75a3c3");
         for(let j=0;j<=Math.ceil(w/1.8);j++)front.box(x-w/2+j*w/Math.ceil(w/1.8),1.77,6.38,.075,2.1,.08,t.trim);
         front.box(x,.80,6.37,w,.075,.08,t.trim);
         front.box(x,2.81,6.38,w,.08,.12,t.trim);
@@ -221,5 +221,5 @@ export function makeStore(s,l){
         base.box(x,3.12,z,2.50,.10,.32,"#c4c4ae");base.box(x,3.045,z,2.32,.07,.23,"#fff0c8");
     }
     plant(base,-8.02,5.65);plant(base,8.05,5.73);
-    return {base,back,left,east,front,fixtures,signs};
+    return {base,back,left,east,front,outside,windows,fixtures,signs};
 }

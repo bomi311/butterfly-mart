@@ -1,4 +1,4 @@
-// Arrow keys translate independently of WASD camera orientation.
+// WASD translates; left/right arrows rotate; up/down arrows also translate.
 export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const TURN_SPEEDS=Object.freeze([60,90,120,150,180]); // degrees per second
 export const DEFAULT_TURN_SPEED=120;
@@ -15,10 +15,10 @@ export function turnToward(current,target,dt,rate=TURN_RATE){
     return Math.abs(delta)<=limit?wrapAngle(target):wrapAngle(current+Math.sign(delta)*limit);
 }
 export function movementAxis(key){
-    if(["a","d"].includes(key))return "yaw";
-    if(["arrowup","arrowdown"].includes(key))return "travel";
-    if(["arrowleft","arrowright"].includes(key))return "strafe";
-    if(["w","s","pageup","pagedown"].includes(key))return "pitch";
+    if(["arrowleft","arrowright"].includes(key))return "yaw";
+    if(["w","s","arrowup","arrowdown"].includes(key))return "travel";
+    if(["a","d"].includes(key))return "strafe";
+    if(["pageup","pagedown"].includes(key))return "pitch";
     return null;
 }
 export class AvatarMovement{
@@ -40,9 +40,9 @@ export class AvatarMovement{
         if(Math.abs(wrapAngle(this.heading-player.face))<1e-5)this.heading=null;
     }
     step(player,keys,dt,obstacles,rate=TURN_RATE,walkFactor=DEFAULT_WALK_FACTOR){
-        const left=keys.has("a"),right=keys.has("d");
-        const forward=keys.has("arrowup"),backward=keys.has("arrowdown");
-        const stepLeft=keys.has("arrowleft"),stepRight=keys.has("arrowright");
+        const left=keys.has("arrowleft"),right=keys.has("arrowright");
+        const forward=keys.has("w")||keys.has("arrowup"),backward=keys.has("s")||keys.has("arrowdown");
+        const stepLeft=keys.has("a"),stepRight=keys.has("d");
         const yaw=Number(left)-Number(right),travel=Number(forward)-Number(backward);
         const strafe=Number(stepRight)-Number(stepLeft);
         const duration=axis=>keys.tapOnly?.has(axis)?Math.min(dt,1/60):dt;

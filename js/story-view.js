@@ -1,5 +1,5 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=23";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=23";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=24";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=24";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -32,7 +32,7 @@ export class StoryView{
   const back=()=>this.show("home");
   if(page==="home"){
    const hero=node("div","","home-identity");
-   hero.append(node("h2","Butterfly Mart"),node("p","작은 행동이 누군가의 내일을 바꿉니다.","story-lead"));
+   const emblem=node("img","","home-emblem");emblem.src="./assets/emblem.png";emblem.alt="";hero.append(emblem,node("h2","Butterfly Mart"),node("p","작은 행동이 누군가의 내일을 바꿉니다.","story-lead"));
    panel.append(hero);
    const playing=a&&["work","travel"].includes(a.phase);
    const first=!playing&&!g.story.endings.length&&!g.data.tutorialDone&&!g.data.tutorialPromptSeen;

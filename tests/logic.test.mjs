@@ -157,4 +157,4 @@ assert.equal(cocoa.nearest().id,"stock");cocoa.interact();assert.equal(cocoa.run
 cocoa.drop();const reserved=cocoa.layout.item.approach;
 cocoa.player.x=reserved.x;cocoa.player.z=reserved.z;
 assert.equal(cocoa.nearest().id,"evidence");cocoa.interact();assert.equal(cocoa.inspection.kind,"tray");
-console.log("PASS stage 2 cocoa boxes are independently clickable and keyboard-accessible beside reserved cakes");
+console.log("PASS stage 2 cocoa boxes are independently keyboard-accessible beside reserved cakes");

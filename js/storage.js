@@ -1,6 +1,6 @@
-import {newStory,decodeStory} from "./systems/story.js?v=23";
-import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=23";
-import {mergeClear} from "./systems/campaign.js?v=23";
+import {newStory,decodeStory} from "./systems/story.js?v=24";
+import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=24";
+import {mergeClear} from "./systems/campaign.js?v=24";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 

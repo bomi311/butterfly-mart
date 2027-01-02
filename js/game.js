@@ -1,21 +1,21 @@
-import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=23";
-import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=23";
-import {STORY_STORES} from "./stages/story-stores.js?v=23";
-import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=23";
-import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=23";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=23";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=23";
-import {STAGES,layoutFor} from "./stages/index.js?v=23";
-import {Player} from "./player.js?v=23";
-import {itemName} from "./inventory.js?v=23";
-import {actionHint} from "./dialogue.js?v=23";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=23";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=23";
-import {Investigation} from "./systems/investigation.js?v=23";
-import {createShift,workInteraction} from "./systems/work.js?v=23";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=23";
-import {Tutorial} from "./tutorial.js?v=23";
-import {load,save,defaults} from "./storage.js?v=23";
+import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=24";
+import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=24";
+import {STORY_STORES} from "./stages/story-stores.js?v=24";
+import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=24";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=24";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=24";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=24";
+import {STAGES,layoutFor} from "./stages/index.js?v=24";
+import {Player} from "./player.js?v=24";
+import {itemName} from "./inventory.js?v=24";
+import {actionHint} from "./dialogue.js?v=24";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=24";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=24";
+import {Investigation} from "./systems/investigation.js?v=24";
+import {createShift,workInteraction} from "./systems/work.js?v=24";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=24";
+import {Tutorial} from "./tutorial.js?v=24";
+import {load,save,defaults} from "./storage.js?v=24";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -223,7 +223,7 @@ export class Game{
         return d?{...d,name:itemName(d.kind,this.stage),y:.27}:null;
     }
     points(){if(this.scene==="street")return this.availableStores.map(i=>this.point("store-"+i)).filter(Boolean);if(this.travelling)return [EXIT];return [...(this.receiptPoint()?["old-receipt"]:[]),...chorePoints(this).map(p=>p.id),...Object.keys(this.layout.points),"evidence",...actorIds,...(this.run?.inventory.dropped||[]).map(d=>d.id)].map(id=>this.point(id)).filter(Boolean);}
-    hint(id){return id==="old-receipt"?"영수증 읽기":id==="delivery"?"물류 상자 집기":id==="delivery-stock"?"창고에 적재":id?.startsWith("mess-")?"청소하기":id==="rude"?"손님 진정시키기":id==="diner"?"취식 손님 응대":id==="exit"?"밖으로 나가기":id?.startsWith("store-")?(this.storeOpen(Number(id.split("-")[1]))?"매장 입장 · 근무 시작":"근무 시작 시간까지 기다리기"):actionHint(this,id);}
+    hint(id){return id==="old-receipt"?"영수증 읽기":id==="delivery"?"물류 상자 집기":id==="delivery-stock"?"창고에 적재":id?.startsWith("mess-")?"청소하기":id==="rude"?"손님 진정시키기":id==="diner"?"취식 손님 응대":id==="exit"?"직접 출입구 통과":id?.startsWith("store-")?(this.storeOpen(Number(id.split("-")[1]))?"매장 입장 · 근무 시작":"근무 시작 시간까지 기다리기"):actionHint(this,id);}
     inRange(p,radius=1.28){
         if(this.travelling)return dist(this.player,p)<=radius;
         if(p.id==="counter")return this.atRegister();
@@ -273,7 +273,7 @@ export class Game{
     }
     interact(id=this.nearest()?.id){
         if(!this.canMove||!id)return;
-        if(this.travelling){const p=this.point(id);if(!p||!this.inRange(p,1.45))return;if(id==="exit")this.navigate(id);else this.enterStore(Number(id.split("-")[1]),true);return;}
+        if(this.travelling){const p=this.point(id);if(!p||!this.inRange(p,1.45))return;if(id==="exit")this.announce("WASD 또는 ↑/↓로 출입구를 직접 통과하세요.");else this.enterStore(Number(id.split("-")[1]),true);return;}
         const p=this.point(id);if(!p||!this.inRange(p,1.5)){this.announce("조금 더 가까이 가세요.");return;}
         this.inputCount++;this.lastInteraction=id;this.pending=null;this.player.route=[];
         if(id==="old-receipt"){if(this.receiptPoint()){this.activeStory.receipt=true;this.announce("낡은 영수증 · 나비길 끝, 자정 이후. 뒷면에 배달원의 이름이 적혀 있다.");this.log("골목 주소가 적힌 오래된 영수증을 발견했다.");milestone(this,"receipt","오래된 영수증을 조사했다.");this.save();}return;}
@@ -284,7 +284,7 @@ export class Game{
     }
     tick(dt,keys=new Set()){
         if(this.canMove){
-            const pitch=Number(keys.has("w")||keys.has("pageup"))-Number(keys.has("s")||keys.has("pagedown"));
+            const pitch=Number(keys.has("pageup"))-Number(keys.has("pagedown"));
             if(pitch){
                 const seconds=keys.tapOnly?.has("pitch")?Math.min(dt,1/60):dt;
                 this.look(0,pitch*seconds*.85);

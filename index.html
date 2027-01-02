@@ -6,16 +6,17 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#0b1221">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=23">
-    <link rel="stylesheet" href="./css/game.css?v=23">
-    <link rel="stylesheet" href="./css/finale.css?v=23">
-    <link rel="stylesheet" href="./css/story.css?v=23">
-    <link rel="stylesheet" href="./css/theme.css?v=23">
+    <link rel="icon" href="./assets/emblem.png" type="image/png">
+    <link rel="stylesheet" href="./css/style.css?v=24">
+    <link rel="stylesheet" href="./css/game.css?v=24">
+    <link rel="stylesheet" href="./css/finale.css?v=24">
+    <link rel="stylesheet" href="./css/story.css?v=24">
+    <link rel="stylesheet" href="./css/theme.css?v=24">
 </head>
 <body>
     <header class="header">
         <div class="brand">
-            <div class="logo" aria-hidden="true">🦋</div>
+            <div class="logo" aria-hidden="true"><img src="./assets/emblem.png" alt=""></div>
             <div>
                 <h1>Butterfly Mart</h1>
                 <p>오늘의 작은 행동이 누군가의 내일을 바꾼다.</p>
@@ -34,8 +35,8 @@
         <section class="game-panel">
             <div class="game-hud">
                 <div class="episode">
-                    <small id="episode">EPISODE 01</small>
-                    <h2 id="episode-title">마지막 버스</h2>
+                    <img id="hud-portrait" src="./assets/characters/yuna.png" alt="">
+                    <div class="episode-copy"><small id="episode">EPISODE 01</small><h2 id="episode-title">마지막 버스</h2></div>
                 </div>
                 <div class="timer">
                     <small>남은 근무 시간</small>
@@ -47,6 +48,13 @@
                 <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
             </div>
             <div class="game-viewport" id="viewport">
+                <div id="sky" aria-hidden="true">
+                    <span id="sky-stars" hidden></span>
+                    <span id="sky-sun" hidden></span><span id="sky-moon" hidden></span>
+                    <span id="sky-cloud-0" class="sky-cloud" hidden></span><span id="sky-cloud-1" class="sky-cloud" hidden></span>
+                    <span id="sky-cloud-2" class="sky-cloud" hidden></span><span id="sky-cloud-3" class="sky-cloud" hidden></span>
+                    <span id="sky-cloud-4" class="sky-cloud" hidden></span><span id="sky-cloud-5" class="sky-cloud" hidden></span>
+                </div>
                 <canvas id="world" aria-label="3D 편의점 매장"></canvas>
                 <div id="world-labels"></div>
                 <div id="crosshair" aria-hidden="true" hidden>+</div>
@@ -56,20 +64,25 @@
                     <strong id="guide-title"></strong>
                     <p id="guide-text"></p>
                     <div id="case-progress" class="case-progress" hidden><span id="progress-claim">발견</span><span id="progress-evidence">조사</span><span id="progress-action">해결</span></div>
-                    <button id="guide-target" hidden></button>
+                    <p id="guide-target" hidden></p>
                 </section>
                 <div class="weather-badge" id="world-clock">☾ 비 오는 밤</div>
                 <div class="minimap" id="minimap" aria-label="편의점 안내도">
                     <div class="map-title"><span>매장 안내도</span><button id="map-toggle" aria-label="지도 접기">접기 −</button></div>
                     <div id="map-floor" class="map-floor"></div>
-                    <div id="map-shortcuts" class="map-shortcuts"><button id="map-window">창문 안내문</button><button id="map-delivery" hidden>물류 하역장</button></div>
+                    <div id="map-shortcuts" class="map-shortcuts"><span id="map-window">창문 안내문</span><span id="map-delivery" hidden>물류 하역장</span></div>
                 </div>
                 <div class="subtitle" id="subtitle" hidden role="status">
                     <strong id="speaker-name"></strong><p id="dialogue"></p>
                 </div>
                 <div class="play-hud">
-                    <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small><button id="inspect-held" hidden>Q · 든 물건 조사</button></div>
-                    <div id="interaction-hint">방향키 전후좌우 이동 · WASD 시점 회전</div>
+                    <div class="hand-card">
+                        <div id="held-visual" class="held-visual" data-kind="empty" aria-hidden="true"></div>
+                        <div class="held-copy"><small>손에 든 물건</small><strong id="inventory">빈손</strong></div>
+                        <div class="hand-metrics"><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small></div>
+                        <button id="inspect-held" hidden>Q · 든 물건 조사</button>
+                    </div>
+                    <div id="interaction-hint">WASD 이동 · ←/→ 회전</div>
                     <div class="view-controls">
                         <button id="view-mode" title="근접 / 눈높이 / 넓은 시점 전환">V · 근접 시점</button>
                         <button id="rotate-left" title="왼쪽으로 5도 회전" aria-label="왼쪽으로 5도 회전">↶</button>
@@ -106,7 +119,7 @@
                 </div>
                 <section id="story-screen" class="story-screen" aria-label="이야기 메뉴" hidden><div id="story-screen-content" class="story-screen-content"></div></section>
                 <section class="finale" id="finale" role="region" aria-label="최종 엔딩" hidden>
-                    <div class="finale-sunrise" aria-hidden="true"><span class="finale-sun"></span><span class="finale-butterfly">🦋</span></div>
+                    <div class="finale-sunrise" aria-hidden="true"><span class="finale-sun"></span><span class="finale-butterfly"><img src="./assets/emblem.png" alt=""></span></div>
                     <div class="finale-layout">
                         <div class="finale-hero">
                             <div id="finale-badge"></div>
@@ -138,8 +151,9 @@
                 <div class="action-controls"><button id="drop">F · 내려놓기</button><button id="interact" class="primary">E · 상호작용</button></div>
             </div>
             <div class="keyboard-guide">
-                <span><kbd>↑ ↓ ← →</kbd> 전후좌우 이동</span>
-                <span><kbd>W A S D</kbd> 상하좌우 시점 회전</span>
+                <span><kbd>W A S D</kbd> 전후좌우 이동</span>
+                <span><kbd>← →</kbd> 좌우 회전</span>
+                <span><kbd>↑ ↓</kbd> 전진·후진</span>
                 <span><kbd>Shift</kbd> 달리기</span>
                 <span><kbd>E</kbd> 상호작용</span>
                 <span><kbd>V</kbd> 시점 전환</span>
@@ -149,7 +163,7 @@
                 <span id="phone-key" hidden><kbd>P</kbd> 근무 연락</span>
                 <span id="notes-key"><kbd>Tab</kbd> 기억 노트</span>
                 <span><kbd>ESC</kbd> 닫기·일시정지</span>
-                <span>마우스 드래그(좌·우 버튼) · 시점 회전 / 클릭 · 이동·행동</span>
+                <span>마우스 드래그(좌·우 버튼) · 시점 회전만</span>
             </div>
         </section>
 
@@ -165,6 +179,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=23"></script>
+    <script type="module" src="./js/main.js?v=24"></script>
 </body>
 </html>

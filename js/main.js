@@ -1,8 +1,8 @@
-import {Game} from "./game.js?v=23";
-import {Renderer} from "./renderer.js?v=23";
-import {UI} from "./ui.js?v=23";
-import {InputController} from "./input.js?v=23";
-import {GameAudio} from "./audio.js?v=23";
+import {Game} from "./game.js?v=24";
+import {Renderer} from "./renderer.js?v=24";
+import {UI} from "./ui.js?v=24";
+import {InputController} from "./input.js?v=24";
+import {GameAudio} from "./audio.js?v=24";
 const game=new Game();game.enableStory();
 const renderer=new Renderer(document.getElementById("world"),document.getElementById("world-labels"),game);
 const ui=new UI(game),input=new InputController(game,ui,renderer);

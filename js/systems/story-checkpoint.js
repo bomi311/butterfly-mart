@@ -1,7 +1,7 @@
-import {Player} from "../player.js?v=23";
-import {Inventory} from "../inventory.js?v=23";
-import {actorIds} from "../customers.js?v=23";
-import {caseFor,isPaper} from "../cases.js?v=23";
+import {Player} from "../player.js?v=24";
+import {Inventory} from "../inventory.js?v=24";
+import {actorIds} from "../customers.js?v=24";
+import {caseFor,isPaper} from "../cases.js?v=24";
 const finite=(v,min=-100,max=100)=>Number.isFinite(v)&&v>=min&&v<=max;
 const whole=(v,min=0,max=1000000)=>Number.isInteger(v)&&v>=min&&v<=max;
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);

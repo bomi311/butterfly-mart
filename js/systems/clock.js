@@ -6,8 +6,8 @@ const minute=m=>((Math.floor(m)%1440)+1440)%1440;
 export function clockLabel(m){
  const t=minute(m);return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
 }
-export function period(m){const h=minute(m)/60;return h<6?"dawn":h<12?"morning":h<18?"day":"night";}
-export const PERIOD_NAMES={dawn:"새벽",morning:"아침",day:"낮",night:"밤"};
+export function period(m){const h=minute(m)/60;return h<6?"dawn":h<12?"morning":h<17?"day":h<19?"evening":"night";}
+export const PERIOD_NAMES={dawn:"새벽",morning:"아침",day:"낮",evening:"저녁",night:"밤"};
 export function scheduleLabel(i){const w=WINDOWS[i];return w?w.map(h=>String(h).padStart(2,"0")+":00").join(" ~ "):"";}
 export function isOpen(i,m){const w=WINDOWS[i];return !!w&&minute(m)>=w[0]*60&&minute(m)<w[1]*60;}
 export function nextOpening(i,m){
