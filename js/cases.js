@@ -19,11 +19,11 @@ const SHUTTLES=[
  {destination:"숲 전시",mode:"임시",initial:{time:"00:10",stop:"후문 C"},correct:{time:"00:15",stop:"측문 B"},routes:[["숲 전시","정상","00:10","후문 C"],["숲 전시","임시","00:15","측문 B"],["바다 전시","임시","00:20","정문 A"]]}
 ];
 export const isPaper=id=>typeof id==="string"&&/^paper-[a-e]$/.test(id);
-export const paperLabel=(id,stage)=>(stage?.id===2?"상자 ":"서류 ")+id.slice(-1).toUpperCase();
+export const paperLabel=(id,stage)=>((stage?.template??stage?.id)===2?"상자 ":"서류 ")+id.slice(-1).toUpperCase();
 export const markSymbol=mark=>({"별":"★","달":"☾","물결":"≈","꽃":"✿","딸기":"🍓","초코":"🍫","바닐라":"🍰"})[String(mark).split(" · ")[0]]||"";
 export function caseFor(stage,complexity=3,variant=0){
  const hard=complexity===5,v=((variant%3)+3)%3;
- if(stage.id===3){
+ if((stage.template??stage.id)===3){
   const a=SHUTTLES[v],routes=a.routes.map(row=>[...row]);
   if(hard)routes.push([a.destination,a.mode,"00:25","북문 D"],["야경 전시",a.mode,"00:15","측문 B"]);
   // Extra row has the same destination and mode but is cancelled.
@@ -35,8 +35,8 @@ export function caseFor(stage,complexity=3,variant=0){
    finderLine:v===0&&!hard?stage.finder.line:"오늘은 "+(a.mode==="임시"?"공사 때문에 임시편":"정상 운행편")+"이에요. 공식 배차표에서 "+(hard?"운행이 취소되지 않은 편인지도 ":"목적지도 ")+"확인해 주세요.",
    objective:"잘못된 셔틀 안내를 고치고 손님에게 알리기",solved:"셔틀 안내를 수정하고 손님에게 알림"};
  }
- const a=(stage.id===1?DOCUMENTS:PARCELS)[v],c={...BASE[stage.id-1],...a,variant:v,complexity};
- const doc=stage.id===1,code=a.rows.find(row=>row[0]===a.requested)[1];
+ const a=((stage.template??stage.id)===1?DOCUMENTS:PARCELS)[v],c={...BASE[(stage.template??stage.id)-1],...a,variant:v,complexity};
+ const doc=(stage.template??stage.id)===1,code=a.rows.find(row=>row[0]===a.requested)[1];
  const seal=doc?"원본":"픽업 승인",otherSeal=doc?"사본":"픽업 취소";
  const correctMark=hard?a.mark+" · "+seal:a.mark;
  const wrongMark=hard?a.other+" · "+seal:a.other;
@@ -49,13 +49,14 @@ export function caseFor(stage,complexity=3,variant=0){
  }
  // Different correct position each timeline; no fixed letter solution.
  const shift=hard?v*2:v;variants=variants.slice(shift).concat(variants.slice(0,shift));
- return {...c,code,mark:correctMark,needsWitness:hard||c.needsWitness,
-  guestLine:v===0&&!hard?stage.guest.line:doc?"오디션 확인서를 잃어버렸어요. "+a.requested+" 예약에 "+a.mark+" 도장이었어요. 접수 번호는 기억이 안 나요.":a.requested+"에 픽업하는 생일 케이크를 예약했어요. 라벨이 바뀌었어요. 맛은 친구가 주문해서 모르겠어요.",
-  finderLine:v===0&&!hard?stage.finder.line:doc?"분실 서류가 보관대에 있어요. "+(hard?"반드시 사본이 아닌 원본 확인서여야 해요. ":"")+"창문 접수표로 번호를 확인하세요.":"케이크는 "+a.mark+" 맛이에요. "+(hard?"픽업 취소 태그가 아니라 픽업 승인 태그인지도 확인하세요. ":"")+"창문 예약표로 번호를 확인해 새 라벨을 발급해 주세요.",
+ const extra=stage.id===4?{name:"디저트 예약 상자",noticeTitle:"디저트 픽업 예약표",objectName:"예약 디저트"}:stage.id===5?{name:"촬영 참가 확인서",noticeTitle:"심야 촬영 접수표"}:{};
+ return {...c,...extra,code,mark:correctMark,needsWitness:hard||c.needsWitness,
+  guestLine:stage.id===4?a.requested+"에 디저트를 예약했어요. 주문 라벨이 바뀌었어요. 어떤 맛인지는 배달 기사님이 아세요.":stage.id===5?"촬영 확인서를 잃어버렸어요. "+a.requested+" 예약에 "+a.mark+" 도장이 있었어요.":v===0&&!hard?stage.guest.line:doc?"오디션 확인서를 잃어버렸어요. "+a.requested+" 예약에 "+a.mark+" 도장이었어요. 접수 번호는 기억이 안 나요.":a.requested+"에 픽업하는 생일 케이크를 예약했어요. 라벨이 바뀌었어요. 맛은 친구가 주문해서 모르겠어요.",
+  finderLine:stage.id===4?"디저트는 "+a.mark+" 맛이에요. "+(hard?"픽업 승인 태그도 확인하세요. ":"")+"예약표의 번호와 상자를 비교한 뒤 새 라벨을 발급하세요.":stage.id===5?"촬영 서류가 보관대에 있어요. "+(hard?"원본 확인서여야 해요. ":"")+"창문 접수표에서 번호를 확인하세요.":v===0&&!hard?stage.finder.line:doc?"분실 서류가 보관대에 있어요. "+(hard?"반드시 사본이 아닌 원본 확인서여야 해요. ":"")+"창문 접수표로 번호를 확인하세요.":"케이크는 "+a.mark+" 맛이에요. "+(hard?"픽업 취소 태그가 아니라 픽업 승인 태그인지도 확인하세요. ":"")+"창문 예약표로 번호를 확인해 새 라벨을 발급해 주세요.",
   papers:variants.map((p,i)=>({...p,id:"paper-"+"abcde"[i],label:c.object+" "+"ABCDE"[i]}))};
 }
 export function paperMatches(c,p){return !!p&&p.code===c.code&&p.mark===c.mark;}
 export const noticeText=c=>c.kind==="sign"?"기존 셔틀 안내판 · "+c.initial.time+" / "+c.initial.stop:c.noticeTitle+" · "+c.rows.map(([a,b])=>a+" → "+b).join(" / ");
 export const routeText=c=>"공식 배차표 · "+c.routes.map(row=>row.join(" / ")).join(" | ");
-export const evidenceName=r=>r.case.kind==="sign"?"공식 배차표":(r.case.kind==="parcel"?"예약 케이크":r.case.object)+" "+r.case.papers.filter(p=>!r.taken[p.id]).length+(r.case.kind==="parcel"?"개":"장");
+export const evidenceName=r=>r.case.kind==="sign"?"공식 배차표":(r.case.kind==="parcel"?(r.case.objectName||"예약 케이크"):r.case.object)+" "+r.case.papers.filter(p=>!r.taken[p.id]).length+(r.case.kind==="parcel"?"개":"장");
 export const evidenceAvailable=r=>!!r?.foundAvailable&&(r.case.kind==="sign"||r.case.papers.some(p=>!r.taken[p.id]));

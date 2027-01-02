@@ -1,4 +1,4 @@
-import {markSymbol,noticeText,routeText} from "./cases.js?v=8.10";
+import {markSymbol,noticeText,routeText} from "./cases.js?v=9.0";
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{
     const e=document.createElement(tag);e.textContent=text;
@@ -108,7 +108,7 @@ export function renderInspection(ui){
         content.append(buttons);
         if(v.fromTray&&(!g.paperRead(doc.id)||r.inventory.hand))content.append(instruction(r.inventory.hand?"손이 차 있어요. 현장에서 F로 내려놓으세요.":"양면 조사 후 집을 수 있어요."));
     }
-    clues.append(node("h3","기억 노트"));
+    clues.append(node("h3",g.storyMode?"현장에서 확인한 정보":"기억 노트"));
     for(const [k,label] of [["claim","손님의 기억"],["notice","안내문"],["witness","목격자"],...(c.kind==="sign"?[["route","공식 배차표"]]:[])]){
         const card=node("div","","inspect-clue");card.append(node("strong",label),node("p",knownClue(g,k)||"아직 확인하지 않았어요."));clues.append(card);
     }

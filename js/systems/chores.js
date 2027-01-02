@@ -1,6 +1,6 @@
 // Optional real store duties: physically carry deliveries, clean after diners,
 // and respond to a disruptive customer before the incident escalates.
-import {milestone} from "./timeline.js?v=8.10";
+import {milestone} from "./timeline.js?v=9.0";
 export const LOAD={id:"delivery",name:"외부 물류 · 하역 상자",x:4.2,z:8.65,y:.95};
 export const DELIVERY_STOCK={id:"delivery-stock",name:"창고 물류 적재대",x:-6.65,z:-4.6,y:1.4};
 export const SHIFT_BOUNDS={minX:-8.2,maxX:8.2,minZ:-6.15,maxZ:10.45};

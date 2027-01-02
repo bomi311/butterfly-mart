@@ -8,7 +8,7 @@ import {paperMatches} from "../js/cases.js";
 const delays=[0,.3,.6,.9,1.2,1.5,1.8,2.1,2.4,2.7];
 const rows=[];
 for(const complexity of [3,5])for(const [index,delay] of delays.entries()){
-    const g=new Game({...defaults(),limit:45,complexity,attempts:{1:index%3}});g.start();
+    const g=new Game({...defaults(),limit:45,complexity,attempts:{1:index%3}});g.enableStory();g.chooseCharacter("yuna");
     const active=()=>g.phase==="running";
     const tick=()=>g.tick(1/30);
     const advance=s=>{for(let n=0;n<Math.round(s*30)&&active();n++)tick();};

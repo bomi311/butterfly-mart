@@ -1,14 +1,14 @@
-import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=8.10";
-import {addMess,PATIO_WALLS} from "./systems/chores.js?v=8.10";
+import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=9.0";
+import {addMess,PATIO_WALLS} from "./systems/chores.js?v=9.0";
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=8.10";
-import {Player} from "./player.js?v=8.10";
+import {milestone} from "./systems/timeline.js?v=9.0";
+import {Player} from "./player.js?v=9.0";
 export const actorIds=["regular","guest","finder","visitor","diner","rude"];
 export function actorInfo(s,id){
-    if(id==="regular")return {name:["현우","은서","지호"][s.id-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
+    if(id==="regular")return {name:s.id===4?"나래":["현우","은서","지호"][(s.template??s.id)-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
     if(id==="diner")return s.id>=2?{name:s.id===2?"서윤":"하준",role:"취식 손님",color:"#c0aa81",arrival:9}:null;
-    if(id==="rude")return s.id===3?{name:"성민",role:"항의 손님",color:"#bc7776",arrival:15}:null;
+    if(id==="rude")return (s.template??s.id)===3?{name:"성민",role:"항의 손님",color:"#bc7776",arrival:15}:null;
     return s[id];
 }
 export const isShopper=id=>id!=="finder";

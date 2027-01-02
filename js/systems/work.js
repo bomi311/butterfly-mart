@@ -1,18 +1,18 @@
-import {choreInteraction} from "./chores.js?v=8.10";
-import {Inventory,itemName} from "../inventory.js?v=8.10";
-import {checkout} from "../customers.js?v=8.10";
-import {caseFor,isPaper} from "../cases.js?v=8.10";
-import {milestone} from "./timeline.js?v=8.10";
+import {choreInteraction} from "./chores.js?v=9.0";
+import {Inventory,itemName} from "../inventory.js?v=9.0";
+import {checkout} from "../customers.js?v=9.0";
+import {caseFor,isPaper} from "../cases.js?v=9.0";
+import {milestone} from "./timeline.js?v=9.0";
 
 // Shift-local data is reset together. Saved memories never contain current inventory.
 export function createShift(stage,wait,tutorial=false,limit=45,complexity=5,variant=0){
     const c=caseFor(stage,tutorial?3:complexity,tutorial?0:variant),inventory=new Inventory();
-    inventory.drinks=[0,2,1][stage.id-1];
+    inventory.drinks=[0,2,1][(stage.template??stage.id)-1];
     return {elapsed:0,inventory,wait,limit,present:{},arrived:{},served:{},actors:{},queue:[],
         held:false,returned:false,gifted:false,foundAvailable:!tutorial,finderTalked:false,
         windowChecked:false,recorded:false,speech:null,bubbles:{},clues:{},restocked:0,
         tutorialNotes:[],case:c,taken:{},observed:{},wrongReturns:0,labelled:{},
-        sign:c.kind==="sign"?{...c.initial}:null,signSaved:false,milestones:[],mess:[],deliveries:tutorial?0:stage.id-1,delivered:0,cleaned:0,calm:0,disruptions:0,complaints:[]};
+        sign:c.kind==="sign"?{...c.initial}:null,signSaved:false,milestones:[],mess:[],deliveries:tutorial?0:Math.min(2,stage.id-1),delivered:0,cleaned:0,calm:0,disruptions:0,complaints:[]};
 }
 export function workInteraction(g,id){
     const r=g.run,i=r.inventory,h=i.hand,s=g.stage;

@@ -1,5 +1,5 @@
-import {prepareAftermath} from "../customers.js?v=8.10";
-import {campaignSummary,mergeClear} from "./campaign.js?v=8.10";
+import {prepareAftermath} from "../customers.js?v=9.0";
+import {campaignSummary,mergeClear} from "./campaign.js?v=9.0";
 // Each result is derived from performed actions. Only real rounds enter test records.
 export const DURATION=45;
 export function milestone(g,type,text,latest=false){
@@ -27,10 +27,10 @@ export function finishTimeline(g){
     r.result={result,reason,score,early:perfect&&r.elapsed<r.limit,chain:[...r.milestones,{type:"outcome",time:Math.floor(r.elapsed+1e-7),text:reason}]};
     g.phase=success?"success":"failure";g.player.route=[];g.player.walk=0;g.pending=null;r.speech=null;
     g.data.best=Math.max(g.data.best,score);
-    g.data.records.push({stage:s.id,limit:r.limit,wait:r.wait,complexity:r.case.complexity,variant:r.case.variant,wrongReturns:r.wrongReturns,inspections:Object.keys(r.observed).length,score,duration:r.elapsed,result,reason});
+    g.data.records.push({stage:s.id,limit:r.limit,wait:r.wait,continued:!!(g.storyMode&&g.activeStory?.path.length),complexity:r.case.complexity,variant:r.case.variant,wrongReturns:r.wrongReturns,inspections:Object.keys(r.observed).length,score,duration:r.elapsed,result,reason});
     g.data.records=g.data.records.slice(-300);
     g.data.clears??={};mergeClear(g.data.clears,g.data.records.at(-1));
     const after=campaignSummary(g.data);
-    r.finale=success&&after.count===3&&(before.count<3||after.perfect>before.perfect||s.id===3);
-    g.save();g.log(reason);
+    r.finale=!g.storyMode&&success&&after.count===3&&(before.count<3||after.perfect>before.perfect||s.id===3);
+    g.finishStoryShift?.();g.save();g.log(reason);
 }

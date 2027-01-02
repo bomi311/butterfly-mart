@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=8.10";
+import {Mesh} from "./mesh.js?v=9.0";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -147,7 +147,7 @@ export function makeStore(s,l){
     front.box(-2.05,1.85,6.30,1.12,1.05,.07,"#f9efce");
     front.box(-2.05,2.28,6.25,1.04,.15,.025,t.trim);
     for(let k=0;k<4;k++)front.box(-2.05,2.04-k*.13,6.25,.49,.035,.018,"#749184");
-    signs.push({id:"sign-notice",text:s.id===3?"창문 · 셔틀 안내판":"창문 · 매장 안내문",x:-2.05,y:2.14,z:6.24,type:"notice",target:"window"});
+    signs.push({id:"sign-notice",text:(s.template??s.id)===3?"창문 · 셔틀 안내판":"창문 · 매장 안내문",x:-2.05,y:2.14,z:6.24,type:"notice",target:"window"});
     for(const o of l.partitions){
         const mesh=new Mesh();mesh.box(o.x,o.height/2,o.z,o.w,o.height,o.d,t.wall);
         mesh.box(o.x,.18,o.z,o.w+.03,.19,o.d+.03,t.trim);
@@ -159,7 +159,7 @@ export function makeStore(s,l){
     for(const o of l.shelves){
         const mesh=new Mesh();aisle(mesh,o,t);
         for(const tri of mesh.tris){tri.a=[tri.a[0],tri.a[1]*.73,tri.a[2]];tri.b=[tri.b[0],tri.b[1]*.73,tri.b[2]];tri.c=[tri.c[0],tri.c[1]*.73,tri.c[2]];}fixtures.push({...o,mesh});
-        signs.push({id:"sign-"+o.id,text:o.name,x:o.x,y:1.58,z:o.z,type:"aisle",fixture:o.id,target:o.id==="snacks"?"snack":o.id==="gift"&&s.id!==3?"gift":null});
+        signs.push({id:"sign-"+o.id,text:o.name,x:o.x,y:1.58,z:o.z,type:"aisle",fixture:o.id,target:o.id==="snacks"?"snack":o.id==="gift"&&(s.template??s.id)!==3?"gift":null});
     }
     for(const o of l.coolers){
         const mesh=new Mesh();cabinet(mesh,o,t);fixtures.push({...o,mesh});
@@ -178,7 +178,7 @@ export function makeStore(s,l){
         for(let k=0;k<4;k++)m.box(o.x+.86+k*.15,1.31,o.z-.23,.10,.20,.10,colors[k]);
     });
     signs.push({id:"sign-counter",text:"계산대  /  CHECK OUT",x:l.counter.x,y:2.33,z:l.counter.z,type:"counter",fixture:"counter",target:"counter"});
-    if(s.id===3)signs.push({id:"sign-hours",text:"공식 배차표",x:l.item.x,y:1.64,z:l.item.z,type:"notice",fixture:"counter",target:"evidence"});
+    if((s.template??s.id)===3)signs.push({id:"sign-hours",text:"공식 배차표",x:l.item.x,y:1.64,z:l.item.z,type:"notice",fixture:"counter",target:"evidence"});
     // Hanging cashier sign and taped queue markings.
     base.box(l.counter.x,2.35,l.counter.z,1.88,.32,.18,t.trim);
     for(const {x,z} of l.queue){
@@ -190,14 +190,14 @@ export function makeStore(s,l){
         m.box(o.x,.49,o.z,o.w,.89,o.d,"#ad987a");m.box(o.x,.99,o.z,o.w+.10,.13,o.d+.10,"#e5d1ac");
         m.box(o.x,1.09,o.z,.82,.07,.60,"#91ad9a");
     });
-    signs.push({id:"sign-lost",text:s.id===1?"분실물 보관대":"일반 분실물 보관대",x:l.lost.x,y:1.55,z:l.lost.z,type:"aisle",target:"lost",fixture:"lost"});
+    signs.push({id:"sign-lost",text:(s.template??s.id)===1?"분실물 보관대":"일반 분실물 보관대",x:l.lost.x,y:1.55,z:l.lost.z,type:"aisle",target:"lost",fixture:"lost"});
     add(l.stock,(m,o)=>{
         m.box(o.x,.56,o.z,o.w,1.0,o.d,"#998a70");m.box(o.x,1.10,o.z,o.w,.13,o.d,"#d3b386");
         // The four grabbable cartons are drawn dynamically from the inventory.
     });
     signs.push({id:"sign-stock-box",text:s.drink+" 재고 상자 · 집기",x:l.stock.x,y:1.88,z:l.stock.z+.35,type:"stock-box",fixture:"stock",target:"stock"});
     add(l.stockSide,(m,o)=>{
-        if(s.id===2){
+        if((s.template??s.id)===2){
             // Dedicated reserved-order cabinet. Clearly separate from cocoa restock cartons.
             m.box(o.x,.63,o.z,.70,1.26,1.30,"#acb6c9");
             m.box(o.x+.36,.65,o.z,.035,1.0,1.18,"#d9dce7");
@@ -206,11 +206,11 @@ export function makeStore(s,l){
             m.box(o.x+.39,.78,o.z,.05,.06,.24,"#7788a1");
         }else{boxPack(m,o.x,.28,o.z,.70,.54,1.25);boxPack(m,o.x,.81,o.z,.70,.5,1.14);}
     });
-    if(s.id===2)signs.push({id:"sign-reserved",text:"예약 케이크 보관대",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide",target:"evidence"});
+    if((s.template??s.id)===2)signs.push({id:"sign-reserved",text:s.item+" 보관대",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide",target:"evidence"});
     add(l.bench,(m,o)=>{m.box(o.x,.39,o.z,o.w,.21,o.d,"#9f896e");m.box(o.x,.73,o.z+.34,o.w,.48,.13,"#a4bda3");for(const x of [o.x-.75,o.x+.75])m.box(x,.14,o.z,.14,.28,.65,t.trim);});
     add(l.hot,(m,o)=>{m.box(o.x,.55,o.z,o.w,1.08,o.d,t.shelf);m.box(o.x,1.09,o.z,o.w+.07,.11,o.d+.06,"#e9d4ac");
         m.box(o.x,1.55,o.z+.28,.74,.84,.60,"#687b78");m.box(o.x+.02,1.55,o.z-.045,.53,.35,.035,"#d4e2c8");m.box(o.x,1.17,o.z-.23,.55,.07,.34,"#435b57");});
-    signs.push({id:"sign-hot",text:s.id===3?"온수 · 따뜻한 차 집기":"온수 · 핫커피 · 차",x:l.hot.x,y:2.03,z:l.hot.z,type:"aisle",fixture:"hot",target:s.id===3?"gift":null});
+    signs.push({id:"sign-hot",text:(s.template??s.id)===3?"온수 · 따뜻한 차 집기":"온수 · 핫커피 · 차",x:l.hot.x,y:2.03,z:l.hot.z,type:"aisle",fixture:"hot",target:(s.template??s.id)===3?"gift":null});
     signs.push({id:"sign-door",text:"출입구",x:doorX,y:2.77,z:6.19,type:"door"});
     // Solid ceiling underside and seams; camera stays below the ceiling.
     base.quad([-8.55,3.23,-6.45],[8.55,3.23,-6.45],[8.55,3.23,6.45],[-8.55,3.23,6.45],[0,-1,0],"#eee8d5");

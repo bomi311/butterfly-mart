@@ -233,3 +233,28 @@ assert.equal(renderer.camera.eye[2],game.player.z);
 game.toggleView();renderer.draw(1/60);assert.equal(renderer.camera.mode,"third");
 game.toggleView();renderer.draw(1/60);assert.equal(renderer.camera.mode,"close");
 console.log("PASS rendered eye-height view, fixed pivot while turning, and three view modes");
+
+// Actual story UI and renderer with an isolated data object. Hidden sections
+// are absent from the player-facing menu, not just disabled.
+const storyGame=new Game(defaults());storyGame.enableStory();
+const storyUI=new UI(storyGame),storyRenderer=new Renderer(canvas,ids.get("world-labels"),storyGame);
+const storyContents=ids.get("story-screen-content");
+const tags=(root)=>[root.textContent,...root.children.flatMap(tags)].filter(Boolean);
+assert.equal(ids.get("story-screen").hidden,false);assert.equal(ids.get("stage-controls").hidden,true);
+assert(!tags(storyContents).includes("나의 엔딩"));assert(!tags(storyContents).includes("나의 비밀 컬렉션"));
+storyContents.children.at(-1).children.find(e=>e.textContent==="게임 시작").onclick();
+assert.equal(storyContents.children.find(e=>e.className==="story-characters").children.length,3);
+storyContents.children.find(e=>e.className==="story-characters").children[1].onclick();
+storyUI.render();storyRenderer.draw();assert.equal(storyGame.stageIndex,1);assert.equal(ids.get("story-screen").hidden,true);
+assert.equal(ids.get("episode").textContent,"도현");assert.equal(ids.get("notes").hidden,true);
+for(let n=0;n<45*30+3;n++)storyGame.tick(1/30);
+for(let n=0;n<10*30;n++)storyGame.tick(1/30);
+storyUI.render();assert.equal(storyGame.activeStory.phase,"travel");assert.equal(ids.get("start").textContent,"퇴근하기 · 출입구로 이동");
+ids.get("start").onclick();storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
+assert.equal(storyGame.phase,"street");storyUI.render();storyRenderer.draw();assert.equal(ids.get("guide-title").textContent,"다음 편의점을 찾아보세요");
+assert(!storyRenderer.street.signs.some(p=>p.id==="street-sign-5"));
+const target=storyGame.availableStores[0];storyGame.navigate("store-"+target);for(let n=0;n<65*30&&storyGame.phase==="street";n++)storyGame.tick(1/30);
+assert.equal(storyGame.stageIndex,target);storyUI.render();storyRenderer.draw();assert(pixels.data.some((v,i)=>i%4===3&&v===255));
+storyGame.goHome();storyUI.storyView.show("home");assert(tags(storyContents).includes("이어하기"));
+storyGame.story.secrets.push("store");storyUI.storyView.sig="";storyUI.render();assert(tags(storyContents).includes("나의 비밀 컬렉션"));
+console.log("PASS story home, character selection, hidden menu, actual closed street, departure and new shop renderer");

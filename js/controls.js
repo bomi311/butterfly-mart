@@ -4,6 +4,7 @@ export const MOVEMENT_KEYS=new Set(["w","a","s","d","arrowup","arrowleft","arrow
 export const CONTROL_KEYS=new Set([...MOVEMENT_KEYS,...Object.values(CONTROLS)]);
 export function handleKey(game,ui,key,{modalOpen=false,modalType="",repeated=false}={}){
     if(!CONTROL_KEYS.has(key))return false;
+    if(game.storyMode&&key===CONTROLS.notes)return false;
     // Let native modal focus navigation work in settings and help.
     if(modalOpen&&modalType!=="notes"&&key==="tab")return false;
     if(repeated)return true;

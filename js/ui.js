@@ -1,11 +1,13 @@
-import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=8.10";
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.10";
-import {FinaleView} from "./finale-view.js?v=8.10";
-import {campaignSummary} from "./systems/campaign.js?v=8.10";
-import {isPaper} from "./cases.js?v=8.10";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.10";
-import {STAGES} from "./stages/index.js?v=8.10";
-import {decode} from "./storage.js?v=8.10";
+import {whyOpen} from "./systems/story.js?v=9.0";
+import {StoryView} from "./story-view.js?v=9.0";
+import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=9.0";
+import {STREET_CENTERS,EXIT} from "./street.js?v=9.0";
+import {FinaleView} from "./finale-view.js?v=9.0";
+import {campaignSummary} from "./systems/campaign.js?v=9.0";
+import {isPaper} from "./cases.js?v=9.0";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=9.0";
+import {STAGES} from "./stages/index.js?v=9.0";
+import {decode} from "./storage.js?v=9.0";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -32,12 +34,15 @@ export class UI {
         $("previous-stage").onclick=()=>game.switchStage(game.stageIndex-1);
         $("next-stage").onclick=()=>game.switchStage(game.stageIndex+1);
         $("start").onclick=()=>{
+            if(game.storyMode&&!game.tutorial&&["success","failure"].includes(game.phase)){game.depart();this.render();return;}
+            if(game.storyMode&&game.phase==="tutorialComplete"){game.exitTutorial();this.storyView.show("characters");return;}
             if(game.phase==="paused")game.resume();
             else if(game.phase==="success")game.depart();
             else if(game.phase==="ready"&&!game.data.tutorialDone)game.startTutorial();
             else game.start();
         };
         $("secondary-start").onclick=()=>{
+            if(game.storyMode&&!game.tutorial){game.goHome();this.storyView.show("home");return;}
             if(game.phase==="success")game.start();
             else if(game.tutorial)game.exitTutorial();
             else if(game.data.tutorialDone)game.startTutorial();else game.start();
@@ -62,13 +67,16 @@ export class UI {
             this.resumeOnClose=false;this.modalType="";
         });
         this.finale=new FinaleView(game,()=>this.render());
+        if(game.storyMode)this.storyView=new StoryView(game,this);
         this.render();
     }
 
     render(){
         const g=this.g,s=g.stage,r=g.run,i=r?.inventory;
-        $("episode").textContent="EPISODE "+String(s.id).padStart(2,"0");
-        $("episode-title").textContent=s.title;
+        $("episode").textContent=g.storyMode?(g.character?.name||"오늘의 근무"):"EPISODE "+String(s.id).padStart(2,"0");
+        $("stage-controls").hidden=!!g.storyMode;$("notes-key").hidden=!!g.storyMode;$("notes").hidden=!!g.storyMode;
+        $("finale-open").hidden=!!g.storyMode;
+        $("episode-title").textContent=g.storyMode&&!g.tutorial&&!g.run?.clues?.claim?s.store:s.title;
         $("store-name").textContent=g.scene==="street"?"나비길 · 야간 상점가":s.store;
         $("stage-select").value=g.stageIndex;
         $("stage-select").disabled=!!g.tutorial||g.phase==="inspecting";
@@ -80,11 +88,11 @@ export class UI {
         $("time-bar").classList.toggle("urgent",!g.travelling&&!g.tutorial&&time<=15);
         $("loop").textContent=g.data.loops;
         $("money").textContent=money(i?.money||0);
-        $("status").textContent={offDuty:"퇴근",street:"거리 이동",ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료"}[g.phase];
+        $("status").textContent={offDuty:"퇴근",street:"거리 이동",ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료",home:"대기"}[g.phase];
         $("mission-description").textContent=g.travelling?(g.scene==="street"?"자유롭게 걸어 다음 매장에 입장하세요.":"근무가 완료됐어요. 출입구를 통과해 밖으로 나가세요."):r?.aftermath?.remaining>0?"손님이 퇴장하고 있어요.":g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?"근무 종료 · 다시 시작할 수 있어요.":r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
         $("inventory").textContent=g.hand;
         $("inspect-held").hidden=!i?.hand||g.phase!=="running";
-        $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][g.stageIndex])+"개";
+        $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][(g.stage.template??g.stage.id)-1])+"개";
         $("queue-count").textContent="계산 대기 "+(r?.queue.length||0)+"명";
         $("tutorial").textContent=g.tutorial?"연습 종료":"연습하기";
         $("tutorial").disabled=!g.tutorial&&["running","paused","inspecting"].includes(g.phase);
@@ -105,7 +113,7 @@ export class UI {
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
-        this.renderDialogue();this.renderOverlay();this.renderInspection();this.finale.render();
+        this.renderDialogue();this.renderOverlay();this.renderInspection();if(g.storyMode){$("finale").hidden=true;this.storyView.render();}else this.finale.render();
     }
 
     renderGuide(){
@@ -116,6 +124,12 @@ export class UI {
         const label=$("guide-label"),title=$("guide-title"),desc=$("guide-text"),target=$("guide-target");
         target.hidden=true;$("case-progress").hidden=true;
         if(g.travelling){
+            if(g.storyMode){
+               label.textContent=g.scene==="street"?"나비길":"퇴근";
+               title.textContent=g.scene==="street"?"다음 편의점을 찾아보세요":"출입구로 걸어 나가세요";
+               desc.textContent=g.scene==="street"?"불이 켜진 매장에 직접 들어갈 수 있어요. 시간이 흐르지 않습니다.":"근무가 끝났어요. 밖으로 나가세요.";
+               target.hidden=g.scene==="street";target.textContent="출입구까지 걸어가기";return;
+            }
             const next=g.nextStore;
             label.textContent=g.scene==="street"?"나비길 · 자유 이동":"퇴근";
             title.textContent=g.scene==="street"?(next>=0?"다음 근무지 · "+STAGES[next].store:"모든 시간선 해결!"): "출입구로 걸어 나가세요";
@@ -133,6 +147,13 @@ export class UI {
                 target.textContent="↗ "+p.name+" · "+(distance<1.4?"가까이 도착":distance.toFixed(1)+"m")+" · 클릭해 이동/행동";
             }
         }else{
+            if(g.storyMode){
+              label.textContent="근무 중";title.textContent=r.returned?"사건을 해결했어요":r.clues.claim?"손님의 이야기를 살펴보세요":"편의점 업무";
+              const tasks=[];if(r.inventory.drinks===0)tasks.push(g.stage.drink+" 재고 확인");if(r.queue.length)tasks.push("계산 대기 "+r.queue.length+"명");
+              if(r.mess.length)tasks.push("바닥 청소");if(r.deliveries>0)tasks.push("물류 하역");
+              desc.textContent=tasks.length?tasks.join(" · "):"손님을 응대하고 주변을 살펴보세요.";
+              return;
+            }
             const c=r.case,known=k=>g.investigation.knows(k);
             label.textContent=r.returned?"미래 변경":known("claim")?"발견한 사건":"편의점 근무";
             $("case-progress").hidden=!known("claim");
@@ -165,18 +186,21 @@ export class UI {
         const cargo=g.run?.inventory.hand==="delivery-box";$("map-delivery").hidden=g.travelling||!g.patioOpen||(!cargo&&!g.run?.deliveries);$("map-delivery").disabled=!g.canMove;$("map-delivery").textContent=cargo?"창고에 적재":"물류 하역장";
         if(g.scene==="street"){
             $("map-shortcuts").hidden=!this.mapOpen;$("map-toggle").textContent=this.mapOpen?"접기 −":"펼치기 +";
-            $("map-window").textContent="다음 매장";$("map-window").disabled=g.nextStore<0||!g.canMove;
-            if(this.mapStage!=="street"){
-                this.mapStage="street";f.replaceChildren();
-                STAGES.forEach((stage,i)=>{const e=node("div",stage.store,"map-zone counter");e.style.left=((STREET_CENTERS[i]+35)/70*100)+"%";e.style.top="21%";e.style.width="24%";e.style.height="33%";f.append(e);});
+            $("map-window").textContent="다음 매장";$("map-window").disabled=g.nextStore<0||!g.canMove;$("map-window").hidden=!!g.storyMode;
+            const bounds=g.streetBounds||{minX:-35,maxX:35},span=bounds.maxX-bounds.minX;
+            const streetKey="street-"+(g.storyMode?g.availableStores.join(",")+"-"+g.story.secrets.includes("store"):"legacy");
+            const streetX=x=>(x-bounds.minX)/span*100;
+            if(this.mapStage!==streetKey){
+                this.mapStage=streetKey;f.replaceChildren();
+                g.stores.forEach((stage,i)=>{if(g.storyMode&&i===5&&!g.story.secrets.includes("store"))return;const lit=g.availableStores.includes(i);const e=node("div",stage.store,"map-zone "+(lit?"counter":"staff"));e.style.left=streetX(STREET_CENTERS[i])+"%";e.style.top="21%";e.style.width=(18/span*100)+"%";e.style.height="33%";f.append(e);});
                 this.mapTarget=node("div","◎","map-target");f.append(this.mapTarget);this.mapPlayer=node("div","▲","map-player");f.append(this.mapPlayer);
             }
-            const n=g.nextStore;this.mapTarget.hidden=n<0;
-            if(n>=0){this.mapTarget.style.left=((STREET_CENTERS[n]+1.25+35)/70*100)+"%";this.mapTarget.style.top="44%";}
-            this.mapPlayer.style.left=((g.player.x+35)/70*100)+"%";this.mapPlayer.style.top=(44+(g.player.z-6.7)/10.8*48)+"%";
+            const n=g.nextStore;this.mapTarget.hidden=n<0||!!g.storyMode;
+            if(n>=0){this.mapTarget.style.left=streetX(STREET_CENTERS[n]+1.25)+"%";this.mapTarget.style.top="44%";}
+            this.mapPlayer.style.left=streetX(g.player.x)+"%";this.mapPlayer.style.top=(44+(g.player.z-6.7)/10.8*48)+"%";
             this.mapPlayer.style.transform="translate(-50%,-50%) rotate("+(-g.cameraAngle*180/Math.PI)+"deg)";return;
         }
-        $("map-window").textContent=g.travelling?"출입구":"창문 안내문";
+        $("map-window").hidden=false;$("map-window").textContent=g.travelling?"출입구":"창문 안내문";
         $("map-shortcuts").hidden=!this.mapOpen;$("map-window").disabled=!g.canMove;$("map-toggle").textContent=this.mapOpen?"접기 −":"펼치기 +";
         const depth=g.patioOpen?17:12.9,mapKey=g.stage.id+"-"+depth;
         if(this.mapStage!==mapKey){
@@ -194,9 +218,9 @@ export class UI {
             box(l.entrance.x,6.0,2,.42,"입구","door");
             if(g.patioOpen)box(4.2,8.65,3.1,1.5,"물류 하역장","stock");
             box(-2.05,5.87,1.75,.45,"안내문","notice");
-            box(l.lost.x,l.lost.z,1.2,.95,g.stage.id===1?"분실물":"보관대","notice");
-            if(g.stage.id===2)box(l.stockSide.x,l.stockSide.z,1.2,1.35,"예약케이크","notice");
-            if(g.stage.id===3)box(l.item.x,l.item.z,1.1,.72,"배차표","notice");
+            box(l.lost.x,l.lost.z,1.2,.95,(g.stage.template??g.stage.id)===1?"분실물":"보관대","notice");
+            if((g.stage.template??g.stage.id)===2)box(l.stockSide.x,l.stockSide.z,1.2,1.35,"예약케이크","notice");
+            if((g.stage.template??g.stage.id)===3)box(l.item.x,l.item.z,1.1,.72,"배차표","notice");
             this.mapTarget=node("div","◎","map-target");f.append(this.mapTarget);
             this.mapPlayer=node("div","▲","map-player");f.append(this.mapPlayer);
         }
@@ -225,7 +249,7 @@ export class UI {
     renderOverlay(){
         const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops,g.data.tutorialDone,!!g.tutorial,g.serial,g.limit,!!(r?.aftermath?.remaining>0)].join(".");
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
-        $("overlay").hidden=g.canMove||g.phase==="inspecting"||!!(r?.aftermath?.remaining>0);
+        $("overlay").hidden=g.phase==="home"||g.canMove||g.phase==="inspecting"||!!(r?.aftermath?.remaining>0);
         let title="",desc="",btn="근무 시작";
         const secondary=$("secondary-start"),chain=$("result-chain");secondary.hidden=true;chain.hidden=true;chain.replaceChildren();
         if(g.phase==="ready"){
@@ -240,6 +264,15 @@ export class UI {
             btn="실전 근무 시작";secondary.hidden=false;secondary.textContent="스테이지 선택으로 돌아가기";
         }
         if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.travelling?"거리 이동을 잠시 멈췄어요.":g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(g.limit-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.travelling?"이동 계속":g.tutorial?"연습 계속":"근무 계속";}
+        if(g.storyMode&&!g.tutorial&&["success","failure"].includes(g.phase)){
+            if(g.activeStory?.phase!=="travel"){$("overlay").hidden=true;return;}
+            title="오늘의 근무가 끝났어요";
+            desc=r.result.reason+"\n퇴근 후 문이 열린 편의점으로 직접 이동하세요.";
+            btn="퇴근하기 · 출입구로 이동";chain.hidden=false;
+            for(const e of r.result.chain)chain.append(node("li",e.time+"초 · "+e.text));
+            for(const i of g.availableStores)chain.append(node("li",i===5?whyOpen(g.activeStory,i):g.stores[i].store+" · "+whyOpen(g.activeStory,i)));
+            $("overlay-eyebrow").textContent=s.store;$("overlay-title").textContent=title;$("overlay-description").textContent=desc;$("start").textContent=btn;return;
+        }
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
             desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점";
@@ -282,7 +315,9 @@ export class UI {
             if(other.length){content.append(node("strong",g.tutorial?"연습 중 발견한 기억":"이전 단서와 기억"));for(const n of other)content.append(node("p",n,"note-card"));}
             content.append(node("p",g.tutorial?"연습 중 발견한 단서는 본편에 저장되지 않습니다.":"발견한 단서는 다음 시간선에도 남습니다."));
         }
-        if(type==="help"){
+        if(type==="help"&&g.storyMode){
+            for(const t of ["캐릭터를 골라 첫 편의점에서 근무하세요. 손님을 응대하고 상품을 정리하면서 사건을 발견하세요.","W/S 전진·후진, A/D 방향 돌리기, Shift 달리기, E 상호작용, Q 손에 든 물건 조사, F 내려놓기, V 시점 변경, ESC 일시정지. 물건이나 바닥을 클릭해 직접 이동할 수도 있어요.","계산대 안에서 계산하고, 재고가 비면 창고에서 상자를 가져와 진열하세요. 손님의 말과 실제 물건을 확인해 스스로 판단하세요. 조사 화면에서는 시간이 멈춰요.","근무가 끝나면 출입구로 나가세요. 이전 행동에 따라 갈 수 있는 편의점이 달라지고 다른 사람의 미래도 달라집니다. 일을 놓쳤어도 이야기는 이어질 수 있지만 계속 모든 요청을 지나치면 막다른 길에 도달할 수 있어요.","이야기 하나가 끝나면 다른 캐릭터나 같은 캐릭터로 새로 시작할 수 있어요. 발견한 엔딩과 기록은 같은 브라우저에 남습니다. 진행 중인 근무와 이전 근무의 결과는 자동 저장됩니다. 저장된 값이 손상되면 해당 근무만 다시 시작할 수 있어요."])content.append(node("p",t));
+        }else if(type==="help"){
             for(const t of [
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
                 "시간선은 한 번의 근무에서 행동으로 만들어진 결과입니다. 같은 매장에 다시 출근하면 다른 미래를 만들 수 있고, 이전 단서는 기억 노트에 남습니다. 상단 근무 횟수는 시작한 실전 근무의 총 횟수예요.",
@@ -324,13 +359,13 @@ export class UI {
             walkSelect.onchange=()=>{g.data.walkFactor=validWalkFactor(Number(walkSelect.value));g.save();this.render();};
             walkRow.append(node("span","걷기 속도"),walkSelect);
             content.append(turnRow,walkRow,node("p","W/S는 전진·후진, A/D는 좌우 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
-                if(confirm("모든 기억과 기록을 지울까요?")){
+                if(confirm("현재 이야기와 엔딩, 발견 기록, 설정을 모두 지울까요?")){
                     this.resumeOnClose=false;g.resetData();m.close();
                 }
             }));
         }
         if(type==="test"){
-            content.append(node("p","추리 난이도(후보 수)만 변경됩니다. 제한 시간은 45초로 고정됩니다. 같은 매장에서 10회씩 비교하세요."));
+            content.append(node("p","추리 난이도(후보 수)만 변경됩니다. 제한 시간은 45초로 고정됩니다. 같은 매장의 첫 근무를 10회씩 비교하세요."));
             const label=node("label","난이도 설정 (다음 판부터) ","setting");
             const sel=document.createElement("select");
             for(const w of [3,5]){const o=node("option",w===3?"기본 · 후보 3개":"심화 · 후보 5개");o.value=w;sel.append(o);}
@@ -338,7 +373,7 @@ export class UI {
             label.append(sel);content.append(label);
             const table=document.createElement("table");
             for(const row of [["추리 후보","판 수","성공","점수 중앙값","조사 후보 중앙값"],...[3,5].map(w=>{
-                const a=g.data.records.filter(r=>r.stage===g.stage.id&&r.complexity===w&&r.limit===45);
+                const a=g.data.records.filter(r=>r.stage===g.stage.id&&r.complexity===w&&r.limit===45&&r.wait===30&&!r.continued);
                 return [w+"개",a.length+"/10",a.filter(r=>r.result!=="실패").length,median(a.map(r=>r.score)),median(a.map(r=>r.inspections??0))];
             })]){
                 const tr=document.createElement("tr");

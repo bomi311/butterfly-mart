@@ -1,18 +1,19 @@
-import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=8.10";
-import {mergeClear} from "./systems/campaign.js?v=8.10";
+import {newStory,decodeStory} from "./systems/story.js?v=9.0";
+import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=9.0";
+import {mergeClear} from "./systems/campaign.js?v=9.0";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
+    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,wait:30,limit:45,view:"close",tutorialDone:false};
 }
 
 function validRecord(r) {
-    return r && Number.isInteger(r.stage) && r.stage > 0 && r.stage <= 3 &&
+    return r && Number.isInteger(r.stage) && r.stage > 0 && r.stage <= 6 &&
         (r.complexity===undefined||[3,5].includes(r.complexity)) &&
         (r.variant===undefined||[0,1,2].includes(r.variant)) &&
         (r.inspections===undefined||Number.isInteger(r.inspections)&&r.inspections>=0&&r.inspections<=5) &&
-        r.wait===30 && [45,60].includes(r.limit) &&
+        [30,33].includes(r.wait) && [45,60].includes(r.limit) &&
         Number.isFinite(r.score) && r.score >= 0 &&
         Number.isFinite(r.duration) && r.duration >= 0 && r.duration <= r.limit &&
         ["성공","완벽","실패"].includes(r.result) &&
@@ -29,7 +30,7 @@ export function decode(raw) {
         d.best = Number.isFinite(v.best) && v.best >= 0 ? v.best : 0;
         d.wait = 30;
         d.complexity=v.complexity===3?3:5;
-        if(v.attempts&&typeof v.attempts==="object")for(const id of [1,2,3])if(Number.isSafeInteger(v.attempts[id])&&v.attempts[id]>=0)d.attempts[id]=v.attempts[id]%3000;
+        if(v.attempts&&typeof v.attempts==="object")for(const id of [1,2,3,4,5,6])if(Number.isSafeInteger(v.attempts[id])&&v.attempts[id]>=0)d.attempts[id]=v.attempts[id]%3000;
         if(v.clears&&typeof v.clears==="object")for(const id of [1,2,3]){const r=v.clears[id];if(validRecord(r)&&r.stage===id)mergeClear(d.clears,r);}
         d.limit = 45;
         d.view = ["close","eye","third"].includes(v.view)?v.view:"close";
@@ -39,6 +40,7 @@ export function decode(raw) {
         d.turnSpeed = oldTier>=0 ? [60,90,120][oldTier] : validTurnSpeed(v.turnSpeed);
         d.walkFactor = validWalkFactor(v.walkFactor);
         d.tutorialDone = v.tutorialDone === true;
+        d.story=decodeStory(v.story);
         if (v.notes && typeof v.notes === "object") {
             for (const [id, notes] of Object.entries(v.notes)) {
                 if (/^\d+$/.test(id) && Array.isArray(notes)) {

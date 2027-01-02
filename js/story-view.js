@@ -1,0 +1,81 @@
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=9.0";
+const $=id=>document.getElementById(id);
+const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
+const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
+export class StoryView{
+ constructor(game,ui){this.g=game;this.ui=ui;this.page="home";this.sig="";
+  $("home-button").onclick=()=>{
+   if(game.canMove||game.phase==="paused"||game.phase==="inspecting"){
+    if(!confirm("처음 화면으로 돌아갈까요? 현재 근무와 발견한 기록이 저장됩니다."))return;
+   }
+   this.page="home";game.goHome();ui.render();
+  };
+  $("home-button").hidden=false;
+ }
+ show(page){this.page=page;this.sig="";this.ui.render();}
+ choose(){const a=this.g.activeStory;
+  if(a&&["work","travel"].includes(a.phase)&&!confirm("진행 중인 이야기를 끝내고 새로 시작할까요? 이미 발견한 엔딩과 비밀은 남아요."))return;
+  this.show("characters");
+ }
+ render(){
+  const g=this.g,a=g.activeStory,root=$("story-screen"),ended=["ending","dead"].includes(a?.phase)&&["success","failure"].includes(g.phase)&&!g.run?.aftermath?.remaining;
+  const visible=g.phase==="home"||ended;
+  root.hidden=!visible;$("home-button").hidden=g.phase==="home";if(!visible){this.sig="";return;}
+  const page=ended?"result":this.page;
+  const sig=JSON.stringify([page,g.serial,g.story.endings.length,g.story.secrets,a?.phase,a?.ending,a?.store]);
+  if(sig===this.sig)return;this.sig=sig;
+  const panel=$("story-screen-content");panel.replaceChildren();
+  const heading=(title,desc)=>{panel.append(node("h2",title));if(desc)panel.append(node("p",desc,"story-lead"));};
+  const actions=node("div","","story-actions");
+  const back=()=>this.show("home");
+  if(page==="home"){
+   heading("Butterfly Mart","작은 행동이 누군가의 내일을 바꿉니다.");
+   const playing=a&&["work","travel"].includes(a.phase);
+   if(playing)actions.append(button("이어하기",()=>{g.continueStory();this.ui.render();},"primary"));
+   actions.append(button(playing||g.story.endings.length?"새로 시작하기":"게임 시작",()=>this.choose(),playing?"":"primary"));
+   if(g.story.endings.length)actions.append(button("나의 엔딩",()=>this.show("endings")));
+   if(g.story.secrets.length)actions.append(button("나의 비밀 컬렉션",()=>this.show("secrets")));
+   actions.append(button("게임 방법",()=>this.ui.open("help")),button("설정",()=>this.ui.open("settings")));
+   panel.append(actions);
+  }else if(page==="characters"){
+   heading("누구의 이야기를 시작할까요?","캐릭터마다 첫 근무지와 만나는 사람이 달라요.");
+   const cards=node("div","","story-characters");
+   for(const p of availablePeople(g.story)){
+    const card=button("",()=>{g.chooseCharacter(p.id);this.page="home";this.ui.render();},"story-character");
+    const portrait=node("div","","story-portrait");portrait.style.setProperty?.("--uniform",p.color);
+    // A small original badge in the worker's uniform color, not a locked silhouette.
+    const avatar=node("img","","story-avatar");avatar.src="./assets/characters/"+p.id+".png";avatar.alt="";portrait.append(avatar);
+    card.append(portrait,node("strong",p.name),node("small",p.role),node("span",g.stores[p.start].store,"story-shop"),node("p",p.description));
+    cards.append(card);
+   }
+   panel.append(cards);actions.append(button("돌아가기",back));panel.append(actions);
+  }else if(page==="endings"){
+   heading("나의 엔딩","지금까지 직접 만들어낸 이야기입니다.");
+   for(const e of g.story.endings)panel.append(this.endingCard(e));
+   actions.append(button("돌아가기",back));panel.append(actions);
+  }else if(page==="secrets"){
+   heading("나의 비밀 컬렉션","");
+   for(const id of g.story.secrets){const item=SECRETS[id];if(item){const card=node("article","","story-record");card.append(node("h3",item.title),node("p",item.text));panel.append(card);}}
+   actions.append(button("돌아가기",back));panel.append(actions);
+  }else if(page==="result"){
+   const dead=a.phase==="dead",e=g.story.endings.find(e=>e.fingerprint===a.ending);
+   heading(dead?"막다른 길":ENDINGS[e?.key]?.title||"이야기 종료",dead?"두 번의 근무에서 손님과 사건의 연결이 끊겼어요. 새로운 이야기에서 다른 행동을 해 보세요.":ENDINGS[e?.key]?.text);
+   if(e)panel.append(this.endingCard(e,false));
+   else{const list=node("div","","story-record");for(const shift of a.path)list.append(node("p",g.stores[shift.store].store+" · "+shift.reason));panel.append(list);}
+   if(e)panel.append(node("p","나의 엔딩에 기록되었습니다.", "story-lead"));
+   actions.append(button("새 이야기 시작",()=>{g.goHome();this.show("characters");},"primary"),button("처음 화면",()=>{g.goHome();this.show("home");}));panel.append(actions);
+  }
+ }
+ endingCard(e,title=true){
+  const g=this.g,ending=ENDINGS[e.key],card=node("article","","story-record");
+  if(title)card.append(node("h3",ending.title),node("p",ending.text));
+  card.append(node("small",personBy(e.character)?.name+"의 이야기 · "+e.path.map(p=>g.stores[p.store].store).join(" → ")));
+  for(const shift of e.path){
+   const detail=node("details","","story-detail"),summary=node("summary",g.stores[shift.store].store+" · "+(shift.resolved?"사건 해결":"근무 종료"));
+   detail.append(summary,node("p",shift.reason));
+   for(const event of shift.chain.filter(x=>x.text!==shift.reason))detail.append(node("p",event.time+"초 · "+event.text));
+   card.append(detail);
+  }
+  return card;
+ }
+}
