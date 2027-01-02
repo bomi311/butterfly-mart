@@ -81,7 +81,7 @@ assert.equal(signPanel.children[2].disabled,true,"Cannot save without source clu
 game.closeInspection();ui.render();assert.equal(ids.get("inspection").hidden,true);
 console.log("PASS mock DOM sign editor dial, missing-clue gate, close");
 
-// Verify the early ending panel reflects the actual time without waiting for 60 s.
+// Verify the early ending panel reflects the actual time without waiting for 120 s.
 game.start();game.tick(12);game.run.returned=true;game.run.gifted=true;game.run.served.guest=true;
 game.finishIfComplete();ui.render();
 assert.equal(game.phase,"success");assert.equal(ids.get("overlay-title").textContent,"완벽한 시간선");
@@ -260,7 +260,7 @@ assert.equal(storyContents.children.find(e=>e.className==="story-characters").ch
 storyContents.children.find(e=>e.className==="story-characters").children[1].onclick();
 storyUI.render();storyRenderer.draw();assert.equal(storyGame.stageIndex,1);assert.equal(ids.get("story-screen").hidden,true);
 assert.equal(ids.get("episode").textContent,"도현");assert.equal(ids.get("notes").hidden,true);
-for(let n=0;n<45*30+3;n++)storyGame.tick(1/30);
+for(let n=0;n<120*30+3;n++)storyGame.tick(1/30);
 storyUI.render();assert.equal(storyGame.activeStory.phase,"travel");assert.equal(ids.get("overlay").hidden,false);assert.equal(ids.get("start").textContent,"퇴근하기 · 출입구로 이동");
 ids.get("start").onclick();storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
 assert.equal(storyGame.phase,"street");storyUI.render();storyRenderer.draw();debug("mart-v25-street");assert.equal(ids.get("guide-title").textContent,"다음 편의점을 찾아보세요");
@@ -299,14 +299,33 @@ storyGame.goHome();storyUI.storyView.show("home");storyGame.chooseCharacter("yun
 const forceDeadline=()=>{
  if(!storyGame.run.actors.guest)spawn(storyGame,"guest");
  storyGame.run.actors.guest.state="waitStory";storyGame.run.actors.guest.deadline=100;
- storyGame.run.elapsed=44.99;storyGame.tick(.02);storyUI.render();
+ storyGame.run.elapsed=119.99;storyGame.tick(.02);storyUI.render();
  assert(storyGame.run.aftermath?.remaining>0,"reaction is still active");
 };
 forceDeadline();assert.equal(storyGame.phase,"failure");assert.equal(ids.get("overlay").hidden,false);assert.equal(ids.get("overlay-title").textContent,"근무 실패");
-assert.equal(storyGame.elapsed,45);ids.get("start").onclick();assert.equal(storyGame.phase,"offDuty");assert.equal(storyGame.run.aftermath.remaining,0);
+assert.equal(storyGame.elapsed,120);ids.get("start").onclick();assert.equal(storyGame.phase,"offDuty");assert.equal(storyGame.run.aftermath.remaining,0);
 storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
 const fallback=storyGame.availableStores[0];storyGame.navigate("store-"+fallback);for(let n=0;n<65*30&&storyGame.phase==="street"&&storyGame.pending;n++)storyGame.tick(1/30);
 if(storyGame.phase==="street"){if(!storyGame.storeOpen(fallback))storyGame.interact("store-"+fallback);storyGame.interact("store-"+fallback);}
 assert.equal(storyGame.phase,"running");forceDeadline();
 assert.equal(storyGame.activeStory.phase,"dead");assert.equal(ids.get("story-screen").hidden,false);assert(tags(storyContents).includes("막다른 길"));assert(findButton(storyContents,"새 이야기 시작"));
 console.log("PASS immediate shift result and story ending while customer reaction is still playing");
+const intuitiveGame=new Game(defaults());intuitiveGame.enableStory();intuitiveGame.chooseCharacter("dohyun");
+const intuitiveUI=new UI(intuitiveGame),intuitiveRenderer=new Renderer(canvas,ids.get("world-labels"),intuitiveGame);
+intuitiveRenderer.onAction=id=>intuitiveUI.performInteraction(id);
+intuitiveRenderer.onTargetChange=()=>intuitiveUI.renderInteraction();
+const stock=intuitiveGame.point("stock");intuitiveGame.player.x=stock.x;intuitiveGame.player.z=stock.z;
+intuitiveGame.cameraAngle=0;intuitiveRenderer.draw(.15);intuitiveRenderer.draw(.15);intuitiveUI.render();
+assert.equal(ids.get("shift-goals").hidden,false);
+assert.equal(ids.get("warehouse-board").hidden,false);
+assert(ids.get("warehouse-boxes").textContent.includes("코코아"));
+assert.equal(ids.get("time").textContent,"02:00");
+assert.equal(ids.get("world-action").hidden,false);
+assert.equal(ids.get("world-action").dataset.id,"stock");
+const initialBoxes=intuitiveGame.run.inventory.boxes,initialInputs=intuitiveGame.inputCount;
+ids.get("world-action").onclick();
+assert.equal(intuitiveGame.run.inventory.boxes,initialBoxes-1);
+assert.equal(intuitiveGame.inputCount,initialInputs+1);
+assert(ids.get("inventory").textContent.includes("코코아"));
+assert(ids.get("interaction-hint").textContent.includes("손 비우기"));
+console.log("PASS V26 on-object click is one real action with immediately updated fixed bottom prompt and warehouse inventory");

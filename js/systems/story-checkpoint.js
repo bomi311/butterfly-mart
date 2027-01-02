@@ -1,7 +1,7 @@
-import {Player} from "../player.js?v=25";
-import {Inventory} from "../inventory.js?v=25";
-import {actorIds} from "../customers.js?v=25";
-import {caseFor,isPaper} from "../cases.js?v=25";
+import {Player} from "../player.js?v=26";
+import {Inventory} from "../inventory.js?v=26";
+import {actorIds} from "../customers.js?v=26";
+import {caseFor,isPaper} from "../cases.js?v=26";
 const finite=(v,min=-100,max=100)=>Number.isFinite(v)&&v>=min&&v<=max;
 const whole=(v,min=0,max=1000000)=>Number.isInteger(v)&&v>=min&&v<=max;
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -17,15 +17,15 @@ const actorsFields=[...actorFlags,...actorNums,"state","basket","goal","face","w
 export function captureShift(g){
  if(!g.storyMode||g.tutorial||g.activeStory?.phase!=="work"||!g.run||!["running","paused","inspecting"].includes(g.phase))return null;
  const r=g.run;
- return clone({version:1,store:g.stageIndex,variant:g.activeStory.variant,complexity:r.case.complexity,elapsed:r.elapsed,
+ return clone({version:1,store:g.stageIndex,variant:g.activeStory.variant,complexity:r.case.complexity,limit:r.limit,elapsed:r.elapsed,
   player:{x:g.player.x,z:g.player.z,face:g.player.face},pitch:g.cameraPitch,
   inventory:r.inventory,actors:r.actors,present:r.present,arrived:r.arrived,served:r.served,queue:r.queue,
   clues:r.clues,observed:r.observed,taken:r.taken,labelled:r.labelled,sign:r.sign,milestones:r.milestones,mess:r.mess,complaints:r.complaints,
-  guestLeftAt:r.guestLeftAt,notes:r.tutorialNotes,recalled:r.recalled,
+  guestLeftAt:r.guestLeftAt,waterDrunk:r.waterDrunk,restroomUsed:r.restroomUsed,notes:r.tutorialNotes,recalled:r.recalled,
   ...Object.fromEntries([...booleans,...counts].map(k=>[k,r[k]]))});
 }
 export function usableSnapshot(s){
- if(!obj(s)||s.version!==1||!whole(s.store,0,5)||!whole(s.variant,0,2999)||![3,5].includes(s.complexity)||!finite(s.elapsed,0,44.9999999)||!isPoint(s.player)||!finite(s.player.face,-10,10)||!finite(s.pitch,-1.2,.7)||!obj(s.inventory)||!obj(s.actors))return false;
+ if(!obj(s)||s.version!==1||!whole(s.store,0,5)||!whole(s.variant,0,2999)||![3,5].includes(s.complexity)||!finite(s.elapsed,0,119.9999999)||!isPoint(s.player)||!finite(s.player.face,-10,10)||!finite(s.pitch,-1.2,.7)||!obj(s.inventory)||!obj(s.actors))return false;
  const i=s.inventory;
  if(i.revenue!==undefined&&!whole(i.revenue))return false;
  if(!["drinks","snacks","boxes","gifts","money","nextDrop"].every(k=>whole(i[k]))||i.drinks>8||!item(i.hand)||!Array.isArray(i.dropped)||i.dropped.length>100||!i.dropped.every(d=>isPoint(d)&&typeof d.id==="string"&&/^drop-\d+$/.test(d.id)&&item(d.kind)&&d.kind!==null))return false;
@@ -38,8 +38,8 @@ export function usableSnapshot(s){
   if(!isPoint(a)||a.id!==id||!finite(a.speed,.1,20)||!finite(a.face,-10,10)||!finite(a.walk,-100000,100000)||!actorStates.has(a.state)||!finite(a.clearance,0,.8)||(!item(a.basket))||!Array.isArray(a.route)||a.route.length>200||!a.route.every(isPoint)||a.goal!=null&&!isPoint(a.goal))return false;
  }
  if(Object.entries(s.present).some(([id,value])=>value&&!s.actors[id]))return false;
- if(!Array.isArray(s.milestones)||s.milestones.length>100||!s.milestones.every(m=>obj(m)&&typeof m.type==="string"&&typeof m.text==="string"&&finite(m.time,0,60)))return false;
- if(!Array.isArray(s.mess)||s.mess.length>10||!s.mess.every(m=>isPoint(m)&&["trash","broken"].includes(m.kind)&&typeof m.id==="string"&&typeof m.name==="string"&&finite(m.y,0,3)))return false;
+ if(!Array.isArray(s.milestones)||s.milestones.length>100||!s.milestones.every(m=>obj(m)&&typeof m.type==="string"&&typeof m.text==="string"&&finite(m.time,0,120)))return false;
+ if(!Array.isArray(s.mess)||s.mess.length>10||!s.mess.every(m=>isPoint(m)&&["trash","broken","opening","closing"].includes(m.kind)&&typeof m.id==="string"&&typeof m.name==="string"&&finite(m.y,0,3)))return false;
  if(!Array.isArray(s.complaints)||s.complaints.length>30||!s.complaints.every(m=>obj(m)&&actorIds.includes(m.id)&&typeof m.name==="string"&&typeof m.text==="string"))return false;
  if(!Array.isArray(s.notes)||s.notes.length>100||s.notes.some(n=>typeof n!=="string"||n.length>500))return false;
  return true;
@@ -60,13 +60,14 @@ export function restoreShift(g,s){
  for(const [id,a] of Object.entries(s.actors)){
   const actor=new Player(a.x,a.z,a.speed);
   for(const k of actorsFields)if(Object.hasOwn(a,k))actor[k]=clone(a[k]); 
+  if(id==="guest"&&Number.isFinite(actor.deadline))actor.deadline+=Math.max(0,r.limit-(s.limit??45));
   if(a.state==="leaving")actor.bounds={...actor.bounds,maxZ:7.1};
   actors[id]=actor;
  }
  const fields=["present","arrived","served","queue","clues","observed","taken","labelled","milestones","mess","complaints",...booleans,...counts];
  for(const k of fields)r[k]=clone(s[k]);
- r.case=c;r.inventory=i;r.actors=actors;r.elapsed=s.elapsed;r.sign=c.kind==="sign"?clone(s.sign):null;r.tutorialNotes=clone(s.notes);
- if(finite(s.guestLeftAt,0,45))r.guestLeftAt=s.guestLeftAt;
+ r.waterDrunk=whole(s.waterDrunk)?s.waterDrunk:0;r.restroomUsed=whole(s.restroomUsed)?s.restroomUsed:0;r.case=c;r.inventory=i;r.actors=actors;r.elapsed=s.elapsed;r.sign=c.kind==="sign"?clone(s.sign):null;r.tutorialNotes=clone(s.notes);
+ if(finite(s.guestLeftAt,0,120))r.guestLeftAt=s.guestLeftAt;
  if(obj(s.recalled))r.recalled=Object.fromEntries(Object.entries(s.recalled).filter(([k,v])=>actorIds.includes(k)&&v===true));
  p.x=s.player.x;p.z=s.player.z;p.face=s.player.face;g.cameraPitch=s.pitch;g.pending=null;g.inspection=null;g.phase="running";return true;
 }

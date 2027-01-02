@@ -1,11 +1,12 @@
-import {Game} from "./game.js?v=25";
-import {Renderer} from "./renderer.js?v=25";
-import {UI} from "./ui.js?v=25";
-import {InputController} from "./input.js?v=25";
-import {GameAudio} from "./audio.js?v=25";
+import {Game} from "./game.js?v=26";
+import {Renderer} from "./renderer.js?v=26";
+import {UI} from "./ui.js?v=26";
+import {InputController} from "./input.js?v=26";
+import {GameAudio} from "./audio.js?v=26";
 const game=new Game();game.enableStory();
 const renderer=new Renderer(document.getElementById("world"),document.getElementById("world-labels"),game);
 const ui=new UI(game),input=new InputController(game,ui,renderer);
+renderer.onAction=id=>ui.performInteraction(id);renderer.onTargetChange=()=>ui.renderInteraction();
 const sound=new GameAudio(game);
 document.addEventListener("pointerdown",()=>sound.unlock(),{once:true});
 document.addEventListener("keydown",()=>sound.unlock(),{once:true});

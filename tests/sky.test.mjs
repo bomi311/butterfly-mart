@@ -47,7 +47,7 @@ assert.equal(bright[3],255);assert.equal(dark[3],255);assert(bright[0]>dark[0]*2
 console.log("PASS actual Canvas rendered outdoor polygons become darker at night");
 
 // A live character walks through the door using WASD, with E used at the next store.
-const walk=new Game(defaults());walk.enableStory();walk.chooseCharacter("yuna");walk.tick(45);assert(walk.depart());
+const walk=new Game(defaults());walk.enableStory();walk.chooseCharacter("yuna");walk.tick(120);assert(walk.depart());
 walk.player.x=EXIT.x;walk.player.z=6.0;walk.cameraAngle=Math.PI;
 walk.interact("exit");assert.equal(walk.pending,null);assert.equal(walk.player.route.length,0);
 for(let i=0;i<40&&walk.phase==="offDuty";i++)walk.tick(1/60,new Set(["w"]));

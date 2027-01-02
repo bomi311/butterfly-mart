@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#0b1221">
     <title>Butterfly Mart</title>
     <link rel="icon" href="./assets/emblem.png" type="image/png">
-    <link rel="stylesheet" href="./css/style.css?v=25">
-    <link rel="stylesheet" href="./css/game.css?v=25">
-    <link rel="stylesheet" href="./css/finale.css?v=25">
-    <link rel="stylesheet" href="./css/story.css?v=25">
-    <link rel="stylesheet" href="./css/theme.css?v=25">
+    <link rel="stylesheet" href="./css/style.css?v=26">
+    <link rel="stylesheet" href="./css/game.css?v=26">
+    <link rel="stylesheet" href="./css/finale.css?v=26">
+    <link rel="stylesheet" href="./css/story.css?v=26">
+    <link rel="stylesheet" href="./css/theme.css?v=26">
 </head>
 <body>
     <header class="header">
@@ -40,12 +40,12 @@
                 </div>
                 <div class="timer">
                     <small>남은 근무 시간</small>
-                    <strong id="time">00:45</strong>
+                    <strong id="time">02:00</strong>
                     <div class="progress"><div id="time-bar"></div></div>
                 </div>
                 <div class="stat"><small>근무 횟수</small><strong id="loop">0</strong></div>
                 <div class="stat" id="revenue-stat"><small>가게 매출 / 목표</small><strong id="money">₩0 / ₩3,000</strong></div>
-                <div class="stat" id="wallet-stat"><small>내 지갑</small><strong id="wallet">₩0</strong></div>
+                <div class="stat" id="wallet-stat"><small>알바비 · 거리 자판기</small><strong id="wallet">₩0</strong></div>
                 <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
             </div>
             <div class="game-viewport" id="viewport">
@@ -57,13 +57,15 @@
                     <span id="sky-cloud-4" class="sky-cloud" hidden></span><span id="sky-cloud-5" class="sky-cloud" hidden></span>
                 </div>
                 <canvas id="world" aria-label="3D 편의점 매장"></canvas>
-                <div id="world-labels"></div>
+                <div id="world-labels"><button type="button" id="world-action" hidden></button></div>
                 <div id="crosshair" aria-hidden="true" hidden>+</div>
                 <div class="location-badge" id="store-name">밤비마트</div>
                 <section id="guide-card" class="guide-card" hidden>
                     <small id="guide-label"></small>
                     <strong id="guide-title"></strong>
                     <p id="guide-text"></p>
+                    <div id="shift-goals" hidden><div id="goal-checkout"></div><div id="goal-case"></div><div id="goal-kindness"></div></div>
+                    <small id="goal-optional" hidden></small>
                     <div id="case-progress" class="case-progress" hidden><span id="progress-claim">발견</span><span id="progress-evidence">조사</span><span id="progress-action">해결</span></div>
                     <p id="guide-target" hidden></p>
                 </section>
@@ -71,6 +73,7 @@
                 <div class="minimap" id="minimap" aria-label="편의점 안내도">
                     <div class="map-title"><span id="map-heading">매장 안내도</span><button id="map-toggle" aria-label="지도 접기">접기 −</button></div>
                     <div id="map-floor" class="map-floor"></div>
+                    <section id="warehouse-board" hidden><strong>창고 재고</strong><p id="warehouse-boxes"></p><p id="warehouse-reserved"></p><small>상자 1개 → 음료 3개 보충</small></section>
                     <div id="map-shortcuts" class="map-shortcuts"><span id="map-window">창문 안내문</span><span id="map-delivery" hidden>물류 하역장</span></div>
                 </div>
                 <div class="subtitle" id="subtitle" hidden role="status">
@@ -83,8 +86,9 @@
                         <div class="hand-metrics" id="hand-metrics"><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small></div>
                         <button id="inspect-held" hidden>Q · 든 물건 조사</button>
                     </div>
-                    <div id="interaction-hint">WASD 이동 · ←/→ 회전</div>
+                    <button type="button" id="interaction-hint" disabled>WASD 이동 · ←/→ 회전</button>
                     <div class="view-controls">
+                        <button id="mouse-look" title="마우스만 움직여 시점 회전 · Esc 해제">마우스 시점</button>
                         <button id="view-mode" title="근접 / 눈높이 / 넓은 시점 전환">V · 근접 시점</button>
                         <button id="rotate-left" title="왼쪽으로 5도 회전" aria-label="왼쪽으로 5도 회전">↶</button>
                         <button id="rotate-right" title="오른쪽으로 5도 회전" aria-label="오른쪽으로 5도 회전">↷</button>
@@ -180,6 +184,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=25"></script>
+    <script type="module" src="./js/main.js?v=26"></script>
 </body>
 </html>

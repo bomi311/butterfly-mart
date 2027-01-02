@@ -1,20 +1,23 @@
-import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=25";
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=25";
-import {STAGES} from "./stages/index.js?v=25";
-import {LOAD} from "./systems/chores.js?v=25";
-import {Mesh} from "./mesh.js?v=25";
-import {makeStore,product} from "./store-art.js?v=25";
-import {person,prop,shadow,viewmodel} from "./characters.js?v=25";
-import {actorIds} from "./customers.js?v=25";
-import {Camera,segmentBox} from "./camera.js?v=25";
-import {Graphics} from "./graphics.js?v=25";
-import {skyAt,SkyView} from "./sky.js?v=25";
-import {labelVisible} from "./label-visibility.js?v=25";
+import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=26";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=26";
+import {STAGES} from "./stages/index.js?v=26";
+import {LOAD} from "./systems/chores.js?v=26";
+import {Mesh} from "./mesh.js?v=26";
+import {makeStore,product} from "./store-art.js?v=26";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=26";
+import {actorIds} from "./customers.js?v=26";
+import {Camera,segmentBox} from "./camera.js?v=26";
+import {Graphics} from "./graphics.js?v=26";
+import {skyAt,SkyView} from "./sky.js?v=26";
+import {labelVisible} from "./label-visibility.js?v=26";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
         this.labels=labels;this.game=game;this.graphics=new Graphics(canvas);this.canvas=this.graphics.canvas;
         this.camera=new Camera();this.lastStage=0;this.labelMap=new Map();this.labelStates=new Map();this.labelSerial=-1;
+        this.actionButton=document.getElementById("world-action");
+        this.regions=[];this.pointer=null;
+        if(this.actionButton)this.actionButton.onclick=()=>{const id=this.actionButton.dataset.id;if(id&&!this.actionButton.disabled)(this.onAction||((id)=>game.interact(id)))(id);};
         this.sky=new SkyView(document.getElementById("sky"),document.getElementById("sky-sun"),document.getElementById("sky-moon"),document.getElementById("sky-stars"),Array.from({length:6},(_,i)=>document.getElementById("sky-cloud-"+i)).filter(Boolean));
         this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(this.canvas.parentElement);this.resize();
     }
@@ -74,12 +77,13 @@ export class Renderer{
         const gifts=r?.inventory.gifts??1;
         if(gifts>0){
             if((s.template??s.id)===3)prop(m,"gift",l.hot.x,1.26,l.hot.z-.39,s);
-            else prop(m,"gift",-7.02,(s.template??s.id)===1?1.12:1.02,2.08,s);
+            else if((s.template??s.id)===1)prop(m,"gift",-7.37,.61,2.03,s);
+            else prop(m,"gift",-7.02,1.02,2.08,s);
         }
         const coffee=l.coolers.find(o=>o.id==="coffee"),drinks=r?.inventory.drinks??[0,2,1][(g.stage.template??g.stage.id)-1];
         for(let j=0;j<Math.min(6,drinks);j++)product(m,"coffee",coffee.x-coffee.w/2+.28+j*.28,1.64,coffee.z+.70,["#b17b51","#a87555","#c59b77"][(s.template??s.id)-1]);
         // Actual stock boxes on the accessible surface, not a generic invisible action.
-        for(let j=0;j<Math.min(r?.inventory.boxes??4,4);j++)prop(m,"box",-7.33+j*.44,1.36,-5.04,s);
+        for(let j=0;j<Math.min(r?.inventory.boxes??4,8);j++)prop(m,"box",-7.56+(j%4)*.55,1.36+Math.floor(j/4)*.41,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
         const avatar={...g.player,hair:g.character?.hair,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot};
         const foreground=new Mesh();foreground.lightMode=m.lightMode;
@@ -111,7 +115,7 @@ export class Renderer{
     drawLabels(dt=.04){
         const g=this.game,r=g.run,points=[...g.points(),...(g.scene==="store"&&!g.travelling?actorIds.flatMap(id=>{const a=r?.present[id]&&r.actors[id];return a?.state==="leaving"&&r.bubbles[id]?.until>g.elapsed?[{id,...g.info(id),x:a.x,z:a.z,y:2.13,state:"leaving"}]:[]}):[])],signs=g.scene==="street"?this.street.signs:g.travelling?[{...EXIT,id:"exit-sign",target:"exit",text:"퇴근 · 출입구",type:"street-shop"}]:[...this.store.signs,...(g.patioOpen?[{id:"patio-delivery-sign",target:"delivery",text:"물류 하역장",x:LOAD.x,y:1.6,z:LOAD.z,type:"street-shop"},{id:"patio-border",text:"근무 구역 · 퇴근 후 해제",x:1.25,y:2.25,z:10.35,type:"boundary"}]:[])];
         if(this.labelSerial!==g.serial){
-            this.labelSerial=g.serial;this.labelStates.clear();
+            this.labelSerial=g.serial;this.labelStates.clear();g.setHover(null);this.pointer=null;
             for(const e of this.labelMap.values())e.remove();this.labelMap.clear();
         }
         const ids=new Set([...points,...signs].map(p=>p.id));
@@ -123,11 +127,12 @@ export class Renderer{
         const inFrame=(q,shown)=>q.visible&&q.x>(shown?-20:28)&&q.x<this.cssW-(shown?-20:28)&&q.y>(shown?-16:28)&&q.y<this.cssH-(shown?6:48);
         const behind=q=>!q.visible||!Number.isFinite(q.x)||!Number.isFinite(q.y);
         const setHidden=(e,hidden)=>{if(e.hidden!==hidden)e.hidden=hidden;};
+        this.regions=[];
         const place=(e,q)=>{
             // Fixed-sized text at whole-pixel coordinates does not pulse as depth changes.
             const left=Math.round(Math.max(12,Math.min(this.cssW-12,q.x)))+"px",top=Math.round(Math.max(14,Math.min(this.cssH-20,q.y)))+"px";
-            if(e.style.left!==left)e.style.left=left;
-            if(e.style.top!==top)e.style.top=top;
+            if(!e.style.left||Math.abs(parseFloat(e.style.left)-parseFloat(left))>=3)e.style.left=left;
+            if(!e.style.top||Math.abs(parseFloat(e.style.top)-parseFloat(top))>=3)e.style.top=top;
         };
         // One permanent label per fixture. The fallback never alternates with
         // its sign when the latter gets close to the viewport edge.
@@ -149,10 +154,13 @@ export class Renderer{
             setHidden(e,!visible);if(!visible)continue;
             const stock=p.type==="coffee"?(r?.inventory.drinks??[0,2,1][(g.stage.template??g.stage.id)-1]):null;
             const boxes=p.type==="stock-box"?(r?.inventory.boxes??4):null;
-            const label=r?.inventory.hand==="delivery-box"&&p.target==="stock"?"창고 · 물류 상자 적재":boxes!==null?p.text+" · "+(boxes===0?"재고 없음":boxes+"상자"):stock===null?p.text:p.text+(stock===0?" · 품절":" · "+stock+"개");
+            const reserved=p.id==="sign-reserved"?r?.case.papers.filter(doc=>!r.taken[doc.id]).length:null;
+            const label=reserved!=null?p.text+" · "+reserved+"개":r?.inventory.hand==="delivery-box"&&p.target==="stock"?"창고 · 물류 상자 적재":boxes!==null?p.text+" · "+(boxes===0?"재고 없음":boxes+"상자"):stock===null?p.text:p.text+(stock===0?" · 품절":" · "+stock+"개");
             if(e.textContent!==label)e.textContent=label;
             place(e,q);
             e.classList.toggle("empty",stock===0||boxes===0);
+            if(p.target&&!p.wayfinding){let id=p.target;if(id==="stock"&&r?.inventory.hand==="delivery-box")id="delivery-stock";if(id==="lost"&&(g.stage.template??g.stage.id)===1&&g.point("evidence"))id="evidence";
+                if(g.point(id))this.regions.push({id,x:parseFloat(e.style.left),y:parseFloat(e.style.top),anchor:true});}
         }
         for(const p of points){
             // A nearby fixture already has its own sign. Do not stack a second
@@ -161,7 +169,7 @@ export class Renderer{
             if(!e){e=document.createElement("span");e.className="world-label";e.dataset.id=p.id;this.labels.append(e);this.labelMap.set(p.id,e);}
             const actor=actorIds.includes(p.id)||p.streetActor,x=p.visualX??p.x,z=p.visualZ??p.z,y=p.y||1.6;
             const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player),state=stateFor(p.id);
-            const speech=actor&&r?.bubbles[p.id],bubble=speech&&speech.until>g.elapsed?speech.text:"";
+            const bubble=""; // Dialogue stays in the fixed subtitle panel.
             const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation==="stock"?"stockSide":g.stage.itemLocation,decoy:(g.stage.template??g.stage.id)===1?"counter":"lost"})[p.id]||"";
             const radius=p.id.startsWith("street-")?8.0:isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
             const duplicate=signedTargets.has(p.id);
@@ -170,6 +178,7 @@ export class Renderer{
             const visible=labelVisible(state,wanted,dt,behind(q)||duplicate);
             setHidden(e,!visible);if(!visible)continue;
             place(e,q);
+            if(g.point(p.id))this.regions.push({id:p.id,x:parseFloat(e.style.left),y:parseFloat(e.style.top),anchor:true});
             e.classList.toggle("actor-label",actor);e.classList.toggle("evidence-label",isPaper);
             const label=actor?p.name+(p.state==="queue"?" · 계산 대기":p.state==="eating"?" · 취식 중":p.state==="argue"?" · 항의 중":p.state==="leaving"?" · 퇴장 중":""):p.name;
             if(e.dataset.label!==label||e.dataset.bubble!==bubble){
@@ -178,7 +187,33 @@ export class Renderer{
                 if(bubble){const b=document.createElement("span");b.className="speech-bubble";b.textContent=bubble;e.append(b);}
             }
         }
+        // Visible labels and the projected surfaces immediately below them are selectable.
+        if(this.pointer){
+            const {x,y}=this.pointer;
+            const ranked=this.regions.filter(p=>Math.abs(p.x-x)<85&&Math.abs(p.y-y+20)<64).map(p=>({...p,d:Math.hypot(p.x-x,p.y+20-y)})).sort((a,b)=>a.d-b.d);
+            const old=ranked.find(p=>p.id===g.hoverId),hit=old&&ranked[0]&&old.d<ranked[0].d+12?old:ranked[0];
+            g.setHover(hit?.id??null);
+        }
+        const p=g.interactionTarget(),ready=g.canInteract(p),b=this.actionButton;
+        if(b){
+            const anchors=p?this.regions.filter(q=>q.id===p.id):[];
+            const a=anchors.sort((a,b)=>Math.hypot(a.x-this.cssW/2,a.y-this.cssH/2)-Math.hypot(b.x-this.cssW/2,b.y-this.cssH/2))[0];
+            const show=!!a&&g.canMove&&(ready||g.hoverId===p?.id);
+            const state=stateFor("action-"+(p?.id||"none"));
+            if(b.dataset.id!==p?.id){state.visible=show;state.pending=0;}
+            const visible=labelVisible(state,show,dt,!p||!g.canMove||(!ready&&g.hoverId!==p.id));
+            b.hidden=!visible;
+            if(visible){
+                b.dataset.id=p.id;b.disabled=!ready||p.id==="exit";
+                const label=!ready?"가까이 이동":p.id==="exit"?"W · 출입구 통과":"E · "+g.hint(p.id);
+                if(b.textContent!==label)b.textContent=label;
+                if(a)place(b,{x:Math.max(110,Math.min(this.cssW-110,a.x)),y:Math.min(this.cssH-56,a.y+26)});
+            }
+        }
+        this.onTargetChange?.();
     }
+    setPointer(x,y){this.pointer={x,y};}
+    clearPointer(){this.pointer=null;this.game.setHover(null);}
     pick(x,y){
         let best=null,d=43;
         for(const p of this.game.points()){

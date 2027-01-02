@@ -1,5 +1,6 @@
-import {WORLD_SCALE} from "./street.js?v=25";
-import {product} from "./store-art.js?v=25";
+import {characterHead} from "./character-head.js?v=26";
+import {WORLD_SCALE} from "./street.js?v=26";
+import {product} from "./store-art.js?v=26";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,hair=p.hair||"#59453f",bob=Math.abs(Math.sin(p.walk||p.pivot||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";
@@ -24,37 +25,36 @@ export function person(m,p,c,isPlayer=false){
     at(.30,.63,0,.105,.22,.10,c);
     at(-.31,.44,.02,.10,.10,.10,"#efc2a1");
     at(.31,.44,.02,.10,.10,.10,"#efc2a1");
-    at(0,1.21,0,.35,.38,.32,"#efc2a1");
-    at(0,1.43,-.055,.36,.21,.33,hair);
-    // Distinct nape makes the rear of the avatar unmistakable in follow view.
-    at(0,1.26,-.23,.30,.24,.14,hair);
-    at(-.27,1.31,-.06,.10,.21,.22,hair);
-    at(.27,1.31,-.06,.10,.21,.22,hair);
-    at(-.13,1.23,.285,.039,.05,.028,"#2d4541");
-    at(.13,1.23,.285,.039,.05,.028,"#2d4541");
-    at(0,1.13,.31,.04,.023,.018,"#b87567");
+    const headPoint=(a,y,b)=>[x+(a*cy+b*sy)/WORLD_SCALE,(seated?y*height-.34:y*height)+bob,z+(-a*sy+b*cy)/WORLD_SCALE];
+    const headNormal=(a,y,b)=>[a*cy+b*sy,y,-a*sy+b*cy];
+    characterHead(m,headPoint,headNormal,hair);
     if(isPlayer){
         at(0,.58,.18,.23,.22,.07,"#f0d9ae");
         at(-.145,.77,-.18,.045,.14,.045,"#f0d9ae");
         at(.145,.77,-.18,.045,.14,.045,"#f0d9ae");
         at(0,.50,-.21,.18,.045,.035,"#f0d9ae");
         at(0,.55,.25,.08,.045,.035,"#729e85");
-        at(0,1.55,0,.35,.10,.31,c);
-        at(0,1.51,.20,.26,.035,.17,c);
+
     }
 }
 
 export function prop(m,kind,x,y,z,s){
     if(kind==="box"||kind==="delivery-box"){
         m.box(x,y,z,.55,.39,.43,(s.template??s.id)===2?"#8f5a3c":"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
-        if((s.template??s.id)===2){m.box(x,y,z+.219,.36,.18,.012,"#f0d9ac");m.box(x,y,z+.229,.16,.055,.009,"#86563d");}
+        m.box(x,y,z+.219,.36,.18,.012,"#f0d9ac");m.box(x,y,z+.229,.16,.055,.009,kind==="delivery-box"?"#547b9c":["#9c6748","#86563d","#6c8b67"][(s.template??s.id)-1]);
     }else if((s.template??s.id)===2&&kind.startsWith("paper-")){
         m.box(x,y+.11,z,.26,.23,.24,"#f0d8ac");m.box(x,y+.233,z,.27,.045,.25,"#ffffe8");m.box(x,y+.259,z,.06,.015,.24,"#b68ea9");
     }else if(kind==="lost"||kind==="decoy"||kind.startsWith("paper-")){
         m.box(x,y,z,.25,.045,.23,["#7da9d5","#edc25e","#8dbf94"][(s.template??s.id)-1]);
         m.box(x,y+.028,z,.16,.013,.11,"#fff1cc");
     }else if(kind==="gift"&&(s.template??s.id)===1){
-        m.box(x,y,z,.045,.57,.045,"#e5d2a7");m.sphere(x,y+.245,z,.21,.09,.21,"#d7e3c7");
+        // Folded transparent umbrella: long tip, folded pale canopy, hooked handle.
+        m.cylinder(x,y,z,.014,.014,.79,"#495d70",8);
+        m.cylinder(x,y-.13,z,.077,.019,.49,"#d2e5eb",10);
+        m.cylinder(x,y+.105,z,.080,.078,.042,"#668aa8",10);
+        m.box(x,y+.42,z,.033,.10,.033,"#32465b");
+        m.box(x+.055,y+.475,z,.12,.032,.033,"#32465b");
+        m.box(x+.105,y+.433,z,.033,.085,.033,"#32465b");
     }else if(kind==="gift"){
         m.box(x,y,z,.25,.21,.22,"#e4b587");m.box(x,y+.12,z,.23,.035,.20,"#f6e0b6");
     }else if(kind==="snack"||kind==="paidSnack")product(m,"snacks",x,y,z,"#e6ae83");

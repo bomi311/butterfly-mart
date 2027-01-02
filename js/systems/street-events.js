@@ -1,5 +1,5 @@
-import {streetDoor,STREET_ORIGINS} from "../street.js?v=25";
-import {balance,PACK_PRICE,won} from "./economy.js?v=25";
+import {streetDoor,STREET_ORIGINS} from "../street.js?v=26";
+import {balance,PACK_PRICE,won} from "./economy.js?v=26";
 export const ENCOUNTERS=[
  {name:"소매치기 소동",person:"지갑을 잃어버린 주민",object:"떨어진 지갑",color:"#996579",reward:500,ask:"지갑을 누가 가져간 것 같아요… 혹시 주변에 떨어져 있나요?",thanks:"제 지갑이 맞아요! 정말 고마워요."},
  {name:"떨어진 장바구니",person:"장바구니를 찾는 주민",object:"장바구니",color:"#c2a16c",reward:300,ask:"장바구니를 놓쳤어요. 주변을 좀 봐 주시겠어요?",thanks:"덕분에 장바구니를 찾았어요. 고마워요!"},

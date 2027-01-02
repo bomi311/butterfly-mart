@@ -19,7 +19,7 @@ export function layoutFor(s){
         shelf("noodles","컵라면 · 즉석식품",lanes[0],-.75+shift,1.28,3.05,"noodles"),
         shelf("snacks","과자 · 초콜릿",lanes[1],-.75-shift,1.28,3.05,"snacks"),
         shelf("supplies","생활용품 · 위생",lanes[2],-.75+shift,1.28,2.95,"supplies"),
-        shelf("gift","우산 · 계절상품",-7.36,1.25,1.12,2.25,"gift"),
+        shelf("gift",(s.template??s.id)===1?"우산꽂이 · 투명 우산":(s.template??s.id)===2?"손난로 · 계절상품":"생활 · 계절상품",-7.36,1.25,1.12,2.25,"gift"),
         shelf("bread","빵 · 디저트",-2.14,3.65,2.30,1.03,"bread")
     ];
     // Each branch has a different product placement, not just recoloured walls.
@@ -40,7 +40,11 @@ export function layoutFor(s){
     const stockSide={id:"stockSide",x:-7.83,z:(s.template??s.id)===2?-3.54:-3.98,w:.75,d:1.35,height:1.36,type:"stockSide"};
     const bench={id:"bench",x:-6.02,z:5.51,w:2.00,d:.82,height:.85,type:"bench"};
     const hot={id:"hot",x:-7.52,z:4.49,w:.96,d:1.46,height:1.23,type:"hot"};
+    const water={id:"water",x:3.48,z:5.76,w:.57,d:.43,height:1.18,type:"water"};
+    const restroom={id:"restroom",x:7.40,z:5.65,w:1.28,d:.72,height:2.32,type:"restroom"};
     const points={
+        water:{name:"직원용 생수대",x:3.48,z:5.05,y:1.28,visualX:water.x,visualZ:water.z},
+        restroom:{name:"직원 화장실",x:7.40,z:4.95,y:1.55,visualX:restroom.x,visualZ:restroom.z},
         stock:{name:s.drink+" 재고 상자",x:-6.65,z:-4.60,y:1.43},
         fridge:{name:s.drink+" 진열대",x:coffee.x,z:-4.33,y:1.68},
         counter:{name:"계산대",...CASHIER,y:1.56},
@@ -53,10 +57,10 @@ export function layoutFor(s){
     const spread=s.itemLocation==="stock"?.36:.31;
     const documents=[-spread,0,spread,-spread/2,spread/2].map((offset,i)=>({...item,x:s.itemLocation==="counter"?item.x+offset:item.x+(i>2?.18:0),z:s.itemLocation==="counter"?item.z:item.z+offset}));
     return {bounds:BOUNDS,entrance:ENTRANCE,cashier:CASHIER,queue:QUEUE_POINTS,stockDoor:STOCK_DOOR,
-        shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,points,item,documents,
+        shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,water,restroom,points,item,documents,
         guestWait:{x:-3.3,z:4.94},finderWait:{x:5.1,z:.57},customerSnack:{x:snacks.x+snacks.w/2+.26,z:snacks.z+.55},
-        fixtures:[...shelves,...coolers,counter,lost,stock,stockSide,bench,hot],
-        obstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot],
-        customerObstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,
+        fixtures:[...shelves,...coolers,counter,lost,stock,stockSide,bench,hot,water,restroom],
+        obstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,water,restroom],
+        customerObstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,water,restroom,
             {x:-6.44,z:-2.56,w:2.3,d:.20},{x:6.62,z:4.18,w:3.04,d:2.2}]};
 }

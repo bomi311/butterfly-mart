@@ -77,7 +77,7 @@ for(let k=0;k<3;k++){
     assert.equal(g.data.records[0].duration,t);
     const notes=g.notes.length;g.start();assert.equal(g.notes.length,notes);assert.equal(g.run.inventory.money,0);assert.equal(g.elapsed,0);
     assert.equal(g.run.inventory.drinks,[0,2,1][k]);assert.equal(g.run.queue.length,0);
-    advance(g,61);assert.equal(g.phase,"failure");g.start();assert.equal(g.phase,"running");assert.equal(g.elapsed,0);
+    advance(g,121);assert.equal(g.phase,"failure");g.start();assert.equal(g.phase,"running");assert.equal(g.elapsed,0);
     assert.equal(decode(JSON.stringify(g.data)).records.length,2);
 }
 const absent=new Game(defaults());absent.start();absent.moveTo(-1.9,1.8);
@@ -130,7 +130,7 @@ console.log("PASS 600 seconds simulated time and ten consecutive rounds");
 
 // If only the case is solved, optional goals remain available; no early finish.
 const partial=new Game(defaults());partial.start();partial.run.returned=true;partial.finishIfComplete();assert.equal(partial.phase,"running");
-advance(partial,61);assert.equal(partial.phase,"success");assert.equal(partial.run.result.result,"성공");assert.equal(partial.data.records[0].duration,45);
+advance(partial,121);assert.equal(partial.phase,"success");assert.equal(partial.run.result.result,"성공");assert.equal(partial.data.records[0].duration,120);
 console.log("PASS partial success remains playable until the deadline");
 
 // Evidence exists and is reachable before any courier arrives. No cocoa checkout required.

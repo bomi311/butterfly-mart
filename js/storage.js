@@ -1,11 +1,11 @@
-import {newStory,decodeStory} from "./systems/story.js?v=25";
-import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=25";
-import {mergeClear} from "./systems/campaign.js?v=25";
+import {newStory,decodeStory} from "./systems/story.js?v=26";
+import {DEFAULT_TURN_SPEED,validTurnSpeed,DEFAULT_WALK_FACTOR,validWalkFactor} from "./movement.js?v=26";
+import {mergeClear} from "./systems/campaign.js?v=26";
 export const KEY = "butterfly-mart-v7";
 const LEGACY_KEYS=["butterfly-mart-v5","butterfly-mart-v4","butterfly-mart-v3","butterfly-mart-v2","butterfly-mart-v1"];
 
 export function defaults() {
-    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:45,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true,turnDefault135:true};
+    return {version:1,story:newStory(),stage:0,loops:0,best:0,notes:{},records:[],clears:{},attempts:{},complexity:5,turnSpeed:DEFAULT_TURN_SPEED,walkFactor:DEFAULT_WALK_FACTOR,reduced:false,musicEnabled:true,effectsEnabled:true,musicVolume:35,effectsVolume:65,wait:30,limit:120,view:"close",tutorialDone:false,tutorialPromptSeen:false,turnDefault120:true,turnDefault135:true};
 }
 
 function validRecord(r) {
@@ -13,7 +13,7 @@ function validRecord(r) {
         (r.complexity===undefined||[3,5].includes(r.complexity)) &&
         (r.variant===undefined||[0,1,2].includes(r.variant)) &&
         (r.inspections===undefined||Number.isInteger(r.inspections)&&r.inspections>=0&&r.inspections<=5) &&
-        [30,33].includes(r.wait) && [45,60].includes(r.limit) &&
+        [30,33,36].includes(r.wait) && [45,60,120].includes(r.limit) &&
         Number.isFinite(r.score) && r.score >= 0 &&
         Number.isFinite(r.duration) && r.duration >= 0 && r.duration <= r.limit &&
         ["성공","완벽","실패"].includes(r.result) &&
@@ -32,7 +32,7 @@ export function decode(raw) {
         d.complexity=v.complexity===3?3:5;
         if(v.attempts&&typeof v.attempts==="object")for(const id of [1,2,3,4,5,6])if(Number.isSafeInteger(v.attempts[id])&&v.attempts[id]>=0)d.attempts[id]=v.attempts[id]%3000;
         if(v.clears&&typeof v.clears==="object")for(const id of [1,2,3]){const r=v.clears[id];if(validRecord(r)&&r.stage===id)mergeClear(d.clears,r);}
-        d.limit = 45;
+        d.limit = 120;
         d.view = ["close","eye","third"].includes(v.view)?v.view:"close";
         d.reduced = v.reduced === true;
         d.musicEnabled = v.musicEnabled !== false;
@@ -69,7 +69,7 @@ export function load() {
         // Preserve progress/preferences; leave the older test records untouched.
         const previous=localStorage.getItem("butterfly-mart-v6.2")??localStorage.getItem("butterfly-mart-v6.1")??localStorage.getItem("butterfly-mart-v6");
         if(previous!==null){
-            const next=decode(previous);next.records=[];next.limit=45;next.view="close";next.best=0;
+            const next=decode(previous);next.records=[];next.limit=120;next.view="close";next.best=0;
             localStorage.setItem(KEY,JSON.stringify(next));return next;
         }
         // Preserve preferences; old case clues and scores do not match the new investigation.

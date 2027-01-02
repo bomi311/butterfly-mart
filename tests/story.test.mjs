@@ -61,9 +61,9 @@ assert.deepEqual(g.story.endings[0].path.map(x=>x.store),[0,1,5]);
 assert.equal(decode(JSON.stringify(g.data)).story.endings[0].key,"midnight");
 g.goHome();assert(g.chooseCharacter("jun"));assert.equal(g.stageIndex,4);assert.equal(g.story.endings.length,1);solve(g);assert(g.availableStores.includes(0)||g.availableStores.includes(2));console.log("PASS secret path, real travel, secret ending, new character and persistent discoveries");
 // Two distinctly neglected shifts cause a dead end, not an ending or deletion.
-const failed=fresh();failed.chooseCharacter("yuna");until(failed,()=>failed.phase==="failure",46);until(failed,()=>!failed.run.aftermath?.remaining,8);
+const failed=fresh();failed.chooseCharacter("yuna");until(failed,()=>failed.phase==="failure",121);until(failed,()=>!failed.run.aftermath?.remaining,8);
 assert.equal(failed.activeStory.phase,"travel");assert.deepEqual(failed.availableStores,[4]);travel(failed,4);
-until(failed,()=>failed.phase==="failure",46);until(failed,()=>!failed.run.aftermath?.remaining,8);
+until(failed,()=>failed.phase==="failure",121);until(failed,()=>!failed.run.aftermath?.remaining,8);
 assert.equal(failed.activeStory.phase,"dead");assert.equal(failed.story.endings.length,0);assert(failed.chooseCharacter("dohyun"));assert.equal(failed.stageIndex,1);
 // Alternate actual physical destinations and normal endings without mandatory perfect rounds.
 const alt=fresh();alt.chooseCharacter("yuna");solve(alt);travel(alt,3);solve(alt);

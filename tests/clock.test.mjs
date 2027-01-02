@@ -13,8 +13,8 @@ for(const [person,time] of Object.entries(START_CLOCK)){
  const g=new Game(defaults());g.enableStory();assert(g.chooseCharacter(person));assert.equal(g.worldClock,time);assert(isOpen(g.stageIndex,time));
  g.tick(1);assert.equal(g.worldClock,time+3);g.pause();g.tick(10);assert.equal(g.worldClock,time+3);g.resume();
 }
-const g=new Game(defaults());g.enableStory();g.chooseCharacter("yuna");g.tick(45);
-assert.equal(g.activeStory.phase,"travel");assert.equal(g.worldClock,START_CLOCK.yuna+135+25);
+const g=new Game(defaults());g.enableStory();g.chooseCharacter("yuna");g.tick(120);
+assert.equal(g.activeStory.phase,"travel");assert.equal(g.worldClock,START_CLOCK.yuna+360+25);
 assert.deepEqual(g.activeStory.path[0].penalty,{delay:25,boxes:1,drinks:1});
 assert(workMessages(g.activeStory,g.stores)[0].message.includes("골목마트"));
 const saved=decode(JSON.stringify(g.data));const next=new Game(saved);next.enableStory();assert(next.continueStory());

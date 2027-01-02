@@ -1,8 +1,13 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=25";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=25";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=26";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=26";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
+function briefing(){
+ const box=node("div","","shift-briefing");
+ for(const line of ["WASD로 이동하고 E로 계산·재고 보충·조사하기.","2분 안에 사건 해결·손님 결제·목격자 부탁을 마치면 퇴근.","받은 알바비는 거리 자판기에서 700원으로 다음 매장 음료 +1 구매."])box.append(node("p",line));
+ return box;
+}
 export class StoryView{
  constructor(game,ui){this.g=game;this.ui=ui;this.page="home";this.sig="";
   $("home-button").onclick=()=>{
@@ -40,7 +45,7 @@ export class StoryView{
    actions.className="story-actions home-menu";
    if(first){
     const intro=node("section","","story-onboarding");
-    intro.append(node("h3","첫 출근이신가요?"),node("p","시간 제한 없이 이동, 계산, 재고 보충부터 사건을 추리하고 해결하는 방법까지 직접 익혀 보세요."),button("튜토리얼 시작",practice,"tutorial-main"));
+    intro.append(node("h3","첫 출근이신가요?"),briefing(),button("튜토리얼 시작",practice,"tutorial-main"));
     actions.append(intro);
    }else{
     if(playing)actions.append(button("새로 시작하기",()=>this.choose()));
@@ -52,7 +57,7 @@ export class StoryView{
    actions.append(playing?button("이어하기",()=>{g.continueStory();this.ui.render();},"primary continue-main"):button(first?"바로 게임 시작":g.story.endings.length?"새로 시작하기":"게임 시작",()=>this.choose(),"primary continue-main"));
    panel.append(actions);
   }else if(page==="characters"){
-   heading("누구의 이야기를 시작할까요?","캐릭터마다 첫 근무지와 만나는 사람이 달라요.");
+   heading("누구의 이야기를 시작할까요?","");panel.append(briefing());
    const cards=node("div","","story-characters");
    for(const p of availablePeople(g.story)){
     const card=button("",()=>{g.chooseCharacter(p.id);this.page="home";this.ui.render();},"story-character");

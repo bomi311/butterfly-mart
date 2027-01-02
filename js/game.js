@@ -1,22 +1,22 @@
-import {ensureEncounter,eventPoints,streetHint,interactStreet,tickEncounter} from "./systems/street-events.js?v=25";
-import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=25";
-import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=25";
-import {STORY_STORES} from "./stages/story-stores.js?v=25";
-import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=25";
-import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=25";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=25";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_ORIGINS,streetPoint,streetObstacles,FRONT_WALLS,streetDoor} from "./street.js?v=25";
-import {STAGES,layoutFor} from "./stages/index.js?v=25";
-import {Player} from "./player.js?v=25";
-import {itemName} from "./inventory.js?v=25";
-import {actionHint} from "./dialogue.js?v=25";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=25";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=25";
-import {Investigation} from "./systems/investigation.js?v=25";
-import {createShift,workInteraction} from "./systems/work.js?v=25";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=25";
-import {Tutorial} from "./tutorial.js?v=25";
-import {load,save,defaults} from "./storage.js?v=25";
+import {ensureEncounter,eventPoints,streetHint,interactStreet,tickEncounter} from "./systems/street-events.js?v=26";
+import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=26";
+import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=26";
+import {STORY_STORES} from "./stages/story-stores.js?v=26";
+import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=26";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=26";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=26";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_ORIGINS,streetPoint,streetObstacles,FRONT_WALLS,streetDoor} from "./street.js?v=26";
+import {STAGES,layoutFor} from "./stages/index.js?v=26";
+import {Player} from "./player.js?v=26";
+import {itemName} from "./inventory.js?v=26";
+import {actionHint} from "./dialogue.js?v=26";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=26";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=26";
+import {Investigation} from "./systems/investigation.js?v=26";
+import {createShift,workInteraction} from "./systems/work.js?v=26";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=26";
+import {Tutorial} from "./tutorial.js?v=26";
+import {load,save,defaults} from "./storage.js?v=26";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -143,6 +143,8 @@ export class Game{
         this.pending=null;this.soundQueue=[];this.footDistance=0;this.events=[];this.toast="";this.serial++;
         this.run=createShift(this.stage,this.data.wait,tutorial,this.data.limit,this.data.complexity??5,variant,this.storyMode&&!tutorial&&this.activeStory?.caseClock?this.activeStory.clock:null);
         this.storyResult=null;
+        if(this.storyMode&&!tutorial)this.run.mess.push({id:"mess-opening",name:"오픈 청소 · 입구 바닥",kind:"opening",x:2.6,z:4.92,y:.18});
+
         if(this.storyMode&&!tutorial){
             const prev=this.activeStory?.path.at(-1);
             if(prev?.delivered||prev?.restocked)this.run.inventory.drinks=Math.min(6,this.run.inventory.drinks+1);
@@ -236,6 +238,12 @@ export class Game{
         if(actorIds.includes(p.id))return this.canTalk(p.id,1.65);
         return dist(this.player,p)<=radius&&this.lineClear(this.player,p);
     }
+    setHover(id){this.hoverId=id;this.hoverSerial=this.serial;}
+    canInteract(p){return !!p&&this.canMove&&this.inRange(p,1.42);}
+    interactionTarget(){
+        const p=this.hoverSerial===this.serial&&this.hoverId?this.point(this.hoverId):null;
+        return this.canInteract(p)?p:this.nearest()||p;
+    }
     nearest(){
         const guided=this.tutorial?.view(this)?.target;
         if(guided&&this.phase==="running"){const q=this.point(guided);if(q&&this.inRange(q,1.42)){this.nearestId=q.id;return q;}}
@@ -277,7 +285,7 @@ export class Game{
         this.inputCount++;const i=this.run.inventory,name=this.hand;
         i.drop(this.player.x,this.player.z);this.announce(name+" 내려놓음");this.emitSound("pickup");
     }
-    interact(id=this.nearest()?.id){
+    interact(id=this.interactionTarget()?.id){
         if(!this.canMove||!id)return;
         if(this.travelling){const p=this.point(id);if(!p||!this.inRange(p,1.45))return;if(id==="exit")this.announce("WASD 또는 ↑/↓로 출입구를 직접 통과하세요.");else if(this.scene==="street"&&interactStreet(this,id)){this.pending=null;this.player.route=[];}else this.enterStore(Number(id.split("-")[1]),true);return;}
         const p=this.point(id);if(!p||!this.inRange(p,1.5)){this.announce("조금 더 가까이 가세요.");return;}
@@ -289,6 +297,9 @@ export class Game{
         this.finishIfComplete();
     }
     tick(dt,keys=new Set()){
+        if(this.storyMode&&!this.tutorial&&this.phase==="running"&&this.run&&!this.run.milestones.some(m=>m.type==="mess-closing")&&!this.run.mess.some(m=>m.kind==="closing")&&(this.elapsed>=60||this.run.returned)){
+            this.run.mess.push({id:"mess-closing",name:"마감 청소 · 취식대 주변",kind:"closing",x:-5.96,z:4.64,y:.18});
+        }
         const x=this.player.x,z=this.player.z,scene=this.scene,moving=this.canMove;
         this.stepFrame(dt,keys);
         if(moving&&this.canMove&&scene===this.scene){

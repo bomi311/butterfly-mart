@@ -1,9 +1,9 @@
-import {applyIncome,balance,grossSales} from "./economy.js?v=25";
-import {decodeEncounter,finalizeStreet} from "./street-events.js?v=25";
-import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=25";
-import {usableSnapshot} from "./story-checkpoint.js?v=25";
+import {applyIncome,balance,grossSales} from "./economy.js?v=26";
+import {decodeEncounter,finalizeStreet} from "./street-events.js?v=26";
+import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=26";
+import {usableSnapshot} from "./story-checkpoint.js?v=26";
 // A single continuing story, separate from per-shift measurements and practice.
-import {STORY_STORES} from "../stages/story-stores.js?v=25";
+import {STORY_STORES} from "../stages/story-stores.js?v=26";
 export const PEOPLE=[
  {id:"yuna",name:"유나",role:"첫 출근",description:"낯선 밤, 새로운 인연을 만난다.",start:0,color:"#80aa8b",hair:"#59453f"},
  {id:"dohyun",name:"도현",role:"경력직",description:"익숙한 손님들 사이에서 뜻밖의 일을 마주한다.",start:1,color:"#8b9ec2",hair:"#353d4e"},
@@ -67,7 +67,7 @@ export function nextChoices(active){
 export function finishShift(story,o){
  const a=story.active;
  if(!a||a.phase!=="work"||a.store!==o.store)return null;
- o.penalty=penaltyFor(o);a.clock=(a.clock??START_CLOCK[a.character])+(Number.isFinite(o.elapsed)?o.elapsed:45)*WORK_RATE+o.penalty.delay;
+ o.penalty=penaltyFor(o);a.clock=(a.clock??START_CLOCK[a.character])+(Number.isFinite(o.elapsed)?o.elapsed:120)*WORK_RATE+o.penalty.delay;
  applyIncome(a,o);a.path.push(o);a.snapshot=null;
  const p=a.path,dead=p.length>=2&&p.slice(-2).every(untouched);
  const options=nextChoices(a);
@@ -100,7 +100,7 @@ const cleanText=(x,max=300)=>typeof x==="string"?x.slice(0,max):"";
 const cleanOutcome=o=>{
  if(!o||!integer(o.store,0,5))return null;
  const n=k=>integer(o[k],0,1000000)?o[k]:0;
- return {store:o.store,resolved:o.resolved===true,helped:o.helped===true,guestPaid:o.guestPaid===true,sales:n("sales"),restocked:n("restocked"),delivered:n("delivered"),cleaned:n("cleaned"),calm:n("calm"),disruptions:n("disruptions"),elapsed:Number.isFinite(o.elapsed)&&o.elapsed>=0&&o.elapsed<=45?o.elapsed:45,penalty:penaltyFor(o),score:n("score"),revenue:n("revenue"),wage:n("wage"),salesTargetMet:o.salesTargetMet===true,streetKind:integer(o.streetKind,0,2)?o.streetKind:null,streetHelp:o.streetHelp===true,streetPack:o.streetPack===true,reason:cleanText(o.reason),chain:Array.isArray(o.chain)?o.chain.slice(0,30).filter(e=>e&&integer(e.time,0,60)&&typeof e.text==="string").map(e=>({time:e.time,text:cleanText(e.text)})):[]};
+ return {store:o.store,resolved:o.resolved===true,helped:o.helped===true,guestPaid:o.guestPaid===true,sales:n("sales"),restocked:n("restocked"),delivered:n("delivered"),cleaned:n("cleaned"),calm:n("calm"),disruptions:n("disruptions"),elapsed:Number.isFinite(o.elapsed)&&o.elapsed>=0&&o.elapsed<=120?o.elapsed:120,penalty:penaltyFor(o),score:n("score"),revenue:n("revenue"),wage:n("wage"),salesTargetMet:o.salesTargetMet===true,streetKind:integer(o.streetKind,0,2)?o.streetKind:null,streetHelp:o.streetHelp===true,streetPack:o.streetPack===true,reason:cleanText(o.reason),chain:Array.isArray(o.chain)?o.chain.slice(0,30).filter(e=>e&&integer(e.time,0,120)&&typeof e.text==="string").map(e=>({time:e.time,text:cleanText(e.text)})):[]};
 };
 export function decodeStory(v){
  const out=newStory();if(!v||typeof v!=="object")return out;
@@ -115,7 +115,7 @@ export function decodeStory(v){
  const a=v.active;if(!a||!canUse(a.character)||!integer(a.store,0,5)||!["work","travel","ending","dead"].includes(a.phase)||!Array.isArray(a.path)||a.path.length>4)return out;
  const path=a.path.map(cleanOutcome);if(path.some(p=>!p)||new Set(path.map(p=>p.store)).size!==path.length)return out;
  if(a.phase==="work"&&path.some(p=>p.store===a.store)||a.phase!=="work"&&path.at(-1)?.store!==a.store)return out;
- const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*135),caseClock:a.caseClock===true,wallet:balance(a.wallet),street:decodeEncounter(a.street),streetPosition:null};
+ const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*180),caseClock:a.caseClock===true,wallet:balance(a.wallet),street:decodeEncounter(a.street),streetPosition:null};
  if(a.phase==="travel"&&a.streetPosition&&Number.isFinite(a.streetPosition.x)&&Number.isFinite(a.streetPosition.z)&&Number.isFinite(a.streetPosition.face))active.streetPosition={x:a.streetPosition.x,z:a.streetPosition.z,face:a.streetPosition.face};
  if(a.phase==="travel"){active.next=nextChoices(active);if(!active.next.length)return out;}
  if(a.phase==="ending"){if(!out.endings.some(e=>e.fingerprint===a.ending))return out;active.ending=a.ending;}

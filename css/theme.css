@@ -204,3 +204,21 @@ body:not(.story-home) .page-footer{max-width:1800px;width:100%;flex:0 0 auto;mar
 .minimap:has(.street-map) .map-shortcuts{font-size:9px;line-height:1.4}
 .street-map .map-zone.counter,.street-map .map-zone.staff{font-size:8px}
 @media(max-width:900px){.minimap:has(.street-map){width:160px}.street-map .map-zone.counter,.street-map .map-zone.staff{font-size:6px}}
+
+/* V26: fixed HUD, one actionable world prompt, and concise shift briefing. */
+#world-action{position:absolute;z-index:5;transform:translate(-50%,-50%);max-width:220px;min-height:33px;white-space:normal;padding:6px 10px;pointer-events:auto!important;background:#ffe0a5;color:#251d2d;border:1px solid #fff2d6;border-radius:6px;font-size:12px;font-weight:850;box-shadow:0 3px 12px #080d2580;transition:none!important;cursor:pointer;}
+#world-action:disabled{opacity:1;background:#293b55;color:#f0f3f8;cursor:default}
+#world-action:active{transform:translate(-50%,-50%)}
+#interaction-hint{pointer-events:auto;width:min(340px,34%);min-height:44px;max-width:34%;white-space:normal;line-height:1.35;transition:none!important;cursor:pointer}
+#interaction-hint:disabled{opacity:1;cursor:default}
+#shift-goals{display:grid;gap:4px;margin-top:8px;padding-top:7px;border-top:1px solid #7186a15a;font-size:12px;line-height:1.35}
+#shift-goals [data-done="true"]{color:#9de5be}
+#goal-optional{display:block;margin-top:6px;font-size:10px;color:#dfc38f}
+#warehouse-board{margin:7px 0 3px;padding:7px;border:1px solid #7692bb80;border-radius:5px;background:#17243d;color:#e8effa;font-size:11px;line-height:1.4}
+#warehouse-board strong{display:block;color:#ffdb9a;margin-bottom:4px}
+#warehouse-board p{margin:3px 0}#warehouse-board small{font-size:10px;color:#aabbd4}
+.shift-briefing{display:grid;gap:4px;padding:9px 12px;background:#172239d9;border-left:3px solid #eec181;border-radius:4px;line-height:1.45}
+.shift-briefing p{margin:0!important;font-size:13px!important;color:#e1e9f5!important}
+#mouse-look{font-size:11px}
+#shift-goals[hidden],#goal-optional[hidden],#warehouse-board[hidden],#world-action[hidden]{display:none!important}
+@media(max-width:1000px){#interaction-hint{width:29%;max-width:29%}.view-controls{gap:3px}.view-controls button{padding:6px;font-size:10px}#shift-goals{font-size:11px}}

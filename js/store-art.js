@@ -1,4 +1,4 @@
-import {Mesh} from "./mesh.js?v=25";
+import {Mesh} from "./mesh.js?v=26";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -7,6 +7,11 @@ export function product(m,type,x,y,z,c,axis="z"){
         // A tapered reusable-looking cup, dark lid and contrasting band.
         m.cylinder(x,y,z,.099,.075,.30,c,10);m.cylinder(x,y+.165,z,.108,.104,.04,"#5a4840",10);
         m.cylinder(x,y-.02,z,.09,.084,.115,label,10);
+    }else if(type==="can"){
+        m.cylinder(x,y,z,.079,.079,.265,c,12);
+        m.cylinder(x,y+.137,z,.075,.075,.016,"#c9d3d8",12);
+        m.box(x+.018,y+.147,z,.036,.011,.062,"#8796a0");
+        m.box(x,y-.012,z+.081,.108,.11,.013,label);
     }else if(type==="drinks"){
         m.cylinder(x,y-.01,z,.082,.082,.28,c,8);m.cylinder(x,y+.155,z,.048,.082,.05,c,8);m.cylinder(x,y+.19,z,.050,.050,.035,"#d9e9e2",8);
         m.cylinder(x,y-.025,z,.085,.085,.12,label,8);
@@ -71,7 +76,7 @@ function cabinet(m,o,t){
             // Dedicated coffee top-middle bay uses actual stock; other grades remain on display.
             if(type==="coffee"&&k===2&&j<6)continue;
             const a=x-w/2+.28+j*.28;
-            product(m,type,a,y+.20,z+.70,type==="coffee"?coffeeColors[(j+k)%4]:colors[(j+k)%6]);
+            product(m,type==="drinks"&&k>0?"can":type,a,y+.20,z+.70,type==="coffee"?coffeeColors[(j+k)%4]:colors[(j+k)%6]);
         }
         m.box(x,y+.045,z+.86,w-.23,.055,.045,"#ece5c7");
     }
@@ -157,7 +162,15 @@ export function makeStore(s,l){
     signs.push({id:"sign-stock",text:"창고 입구 · "+s.drink+" 재고",x:-6.44,y:2.86,z:-2.37,type:"stock",target:"stock",wayfinding:true});
     // Fixtures share exact coordinates with the collision and AI layout.
     for(const o of l.shelves){
-        const mesh=new Mesh();aisle(mesh,o,t);
+        const mesh=new Mesh();
+        if(o.id==="gift"&&(s.template??s.id)===1){
+            // Open metal umbrella rack; the usable umbrella is drawn separately.
+            mesh.box(o.x,.12,o.z,.88,.18,1.90,"#374b64");
+            for(const dz of [-.88,.88])for(const dx of [-.40,.40])mesh.box(o.x+dx,.53,o.z+dz,.045,.78,.045,"#bac7d0");
+            for(const h of [.35,.85]){for(const dx of [-.40,.40])mesh.box(o.x+dx,h,o.z,.045,.045,1.80,"#bac7d0");for(const dz of [-.88,.88])mesh.box(o.x,h,o.z+dz,.85,.045,.045,"#bac7d0");}
+            // Upright empty slots visibly separate the umbrella from shelving.
+            for(const dz of [-.54,-.10,.34])mesh.box(o.x,.85,o.z+dz,.85,.035,.035,"#bac7d0");
+        }else aisle(mesh,o,t);
         for(const tri of mesh.tris){tri.a=[tri.a[0],tri.a[1]*.73,tri.a[2]];tri.b=[tri.b[0],tri.b[1]*.73,tri.b[2]];tri.c=[tri.c[0],tri.c[1]*.73,tri.c[2]];}fixtures.push({...o,mesh});
         signs.push({id:"sign-"+o.id,text:o.name,x:o.x,y:1.58,z:o.z,type:"aisle",fixture:o.id,target:o.id==="snacks"?"snack":o.id==="gift"&&(s.template??s.id)!==3?"gift":null});
     }
@@ -167,17 +180,52 @@ export function makeStore(s,l){
     }
     const add=(o,fn)=>{const mesh=new Mesh();fn(mesh,o);fixtures.push({...o,mesh});};
     add(l.counter,(m,o)=>{
-        m.box(o.x,.50,o.z,o.w,1.0,o.d,"#917d68");
-        m.box(o.x,.56,o.z-.535,o.w-.13,.65,.04,t.trim);
-        m.box(o.x,1.04,o.z,o.w+.10,.15,o.d+.10,"#e9d4ae");
-        m.box(o.x-.18,1.22,o.z,.58,.24,.34,"#3e5754");
-        m.box(o.x-.18,1.50,o.z-.09,.70,.44,.12,"#304c47");
-        m.box(o.x-.18,1.50,o.z+.005,.60,.34,.016,"#b9d9b4");
-        m.box(o.x-1.02,1.15,o.z,.44,.08,.32,"#334d4b");m.box(o.x-1.02,1.205,o.z,.32,.015,.22,"#84a49a");
-        m.box(o.x+1.10,1.165,o.z-.23,.71,.13,.30,"#8da48e");
-        for(let k=0;k<4;k++)m.box(o.x+.86+k*.15,1.31,o.z-.23,.10,.20,.10,colors[k]);
+        // Retail POS station: inset kick plate, laminate panels, payment
+        // terminal, screen, barcode scanner, receipt printer and impulse rack.
+        m.box(o.x,.10,o.z,o.w-.08,.18,o.d-.06,"#273444");
+        m.box(o.x,.54,o.z,o.w,.82,o.d,"#d9d9d3");
+        m.box(o.x,.56,o.z-.536,o.w-.08,.54,.045,t.trim);
+        for(const dx of [-1.06,0,1.06])m.box(o.x+dx,.55,o.z+.535,.028,.69,.018,"#abb7be");
+        m.box(o.x,1.01,o.z,o.w+.12,.13,o.d+.10,"#343e4a");
+        m.box(o.x,1.083,o.z,o.w+.11,.025,o.d+.093,"#f5f2e9");
+        // Cash register faces the employee; an outward customer display is separate.
+        m.box(o.x-.30,1.17,o.z+.14,.68,.15,.40,"#344052");
+        m.box(o.x-.30,1.285,o.z+.14,.11,.145,.12,"#596674");
+        m.box(o.x-.30,1.48,o.z+.10,.71,.40,.08,"#222b39");
+        m.box(o.x-.30,1.48,o.z+.147,.65,.34,.016,"#98d0e0");
+        for(let k=0;k<4;k++)m.box(o.x-.44,1.59-k*.066,o.z+.159,.27,.025,.007,"#f5f9ef");
+        m.box(o.x-.14,1.38,o.z+.159,.20,.11,.007,"#527d99");
+        m.box(o.x-.30,1.27,o.z-.30,.34,.11,.10,"#28364a");
+        m.box(o.x-.30,1.27,o.z-.355,.29,.065,.009,"#a9d7bd");
+        // Integrated scanner glass and red scan line; card terminal on customer side.
+        m.box(o.x-1.03,1.103,o.z,.53,.035,.39,"#344658");
+        m.box(o.x-1.03,1.126,o.z,.43,.012,.29,"#889da9");
+        m.box(o.x-1.03,1.135,o.z,.39,.008,.019,"#d6655b");
+        m.box(o.x+.43,1.16,o.z-.30,.23,.13,.34,"#354052");
+        m.box(o.x+.43,1.231,o.z-.36,.17,.016,.125,"#9fd8cb");
+        for(let r=0;r<3;r++)for(let j=0;j<3;j++)m.box(o.x+.37+j*.06,1.232,o.z-.24+r*.045,.035,.018,.026,j===2?"#77a88b":"#c3c9cb");
+        m.box(o.x+.58,1.18,o.z+.24,.32,.17,.30,"#d8e2e5");
+        m.box(o.x+.58,1.274,o.z+.24,.20,.014,.075,"#263544");
+        m.box(o.x+.58,1.30,o.z+.24,.17,.05,.08,"#fff5df");
+        m.box(o.x+1.19,1.15,o.z-.20,.70,.10,.43,"#626f80");
+        // Counter-side food warmer: different hot foods by store.
+        const hotType=(s.template??s.id);
+        m.box(o.x+1.15,1.15,o.z+.19,.77,.12,.43,"#525c69");
+        for(const dx of [-.34,.34])for(const dz of [-.18,.18])m.box(o.x+1.15+dx,1.38,o.z+.19+dz,.035,.42,.035,"#8b969d");
+        m.box(o.x+1.15,1.60,o.z+.19,.77,.07,.43,"#283c52");
+        m.box(o.x+1.15,1.31,o.z+.19,.66,.027,.34,"#cdd1d3");
+        for(let j=0;j<3;j++){
+            const xx=o.x+.92+j*.22;
+            if(hotType===1)m.sphere(xx,1.39,o.z+.19,.085,.067,.13,"#d59948",10,7);
+            else if(hotType===2)m.box(xx,1.38,o.z+.19,.17,.11,.17,"#d9ad87");
+            else m.sphere(xx,1.40,o.z+.19,.09,.08,.09,"#f1e6cc",10,7);
+        }
+
+        for(let k=0;k<4;k++){m.box(o.x+.94+k*.15,1.28,o.z-.20,.13,.20,.21,colors[k]);m.box(o.x+.94+k*.15,1.30,o.z-.087,.09,.075,.012,"#fff5e0");}
+        m.box(o.x+1.19,1.33,o.z-.43,.70,.045,.035,"#b5c4ce");
     });
     signs.push({id:"sign-counter",text:"계산대  /  CHECK OUT",x:l.counter.x,y:2.33,z:l.counter.z,type:"counter",fixture:"counter",target:"counter"});
+    signs.push({id:"sign-warm-food",text:["즉석 튀김","베이커리 · 디저트","호빵 · 찐빵"][(s.template??s.id)-1],x:l.counter.x+1.15,y:1.77,z:l.counter.z+.19,type:"aisle",fixture:"counter"});
     if((s.template??s.id)===3)signs.push({id:"sign-hours",text:"공식 배차표",x:l.item.x,y:1.64,z:l.item.z,type:"notice",fixture:"counter",target:"evidence"});
     // Hanging cashier sign and taped queue markings.
     base.box(l.counter.x,2.35,l.counter.z,1.88,.32,.18,t.trim);
@@ -207,6 +255,21 @@ export function makeStore(s,l){
         }else{boxPack(m,o.x,.28,o.z,.70,.54,1.25);boxPack(m,o.x,.81,o.z,.70,.5,1.14);}
     });
     if((s.template??s.id)===2)signs.push({id:"sign-reserved",text:s.item+" 보관대",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide",target:"evidence"});
+    if((s.template??s.id)!==2)signs.push({id:"sign-supplies",text:"비품 · 업무 대상 아님",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide"});
+    add(l.water,(m,o)=>{
+        m.box(o.x,.48,o.z,.51,.89,.39,"#dbe8ec");m.box(o.x,.93,o.z,.56,.10,.45,"#627c96");
+        m.cylinder(o.x,1.16,o.z,.18,.18,.43,"#80b8d1",12);m.cylinder(o.x,1.40,o.z,.095,.095,.08,"#c4e4f0",12);
+        m.box(o.x,.70,o.z-.227,.31,.30,.016,"#273e56");m.box(o.x,.79,o.z-.25,.10,.035,.055,"#a8bfc7");m.box(o.x,.55,o.z-.29,.30,.055,.16,"#c6d6df");
+    });
+    signs.push({id:"sign-water",text:"직원용 생수대",x:l.water.x,y:1.63,z:l.water.z-.23,type:"aisle",target:"water",fixture:"water"});
+    add(l.restroom,(m,o)=>{
+        m.box(o.x,1.16,o.z,o.w,2.32,o.d,"#b6c2ca");
+        m.box(o.x,1.08,o.z-.37,1.03,2.12,.045,"#d0e1e4");
+        m.box(o.x+.39,1.07,o.z-.41,.095,.047,.06,"#53687c");
+        m.box(o.x,1.75,o.z-.40,.30,.24,.025,"#405974");
+        m.box(o.x,1.75,o.z-.423,.10,.10,.01,"#edf7f8");
+    });
+    signs.push({id:"sign-restroom",text:"직원 화장실",x:l.restroom.x,y:2.24,z:l.restroom.z-.40,type:"aisle",target:"restroom",fixture:"restroom"});
     add(l.bench,(m,o)=>{m.box(o.x,.39,o.z,o.w,.21,o.d,"#9f896e");m.box(o.x,.73,o.z+.34,o.w,.48,.13,"#a4bda3");for(const x of [o.x-.75,o.x+.75])m.box(x,.14,o.z,.14,.28,.65,t.trim);});
     add(l.hot,(m,o)=>{m.box(o.x,.55,o.z,o.w,1.08,o.d,t.shelf);m.box(o.x,1.09,o.z,o.w+.07,.11,o.d+.06,"#e9d4ac");
         m.box(o.x,1.55,o.z+.28,.74,.84,.60,"#687b78");m.box(o.x+.02,1.55,o.z-.045,.53,.35,.035,"#d4e2c8");m.box(o.x,1.17,o.z-.23,.55,.07,.34,"#435b57");});

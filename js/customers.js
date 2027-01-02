@@ -1,9 +1,9 @@
-import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=25";
-import {addMess,PATIO_WALLS} from "./systems/chores.js?v=25";
+import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=26";
+import {addMess,PATIO_WALLS} from "./systems/chores.js?v=26";
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=25";
-import {Player} from "./player.js?v=25";
+import {milestone} from "./systems/timeline.js?v=26";
+import {Player} from "./player.js?v=26";
 export const actorIds=["regular","guest","finder","visitor","diner","rude"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:s.id===4?"나래":["현우","은서","지호"][(s.template??s.id)-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
@@ -75,7 +75,7 @@ export function checkout(g){
     g.announce("결제 완료 · "+(a.basket==="drink"?"₩2,000":"₩1,200"));
     if(id==="guest"){
         r.held=true;
-        a.deadline=Math.min(57,Math.max(a.deadline||g.elapsed+g.run.wait,g.elapsed+13));
+        const grace=Math.max(0,g.run.limit-45);a.deadline=Math.min(57+grace,Math.max(a.deadline||g.elapsed+g.run.wait+grace,g.elapsed+13));
         setState(a,"afterPay",g.elapsed);
     }else setState(a,"leaving",g.elapsed);
     g.sayIfNear(id,"감사합니다!",3.2);
@@ -101,7 +101,7 @@ function tickShopper(g,a,dt){
             break;
         case "looking":
             if(t-a.since<1.05)break;
-            if(guest&&a.deadline===null)a.deadline=Math.min(56,t+r.wait);
+            if(guest&&a.deadline===null)a.deadline=Math.min(56+Math.max(0,r.limit-45),t+r.wait+Math.max(0,r.limit-45));
             if(guest&&!i.drinks){
                 setState(a,"seekStock",t);break;
             }
@@ -157,7 +157,7 @@ function tickShopper(g,a,dt){
 }
 function tickFinder(g,a,dt){
     const t=g.elapsed,r=g.run,s=g.stage,l=g.layout;
-    if(!g.tutorial&&t>=s.finder.leave||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id,!r.gifted?"impatient":"");return;}
+    if(!g.tutorial&&t>=s.finder.leave+Math.max(0,r.limit-45)||r.gifted&&t-a.talkedAt>2.5){leave(g,a.id,!r.gifted?"impatient":"");return;}
     if(a.state==="enter"){setState(a,r.foundAvailable?"report":"deliver",t);return;}
     if(a.state==="deliver"){
         // Practice only: demonstrate the delivery. In the main game the evidence is already in place.
