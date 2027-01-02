@@ -1,5 +1,5 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=20";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=20";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=21";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=21";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -16,14 +16,14 @@ export class StoryView{
  show(page){this.page=page;this.sig="";this.ui.render();}
  choose(){const a=this.g.activeStory;
   if(a&&["work","travel"].includes(a.phase)&&!confirm("진행 중인 이야기를 끝내고 새로 시작할까요? 이미 발견한 엔딩과 비밀은 남아요."))return;
-  this.show("characters");
+  this.g.data.tutorialPromptSeen=true;this.g.save();this.show("characters");
  }
  render(){
   const g=this.g,a=g.activeStory,root=$("story-screen"),ended=["ending","dead"].includes(a?.phase)&&["success","failure"].includes(g.phase)&&!g.run?.aftermath?.remaining;
   const visible=g.phase==="home"||ended;
   root.hidden=!visible;$("home-button").hidden=g.phase==="home";if(!visible){this.sig="";return;}
   const page=ended?"result":this.page;
-  const sig=JSON.stringify([page,g.serial,g.story.endings.length,g.story.secrets,a?.phase,a?.ending,a?.store]);
+  const sig=JSON.stringify([page,g.serial,g.story.endings.map(e=>e.fingerprint),g.story.secrets,g.data.tutorialPromptSeen,g.data.tutorialDone,a?.phase,a?.ending,a?.store]);
   if(sig===this.sig)return;this.sig=sig;
   const panel=$("story-screen-content");panel.replaceChildren();
   const heading=(title,desc)=>{panel.append(node("h2",title));if(desc)panel.append(node("p",desc,"story-lead"));};
@@ -32,9 +32,20 @@ export class StoryView{
   if(page==="home"){
    heading("Butterfly Mart","작은 행동이 누군가의 내일을 바꿉니다.");
    const playing=a&&["work","travel"].includes(a.phase);
-   if(playing)actions.append(button("이어하기",()=>{g.continueStory();this.ui.render();},"primary"));
-   actions.append(button(playing||g.story.endings.length?"새로 시작하기":"게임 시작",()=>this.choose(),playing?"":"primary"));
-   if(g.story.endings.length)actions.append(button("나의 엔딩",()=>this.show("endings")));
+   const first=!playing&&!g.story.endings.length&&!g.data.tutorialDone&&!g.data.tutorialPromptSeen;
+   const practice=()=>{this.page="home";g.startTutorial();this.ui.render();};
+   if(first){
+    const intro=node("section","","story-onboarding");
+    intro.append(node("h3","첫 출근이신가요?"),node("p","시간 제한 없이 이동, 계산, 재고 보충부터 사건을 추리하고 해결하는 방법까지 직접 익혀 보세요."));
+    const options=node("div","","story-actions");
+    options.append(button("튜토리얼 시작",practice,"primary"),button("바로 게임 시작",()=>this.choose()));
+    intro.append(options);panel.append(intro);
+   }else{
+    if(playing)actions.append(button("이어하기",()=>{g.continueStory();this.ui.render();},"primary"));
+    actions.append(button(playing||g.story.endings.length?"새로 시작하기":"게임 시작",()=>this.choose(),playing?"":"primary"));
+    actions.append(button("튜토리얼",practice));
+   }
+   actions.append(button("나의 엔딩",()=>this.show("endings")));
    if(g.story.secrets.length)actions.append(button("나의 비밀 컬렉션",()=>this.show("secrets")));
    actions.append(button("게임 방법",()=>this.ui.open("help")),button("설정",()=>this.ui.open("settings")));
    panel.append(actions);
@@ -51,8 +62,31 @@ export class StoryView{
    }
    panel.append(cards);actions.append(button("돌아가기",back));panel.append(actions);
   }else if(page==="endings"){
-   heading("나의 엔딩","지금까지 직접 만들어낸 이야기입니다.");
-   for(const e of g.story.endings)panel.append(this.endingCard(e));
+   const normal=Object.entries(ENDINGS).filter(([,ending])=>!ending.secret);
+   const found=normal.filter(([key])=>g.story.endings.some(e=>e.key===key)).length;
+   heading("나의 엔딩","발견한 일반 엔딩 "+found+" / "+normal.length+" · 플레이하며 나만의 이야기를 모아 보세요.");
+   const grid=node("div","","ending-catalogue");
+   for(const [key,ending] of Object.entries(ENDINGS)){
+    const records=g.story.endings.filter(e=>e.key===key);
+    if(ending.secret&&!records.length)continue;
+    if(!records.length){
+     const locked=node("article","","story-record ending-locked");
+     const icon=node("span","?","ending-lock-mark");icon.setAttribute?.("aria-hidden","true");
+     // Do not expose the undiscovered title/description in the DOM or accessibility tree.
+     locked.append(icon,node("h3","???"),node("p","아직 발견하지 않은 엔딩"));
+     grid.append(locked);
+    }else{
+     const unlocked=node("article","","story-record ending-unlocked");
+     unlocked.append(node("small",ending.secret?"비밀 엔딩":"발견 완료","ending-state"),node("h3",ending.title),node("p",ending.text));
+     for(const e of records){
+      const detail=node("details","","story-detail");
+      detail.append(node("summary",(personBy(e.character)?.name||"캐릭터")+"의 이야기 · 매장 "+e.path.length+"곳"),this.endingCard(e,false));
+      unlocked.append(detail);
+     }
+     grid.append(unlocked);
+    }
+   }
+   panel.append(grid);
    actions.append(button("돌아가기",back));panel.append(actions);
   }else if(page==="secrets"){
    heading("나의 비밀 컬렉션","");

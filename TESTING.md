@@ -1,8 +1,8 @@
-# Butterfly Mart V20 — 과제 검증
+# Butterfly Mart V21 — 과제 검증
 
 ## 자동 검사 결과와 재현
 
-`npm test`의 전체 11개 테스트 파일이 통과했으며, 실행 출력은 `tests/test-results-v20.txt`에 포함되어 있습니다. 화면 검사는 실제 브라우저 대신 모의 DOM·Canvas와 실제 게임 로직을 실행했습니다.
+`npm test`의 전체 11개 테스트 파일이 통과했으며, 실행 출력은 `tests/test-results-v21.txt`에 포함되어 있습니다. 화면 검사는 실제 브라우저 대신 모의 DOM·Canvas와 실제 게임 로직을 실행했습니다.
 
 | T02 기준 | 검사와 상태 |
 |---|---|
@@ -23,7 +23,7 @@
 ### 자동 난이도 비교
 
 ```bash
-node tests/playtest.mjs tests/automated-playtest-v20.csv
+node tests/playtest.mjs tests/automated-playtest-v21.csv
 ```
 
 45초 제한 및 동일 매장·변형 순서·행동 지연(0~2.7초)을 유지하고 추리 후보 수만 3개에서 5개로 변경합니다. 실제 게임의 이동·결제·조사·전달 로직을 실행하는 스크립트이며 사람이 직접 버튼을 눌러 플레이한 기록이 아닙니다. 기존 게임 기록과 분리됩니다.

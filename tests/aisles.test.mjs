@@ -40,7 +40,7 @@ for(let stage=0;stage<3;stage++){
     g.rotate(-g.cameraAngle);step(g,65);g.movement.reset();
     const p={x:g.player.x,z:g.player.z,face:g.player.face};step(g,10,new Set(["d"]));
     assert.equal(g.player.x,p.x);assert.equal(g.player.z,p.z);
-    assert(Math.abs(angleDiff(g.player.face,p.face-30*Math.PI/180))<epsilon,"D rotates 30 degrees in one third of a second");
+    assert(Math.abs(angleDiff(g.player.face,p.face-g.turnRate/3))<epsilon,"D rotates 40 degrees in one third of a second");
     assertFacing(g,camera);
     const facing=g.player.face;step(g,6,new Set(["s"]));assert(Math.abs(angleDiff(g.player.face,facing))<epsilon,"S backpedals without changing direction");assertFacing(g,camera);
   }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {Game} from "../js/game.js";
-import {defaults} from "../js/storage.js";
+import {defaults,decode} from "../js/storage.js";
+import {ENDINGS} from "../js/systems/story.js";
 import {Renderer} from "../js/renderer.js";
 import {UI} from "../js/ui.js";
 class Element{
@@ -198,7 +199,7 @@ game.tick(.10,new Set(["d"]));renderer.draw(.033);debug("mart-v82-turn-start");
 assert(game.player.face>Math.PI/2&&game.player.face<Math.PI);
 assert(renderer.camera.angle<0&&renderer.camera.angle>-Math.PI/2);
 for(let j=0;j<10;j++)game.tick(.033,new Set(["d"]));
-const intended=Math.PI-90*Math.PI/180*(.10+10*.033);
+const intended=Math.PI-game.turnRate*(.10+10*.033);
 assert(Math.abs(game.player.face-intended)<1e-6);
 game.tick(.1);assert(Math.abs(game.player.face-intended)<1e-6);
 for(let n=0;n<40;n++)renderer.camera.update(game,renderer.cssW/renderer.cssH,.1);
@@ -209,8 +210,8 @@ console.log("PASS visible keyboard corner followed by actual camera heading");
 ui.open("settings");
 const controls=ids.get("modal-content").children;
 const select=controls[0].children[1];
-assert.equal(select.id,"turn-speed");assert.equal(select.value,"90");
-select.value="120";select.onchange();assert.equal(game.data.turnSpeed,120);assert(Math.abs(game.turnRate-2*Math.PI/3)<1e-8);
+assert.equal(select.id,"turn-speed");assert.equal(select.value,"120");
+select.value="90";select.onchange();assert.equal(game.data.turnSpeed,90);assert(Math.abs(game.turnRate-Math.PI/2)<1e-8);select.value="120";select.onchange();
 const walkSelect=controls[1].children[1];assert.equal(walkSelect.id,"walk-speed");assert.equal(walkSelect.value,"0.9");
 walkSelect.value="1.1";walkSelect.onchange();assert.equal(game.data.walkFactor,1.1);
 walkSelect.value="0.9";walkSelect.onchange();
@@ -241,8 +242,19 @@ const storyUI=new UI(storyGame),storyRenderer=new Renderer(canvas,ids.get("world
 const storyContents=ids.get("story-screen-content");
 const tags=(root)=>[root.textContent,...root.children.flatMap(tags)].filter(Boolean);
 assert.equal(ids.get("story-screen").hidden,false);assert.equal(ids.get("stage-controls").hidden,true);
-assert(!tags(storyContents).includes("나의 엔딩"));assert(!tags(storyContents).includes("나의 비밀 컬렉션"));
-storyContents.children.at(-1).children.find(e=>e.textContent==="게임 시작").onclick();
+const findButton=(root,label)=>root.textContent===label&&typeof root.onclick==="function"?root:root.children.map(e=>findButton(e,label)).find(Boolean);
+assert(tags(storyContents).includes("첫 출근이신가요?"));assert(tags(storyContents).includes("나의 엔딩"));assert(!tags(storyContents).includes("나의 비밀 컬렉션"));
+findButton(storyContents,"나의 엔딩").onclick();
+const catalogue=()=>storyContents.children.find(e=>e.className==="ending-catalogue");
+assert.equal(catalogue().children.length,5);assert.equal(catalogue().children.filter(e=>e.className.includes("ending-locked")).length,5);
+for(const e of Object.values(ENDINGS))assert(!tags(storyContents).includes(e.title),"unseen ending title is not rendered");
+findButton(storyContents,"돌아가기").onclick();
+findButton(storyContents,"튜토리얼 시작").onclick();assert(storyGame.tutorial);assert(storyGame.data.tutorialPromptSeen);
+assert(decode(JSON.stringify(storyGame.data)).tutorialPromptSeen);
+assert.equal(storyGame.data.loops,0);assert.equal(storyGame.story.active,null);
+ids.get("tutorial").onclick();storyUI.render();assert.equal(storyGame.phase,"home");assert(findButton(storyContents,"튜토리얼"));assert(!tags(storyContents).includes("첫 출근이신가요?"));
+// Verify skip directly advances to character selection and persists across refresh.
+storyGame.data.tutorialPromptSeen=false;storyUI.storyView.show("home");findButton(storyContents,"바로 게임 시작").onclick();assert(storyGame.data.tutorialPromptSeen);
 assert.equal(storyContents.children.find(e=>e.className==="story-characters").children.length,3);
 storyContents.children.find(e=>e.className==="story-characters").children[1].onclick();
 storyUI.render();storyRenderer.draw();assert.equal(storyGame.stageIndex,1);assert.equal(ids.get("story-screen").hidden,true);
@@ -258,4 +270,15 @@ if(storyGame.phase==="street"){if(!storyGame.storeOpen(target)){storyGame.intera
 assert.equal(storyGame.stageIndex,target);storyUI.render();storyRenderer.draw();assert(pixels.data.some((v,i)=>i%4===3&&v===255));
 storyGame.goHome();storyUI.storyView.show("home");assert(tags(storyContents).includes("이어하기"));
 storyGame.story.secrets.push("store");storyUI.storyView.sig="";storyUI.render();assert(tags(storyContents).includes("나의 비밀 컬렉션"));
-console.log("PASS story home, character selection, hidden menu, actual closed street, departure and new shop renderer");
+// Unlock a normal ending, then a hidden ending; neither locked slot nor hidden title leaks.
+const previousStory=storyGame.story.active;
+storyGame.story.endings.push({key:"dawn",character:"dohyun",path:previousStory.path,fingerprint:"test-normal"});
+storyUI.storyView.show("endings");assert.equal(catalogue().children.length,5);
+assert.equal(catalogue().children.filter(e=>e.className.includes("ending-locked")).length,4);
+assert(tags(storyContents).includes(ENDINGS.dawn.title));assert(!tags(storyContents).includes(ENDINGS.midnight.title));
+storyGame.story.endings.push({key:"midnight",character:"dohyun",path:previousStory.path,fingerprint:"test-hidden"});
+storyUI.storyView.show("endings");assert.equal(catalogue().children.length,6);assert(tags(storyContents).includes(ENDINGS.midnight.title));
+// A repeat tutorial never overwrites the ongoing story.
+storyUI.storyView.show("home");findButton(storyContents,"튜토리얼").onclick();assert.equal(storyGame.story.active,previousStory);
+storyGame.completeTutorial();storyUI.render();ids.get("start").onclick();assert.equal(storyGame.phase,"home");assert.equal(storyGame.story.active,previousStory);assert(findButton(storyContents,"이어하기"));
+console.log("PASS first-entry tutorial, skip and replay, persistent preference, five blind normal endings, hidden ending only after discovery and preserved story");

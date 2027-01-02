@@ -1,21 +1,21 @@
-import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=20";
-import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=20";
-import {STORY_STORES} from "./stages/story-stores.js?v=20";
-import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=20";
-import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=20";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=20";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=20";
-import {STAGES,layoutFor} from "./stages/index.js?v=20";
-import {Player} from "./player.js?v=20";
-import {itemName} from "./inventory.js?v=20";
-import {actionHint} from "./dialogue.js?v=20";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=20";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=20";
-import {Investigation} from "./systems/investigation.js?v=20";
-import {createShift,workInteraction} from "./systems/work.js?v=20";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=20";
-import {Tutorial} from "./tutorial.js?v=20";
-import {load,save,defaults} from "./storage.js?v=20";
+import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=21";
+import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=21";
+import {STORY_STORES} from "./stages/story-stores.js?v=21";
+import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=21";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=21";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=21";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=21";
+import {STAGES,layoutFor} from "./stages/index.js?v=21";
+import {Player} from "./player.js?v=21";
+import {itemName} from "./inventory.js?v=21";
+import {actionHint} from "./dialogue.js?v=21";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=21";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=21";
+import {Investigation} from "./systems/investigation.js?v=21";
+import {createShift,workInteraction} from "./systems/work.js?v=21";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=21";
+import {Tutorial} from "./tutorial.js?v=21";
+import {load,save,defaults} from "./storage.js?v=21";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -46,7 +46,7 @@ export class Game{
     }
     chooseCharacter(id){
         if(!this.storyMode||!availablePeople(this.story).some(p=>p.id===id))return false;
-        this.story.active=beginStory(id);this.switchStage(this.activeStory.store);this.start();return true;
+        this.data.tutorialPromptSeen=true;this.story.active=beginStory(id);this.switchStage(this.activeStory.store);this.start();return true;
     }
     continueStory(){
         const a=this.activeStory;if(!a||!["work","travel"].includes(a.phase))return false;
@@ -125,6 +125,7 @@ export class Game{
         if(this.tutorial)this.switchStage(this.practiceStage);
         this.practiceStage=this.stageIndex;this.stageIndex=0;this.layout=layoutFor(this.stage);
         this.beginRun(true);this.tutorial=new Tutorial(this);
+        if(this.storyMode){this.data.tutorialPromptSeen=true;this.save();}
     }
     exitTutorial(){if(this.tutorial){if(this.storyMode)this.goHome();else this.switchStage(this.practiceStage);}}
     completeTutorial(){

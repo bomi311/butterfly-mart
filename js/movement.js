@@ -1,7 +1,7 @@
 // Independent translation and yaw: W/S travel, A/D steer only.
 export const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const TURN_SPEEDS=Object.freeze([60,90,120,150,180]); // degrees per second
-export const DEFAULT_TURN_SPEED=90;
+export const DEFAULT_TURN_SPEED=120;
 export const AUTO_TURN_RATE=Math.PI/2;
 export const WALK_FACTORS=Object.freeze([.6,.75,.9,1.1]);
 export const DEFAULT_WALK_FACTOR=.9;

@@ -8,7 +8,7 @@ const near=(a,b,e=1e-6)=>Math.abs(delta(a,b))<e;
 const start=(prefs={})=>{const g=new Game({...defaults(),...prefs});g.switchStage(2);g.start();g.player.x=0;g.player.z=4.95;g.cameraAngle=0;return g;};
 const tick=(g,keys,n=1,dt=1/60)=>{for(let i=0;i<n;i++)g.tick(dt,new Set(keys));};
 const settle=(c,g)=>{for(let i=0;i<180;i++)c.update(g,16/9,.033);};
-assert.equal(TURN_RATE,90*Math.PI/180);
+assert.equal(TURN_RATE,120*Math.PI/180);
 // Every interval must be identical from the start, including past the old ramp.
 for(const hz of [30,60,120]){
  for(const keys of [["w"],["s"],["w","shift"],["s","shift"]]){
@@ -33,12 +33,12 @@ for(const view of ["close","eye","third"])for(const reduced of [false,true]){
  for(const [key,sign] of [["a",1],["d",-1],["arrowleft",1],["arrowright",-1]]){
    const g=start({view,reduced});const c=new Camera();c.update(g,16/9);
    const p={x:g.player.x,z:g.player.z,face:g.player.face};
-   // A short 100ms tap rotates just 9 degrees then stops forever.
+   // A short 100ms tap rotates just 12 degrees then stops forever.
    for(let i=0;i<6;i++){
     const old=c.angle;tick(g,[key]);c.update(g,16/9,1/60);
     assert(Math.abs(delta(c.angle,old))<=TURN_RATE/60+1e-8);
    }
-   assert(near(g.player.face,p.face+sign*TURN_RATE*.1),"0.1 sec tap turns 9 degrees");
+   assert(near(g.player.face,p.face+sign*TURN_RATE*.1),"0.1 sec tap turns 12 degrees");
    assert.equal(g.player.x,p.x);assert.equal(g.player.z,p.z);assert.equal(g.player.walk,0);
    const afterTap=g.player.face;tick(g,[],120);assert(near(g.player.face,afterTap),"no queued rotation after release");
    // Long holds are continuous, not fixed 90-degree steps.
@@ -73,7 +73,8 @@ for(const speed of TURN_SPEEDS)for(const hz of [30,60,120]){
  assert(near(c.angle,-rate));
 }
 for(const speed of TURN_SPEEDS)assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:speed})).turnSpeed,speed);
-for(const speed of [undefined,"120",999,null])assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:speed})).turnSpeed,90);
+for(const speed of [undefined,"120",999,null])assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:speed})).turnSpeed,120);
+assert.equal(decode('{"version":1,"turnSpeed":90}').turnSpeed,120);
 for(const [oldSpeed,newSpeed] of [[36,60],[54,90],[72,120]])assert.equal(decode(JSON.stringify({...defaults(),turnSpeed:oldSpeed})).turnSpeed,newSpeed);
 // Mouse and click path look remain functional.
 const g=start();const c=new Camera();c.update(g,16/9);g.rotate(-Math.PI/2);tick(g,[],10);assert(!near(g.player.face,Math.PI/2));
@@ -84,7 +85,7 @@ for(const reduced of [false,true]){
  const before=cam.angle;cam.update(path,16/9,.033);assert(Math.abs(delta(cam.angle,before))<=AUTO_TURN_RATE*.033+1e-9);
  settle(cam,path);assert(near(cam.angle,path.player.face-Math.PI));
 }
-console.log("PASS 9-degree short taps, continuous turn, release stop, separate W/S and A/D, combined steering, frame rates, both views/settings, saved sensitivity and click camera");
+console.log("PASS 12-degree short taps, continuous turn, release stop, separate W/S and A/D, combined steering, frame rates, both views/settings, saved sensitivity and click camera");
 
 for(const view of ["close","eye","third"]){
  const g=start({view}),cam=new Camera();cam.update(g,16/9);

@@ -1,14 +1,14 @@
-import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=20";
-import {workMessages} from "./systems/story.js?v=20";
-import {StoryView} from "./story-view.js?v=20";
-import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=20";
-import {STREET_CENTERS,EXIT} from "./street.js?v=20";
-import {FinaleView} from "./finale-view.js?v=20";
-import {campaignSummary} from "./systems/campaign.js?v=20";
-import {isPaper} from "./cases.js?v=20";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=20";
-import {STAGES} from "./stages/index.js?v=20";
-import {decode} from "./storage.js?v=20";
+import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=21";
+import {workMessages} from "./systems/story.js?v=21";
+import {StoryView} from "./story-view.js?v=21";
+import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=21";
+import {STREET_CENTERS,EXIT} from "./street.js?v=21";
+import {FinaleView} from "./finale-view.js?v=21";
+import {campaignSummary} from "./systems/campaign.js?v=21";
+import {isPaper} from "./cases.js?v=21";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=21";
+import {STAGES} from "./stages/index.js?v=21";
+import {decode} from "./storage.js?v=21";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -36,7 +36,7 @@ export class UI {
         $("next-stage").onclick=()=>game.switchStage(game.stageIndex+1);
         $("start").onclick=()=>{
             if(game.storyMode&&!game.tutorial&&["success","failure"].includes(game.phase)){game.depart();this.render();return;}
-            if(game.storyMode&&game.phase==="tutorialComplete"){game.exitTutorial();this.storyView.show("characters");return;}
+            if(game.storyMode&&game.phase==="tutorialComplete"){const playing=["work","travel"].includes(game.activeStory?.phase);game.exitTutorial();this.storyView.show(playing?"home":"characters");return;}
             if(game.phase==="paused")game.resume();
             else if(game.phase==="success")game.depart();
             else if(game.phase==="ready"&&!game.data.tutorialDone)game.startTutorial();
@@ -48,7 +48,7 @@ export class UI {
             else if(game.tutorial)game.exitTutorial();
             else if(game.data.tutorialDone)game.startTutorial();else game.start();
         };
-        $("tutorial").onclick=()=>game.tutorial?game.exitTutorial():game.startTutorial();
+        $("tutorial").onclick=()=>{if(game.tutorial)game.exitTutorial();else game.startTutorial();if(game.storyMode)this.storyView.page="home";this.render();};
         $("guide-target").onclick=()=>{const id=game.travelling?(game.scene==="street"?(game.nextStore>=0?"store-"+game.nextStore:null):"exit"):game.tutorial?.view(game)?.target;if(id)game.navigate(id);};
         $("pause").onclick=()=>game.phase==="paused"?game.resume():game.pause();
         $("interact").onclick=()=>game.interact();
@@ -100,7 +100,7 @@ export class UI {
         $("inspect-held").hidden=!i?.hand||g.phase!=="running";
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][(g.stage.template??g.stage.id)-1])+"개";
         $("queue-count").textContent="계산 대기 "+(r?.queue.length||0)+"명";
-        $("tutorial").textContent=g.tutorial?"연습 종료":"연습하기";
+        $("tutorial").textContent=g.storyMode?(g.tutorial?"튜토리얼 종료":"튜토리얼"):(g.tutorial?"연습 종료":"연습하기");
         $("tutorial").disabled=!g.tutorial&&["running","paused","inspecting"].includes(g.phase);
         this.renderGuide();this.renderMap();
         $("drop").disabled=g.phase!=="running"||!i?.hand;
@@ -267,7 +267,7 @@ export class UI {
         if(g.phase==="tutorialComplete"){
             title="첫 근무 연습 완료!";
             desc="진술을 듣고, 증거를 비교하고, 직접 전달하는 방법을 익혔어요. 이제 "+g.data.limit+"초 실전에서 스스로 단서를 찾으세요. 연습은 플레이 기록에 포함되지 않습니다.";
-            btn="실전 근무 시작";secondary.hidden=false;secondary.textContent="스테이지 선택으로 돌아가기";
+            btn=g.storyMode&&["work","travel"].includes(g.activeStory?.phase)?"처음 화면으로":"실전 근무 시작";secondary.hidden=false;secondary.textContent=g.storyMode?"처음 화면으로 돌아가기":"스테이지 선택으로 돌아가기";
         }
         if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.travelling?"거리 이동을 잠시 멈췄어요.":g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(g.limit-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.travelling?"이동 계속":g.tutorial?"연습 계속":"근무 계속";}
         if(g.storyMode&&!g.tutorial&&["success","failure"].includes(g.phase)){
@@ -354,7 +354,7 @@ export class UI {
             const turnSelect=document.createElement("select");
             turnSelect.id="turn-speed";turnSelect.setAttribute?.("aria-label","키보드 회전 속도");
             for(const speed of TURN_SPEEDS){
-                const opt=node("option",({60:"느리게",90:"보통",120:"빠르게",150:"더 빠르게",180:"매우 빠르게"})[speed]+" · "+speed+"°/초");
+                const opt=node("option",({60:"느리게",90:"보통",120:"빠르게 (기본)",150:"더 빠르게",180:"매우 빠르게"})[speed]+" · "+speed+"°/초");
                 opt.value=String(speed);turnSelect.append(opt);
             }
             turnSelect.value=String(validTurnSpeed(g.data.turnSpeed));
@@ -372,7 +372,7 @@ export class UI {
             walkRow.append(node("span","걷기 속도"),walkSelect);
             content.append(turnRow,walkRow,node("p","W/S는 전진·후진, A/D는 좌우 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
                 if(confirm("현재 이야기와 엔딩, 발견 기록, 설정을 모두 지울까요?")){
-                    this.resumeOnClose=false;g.resetData();m.close();
+                    this.resumeOnClose=false;g.resetData();if(g.storyMode)this.storyView.show("home");m.close();
                 }
             }));
         }
