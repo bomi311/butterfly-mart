@@ -1,6 +1,6 @@
-import {characterHead} from "./character-head.js?v=26";
-import {WORLD_SCALE} from "./street.js?v=26";
-import {product} from "./store-art.js?v=26";
+import {characterHead} from "./character-head.js?v=27";
+import {WORLD_SCALE} from "./street.js?v=27";
+import {product} from "./store-art.js?v=27";
 export function person(m,p,c,isPlayer=false){
     const x=p.x,z=p.z,face=p.face||0,hair=p.hair||"#59453f",bob=Math.abs(Math.sin(p.walk||p.pivot||0))*.04;
     const sy=Math.sin(face),cy=Math.cos(face),height=1.20,seated=p.state==="eating";
@@ -39,7 +39,15 @@ export function person(m,p,c,isPlayer=false){
 }
 
 export function prop(m,kind,x,y,z,s){
-    if(kind==="box"||kind==="delivery-box"){
+    if(kind==="broom"||kind==="mop"){
+        const mop=kind==="mop";
+        m.cylinder(x,y+.22,z,.025,.025,1.10,mop?"#7b9aab":"#ae8759",8);
+        m.box(x,y-.34,z,.30,.06,.16,mop?"#a8c5d2":"#9f7851");
+        if(mop){for(let i=0;i<5;i++)m.box(x-.12+i*.06,y-.39,z,.052,.08,.22,"#d7e2e0");}
+        else for(let i=0;i<7;i++)m.box(x-.13+i*.045,y-.42,z,.039,.19,.13,"#ccb16e");
+    }else if(kind==="trash-bag"){
+        m.sphere(x,y,z,.21,.24,.19,"#35404d",12,7);m.sphere(x,y+.27,z,.08,.09,.07,"#24323d",8,5);
+    }else if(kind==="box"||kind==="delivery-box"){
         m.box(x,y,z,.55,.39,.43,(s.template??s.id)===2?"#8f5a3c":"#c39a67");m.box(x,y+.205,z,.55,.025,.09,"#f3d4a6");
         m.box(x,y,z+.219,.36,.18,.012,"#f0d9ac");m.box(x,y,z+.229,.16,.055,.009,kind==="delivery-box"?"#547b9c":["#9c6748","#86563d","#6c8b67"][(s.template??s.id)-1]);
     }else if((s.template??s.id)===2&&kind.startsWith("paper-")){
@@ -66,7 +74,7 @@ export function shadow(m,x,z,rx=.34,rz=.23){
 
 // A first-person view still shows the worker's sleeves, hands and carried item.
 export function viewmodel(m,camera,g,stage){
-    const swing=g.data.reduced?0:Math.sin(g.player.walk||0)*.035;
+    const swing=g.data.reduced||g.data.comfort?0:Math.sin(g.player.walk||0)*.035;
     const at=(x,y,z)=>camera.eye.map((v,i)=>v+(camera.right[i]*x+camera.up[i]*y+camera.forward[i]*z)/(i===1?1:WORLD_SCALE));
     for(const side of [-1,1]){
         const x=side*.52;
@@ -75,8 +83,8 @@ export function viewmodel(m,camera,g,stage){
         m.sphere(...cuff,.10/WORLD_SCALE,.115,.12/WORLD_SCALE,g.character?.color||"#80aa8b",10,6);
         m.sphere(...hand,.09/WORLD_SCALE,.105,.10/WORLD_SCALE,"#efc2a1",10,6);
     }
-    if(g.run?.inventory.hand&&!g.travelling){
+    if((g.visit?.basket||g.run?.inventory.hand)&&!g.travelling){
         const item=at(.36,-.39,1.16);
-        prop(m,g.run.inventory.hand,...item,stage);
+        prop(m,g.visit?.basket||g.run.inventory.hand,...item,stage);
     }
 }

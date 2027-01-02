@@ -32,7 +32,7 @@ function eventSurface(){
  return {addEventListener(type,fn){const fns=listeners.get(type)||[];fns.push(fn);listeners.set(type,fns);},
     emit(type,e={}){for(const fn of listeners.get(type)||[])fn(e);}};
 }
-const keyboardGame=new Game(defaults());keyboardGame.start();keyboardGame.player.x=0;keyboardGame.player.z=4.95;keyboardGame.cameraAngle=0;
+const keyboardGame=new Game({...defaults(),comfort:false});keyboardGame.start();keyboardGame.player.x=0;keyboardGame.player.z=4.95;keyboardGame.cameraAngle=0;
 const keySurface=eventSurface(),docSurface=eventSurface(),canvas=eventSurface(),labelSurface=eventSurface();
 globalThis.window=keySurface;
 globalThis.document={...docSurface,hidden:false,getElementById(id){return id==="modal"?{open:false}:labelSurface;}};

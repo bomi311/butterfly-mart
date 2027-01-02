@@ -1,15 +1,17 @@
-import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=26";
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=26";
-import {STAGES} from "./stages/index.js?v=26";
-import {LOAD} from "./systems/chores.js?v=26";
-import {Mesh} from "./mesh.js?v=26";
-import {makeStore,product} from "./store-art.js?v=26";
-import {person,prop,shadow,viewmodel} from "./characters.js?v=26";
-import {actorIds} from "./customers.js?v=26";
-import {Camera,segmentBox} from "./camera.js?v=26";
-import {Graphics} from "./graphics.js?v=26";
-import {skyAt,SkyView} from "./sky.js?v=26";
-import {labelVisible} from "./label-visibility.js?v=26";
+import {pedestrians} from "./systems/town.js?v=27";
+import {eventPoints,encounterPositions,ENCOUNTERS} from "./systems/street-events.js?v=27";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=27";
+import {STAGES} from "./stages/index.js?v=27";
+import {CLEANING_RACK,toolAvailable} from "./systems/cleaning.js?v=27";
+import {LOAD} from "./systems/chores.js?v=27";
+import {Mesh} from "./mesh.js?v=27";
+import {makeStore,product} from "./store-art.js?v=27";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=27";
+import {actorIds} from "./customers.js?v=27";
+import {Camera,segmentBox} from "./camera.js?v=27";
+import {Graphics} from "./graphics.js?v=27";
+import {skyAt,SkyView} from "./sky.js?v=27";
+import {labelVisible} from "./label-visibility.js?v=27";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -40,7 +42,8 @@ export class Renderer{
             this.camera.update(g,this.cssW/this.cssH,dt);this.sky.draw(sky,this.camera,this.cssW,this.cssH);
             const m=new Mesh(),foreground=new Mesh();m.lightMode=foreground.lightMode="outdoor";shadow(m,g.player.x,g.player.z);
             if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);
-            else person(m,{...g.player,hair:g.character?.hair,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot},g.character?.color||"#80aa8b",true);
+            else person(m,{...g.player,hair:g.character?.hair,walk:g.data.reduced||g.data.comfort?0:g.player.walk,pivot:g.data.reduced||g.data.comfort?0:g.player.pivot},g.character?.color||"#80aa8b",true);
+            if(g.storyMode)for(const p of pedestrians(g)){shadow(m,p.x,p.z);person(m,p,p.color);}
             // Optional encounters live in the world, not merely in a side panel.
             const a=g.activeStory,e=a?.street;
             if(e){
@@ -69,8 +72,14 @@ export class Renderer{
         if(g.patioOpen||g.travelling)meshes.push(this.patio.mesh);
         if(g.patioOpen&&!g.travelling)meshes.push(this.patio.frame);
         if(g.patioOpen&&r?.deliveries>0&&!g.travelling)for(let j=0;j<r.deliveries;j++)prop(m,"delivery-box",LOAD.x+j*.62,.28,LOAD.z,s);
+        if(g.storyMode&&r&&!g.tutorial)for(const [j,k] of ["broom","mop"].entries())if(toolAvailable(r,k))prop(m,k,CLEANING_RACK.x,.67,-1.60+j*.52,s);
         for(const debris of r?.mess||[]){
-            for(let j=0;j<4;j++){const x=debris.x+(j-1.5)*.17,z=debris.z+((j%2)-.5)*.20;m.box(x,.06,z,.14,.10,.17,debris.kind==="broken"?"#c7836a":"#e8ddab");}
+            if(debris.kind==="closing"){for(let j=0;j<5;j++)m.sphere(debris.x+(j-2)*.15,.045,debris.z+(j%2)*.12,.16,.009,.11,"#8d9fa1",8,4);}
+            else if(debris.kind==="opening"){for(let j=0;j<9;j++)m.sphere(debris.x+((j%3)-1)*.16,.042,debris.z+(Math.floor(j/3)-1)*.16,.063,.012,.05,"#8d7967",6,3);}
+            else if(debris.kind==="pile"){m.sphere(debris.x,.077,debris.z,.22,.045,.15,"#8c7c68",10,4);}
+            else for(let j=0;j<4;j++){const x=debris.x+(j-1.5)*.17,z=debris.z+((j%2)-.5)*.20;
+                if(j%2===0)product(m,"can",x,.16,z,debris.kind==="broken"?"#c7836a":"#8ca3b5");
+                else m.box(x,.07,z,.14,.06,.17,"#e8ddab");}
         }
         if(r?.foundAvailable&&r.case.kind==="sign"){const p=l.item;prop(m,"lost",p.x,p.y,p.z,s);}
         if(r?.foundAvailable)r.case.papers.forEach((doc,j)=>{if(!r.taken[doc.id]){const p=l.documents[j];prop(m,doc.id,p.x,p.y,p.z,s);}});
@@ -80,12 +89,12 @@ export class Renderer{
             else if((s.template??s.id)===1)prop(m,"gift",-7.37,.61,2.03,s);
             else prop(m,"gift",-7.02,1.02,2.08,s);
         }
-        const coffee=l.coolers.find(o=>o.id==="coffee"),drinks=r?.inventory.drinks??[0,2,1][(g.stage.template??g.stage.id)-1];
+        const coffee=l.coolers.find(o=>o.id==="coffee"),drinks=g.visiting?6:r?.inventory.drinks??[0,2,1][(g.stage.template??g.stage.id)-1];
         for(let j=0;j<Math.min(6,drinks);j++)product(m,"coffee",coffee.x-coffee.w/2+.28+j*.28,1.64,coffee.z+.70,["#b17b51","#a87555","#c59b77"][(s.template??s.id)-1]);
         // Actual stock boxes on the accessible surface, not a generic invisible action.
         for(let j=0;j<Math.min(r?.inventory.boxes??4,8);j++)prop(m,"box",-7.56+(j%4)*.55,1.36+Math.floor(j/4)*.41,-5.04,s);
         if(r)for(const d of r.inventory.dropped)prop(m,d.kind,d.x,d.kind==="box"?.24:.20,d.z,s);
-        const avatar={...g.player,hair:g.character?.hair,walk:g.data.reduced?0:g.player.walk,pivot:g.data.reduced?0:g.player.pivot};
+        const avatar={...g.player,hair:g.character?.hair,walk:g.data.reduced||g.data.comfort?0:g.player.walk,pivot:g.data.reduced||g.data.comfort?0:g.player.pivot};
         const foreground=new Mesh();foreground.lightMode=m.lightMode;
         if(g.receiptPoint?.())m.box(-6.02,.87,5.50,.23,.02,.15,"#f9e8b7");
         shadow(m,avatar.x,avatar.z);
@@ -95,7 +104,15 @@ export class Renderer{
             const x=a.x+Math.sin(a.face)*.37/WORLD_SCALE,z=a.z+Math.cos(a.face)*.37/WORLD_SCALE;
             prop(m,kind,x,.79,z,s);
         };
-        if(r?.inventory.hand&&!g.travelling&&!this.camera.firstPerson)carry(avatar,r.inventory.hand);
+        if((g.visit?.basket||r?.inventory.hand)&&!g.travelling&&!this.camera.firstPerson){
+            const action=r?.cleanAction;
+            if(action&&!g.data.comfort&&!g.data.reduced&&action.until>g.elapsed){
+                const sweep=Math.sin((action.until-g.elapsed)*Math.PI*4)*.32;
+                carry({...avatar,face:avatar.face+sweep},g.visit?.basket||r.inventory.hand);
+            }else carry(avatar,g.visit?.basket||r.inventory.hand);
+        }
+        if(g.visiting){const clerk={x:l.cashier.x,z:l.cashier.z,face:Math.PI,walk:0,hair:"#504644"};shadow(m,clerk.x,clerk.z);person(m,clerk,"#87a5c2",true);}
+        if(g.remotePlayer&&g.remotePlayer.scene===g.scene&&g.remotePlayer.stage===g.stageIndex){const p=g.remotePlayer;shadow(m,p.x,p.z);person(m,p,"#b18cce",true);if(p.hand)carry(p,p.hand);}
         for(const id of actorIds){
             const a=r?.present[id]&&r.actors[id];if(!a)continue;
             shadow(m,a.x,a.z);const model=a.state==="eating"?{...a,z:5.40,walk:0}:g.data.reduced?{...a,walk:0}:a;person(m,model,g.info(id).color);
@@ -171,7 +188,7 @@ export class Renderer{
             const q=this.camera.project([x,y,z],this.cssW,this.cssH),d=dist(p,g.player),state=stateFor(p.id);
             const bubble=""; // Dialogue stays in the fixed subtitle panel.
             const isPaper=p.id==="evidence"||p.kind?.startsWith("paper-"),fixture=({fridge:"coffee",stock:"stock",counter:"counter",gift:"gift",snack:"snacks",lost:"lost",evidence:g.stage.itemLocation==="stock"?"stockSide":g.stage.itemLocation,decoy:(g.stage.template??g.stage.id)===1?"counter":"lost"})[p.id]||"";
-            const radius=p.id.startsWith("street-")?8.0:isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
+            const radius=p.id.startsWith("street-")||p.id.startsWith("town-")||p.id.startsWith("visit-")?8.0:isPaper?3.3:actor?7.7:p.id?.startsWith("mess-")?6.5:3.1;
             const duplicate=signedTargets.has(p.id);
             const wanted=!duplicate&&inFrame(q,state.visible)&&d<radius+(state.visible?1.25:0)&&
                 !this.occluded(x,y,z,fixture)&&(g.scene!=="street"||g.lineClear(g.player,p));
@@ -188,12 +205,16 @@ export class Renderer{
             }
         }
         // Visible labels and the projected surfaces immediately below them are selectable.
-        if(this.pointer){
+        const poseKey=[g.player.x.toFixed(2),g.player.z.toFixed(2),g.player.face.toFixed(3)].join(",");
+        if(poseKey!==this.lastPointerPose&&!this.pointerDirty&&!g.data.worldNames){g.setHover(null);this.pointer=null;}
+        this.lastPointerPose=poseKey;
+        if(this.pointer&&this.pointerDirty){
             const {x,y}=this.pointer;
             const ranked=this.regions.filter(p=>Math.abs(p.x-x)<85&&Math.abs(p.y-y+20)<64).map(p=>({...p,d:Math.hypot(p.x-x,p.y+20-y)})).sort((a,b)=>a.d-b.d);
             const old=ranked.find(p=>p.id===g.hoverId),hit=old&&ranked[0]&&old.d<ranked[0].d+12?old:ranked[0];
             g.setHover(hit?.id??null);
         }
+        this.pointerDirty=false;
         const p=g.interactionTarget(),ready=g.canInteract(p),b=this.actionButton;
         if(b){
             const anchors=p?this.regions.filter(q=>q.id===p.id):[];
@@ -212,8 +233,8 @@ export class Renderer{
         }
         this.onTargetChange?.();
     }
-    setPointer(x,y){this.pointer={x,y};}
-    clearPointer(){this.pointer=null;this.game.setHover(null);}
+    setPointer(x,y){this.pointer={x,y};this.pointerDirty=true;}
+    clearPointer(){this.pointer=null;this.pointerDirty=false;this.game.setHover(null);}
     pick(x,y){
         let best=null,d=43;
         for(const p of this.game.points()){

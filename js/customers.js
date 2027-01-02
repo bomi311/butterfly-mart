@@ -1,9 +1,9 @@
-import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=26";
-import {addMess,PATIO_WALLS} from "./systems/chores.js?v=26";
+import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=27";
+import {addMess,PATIO_WALLS} from "./systems/chores.js?v=27";
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=26";
-import {Player} from "./player.js?v=26";
+import {milestone} from "./systems/timeline.js?v=27";
+import {Player} from "./player.js?v=27";
 export const actorIds=["regular","guest","finder","visitor","diner","rude"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:s.id===4?"나래":["현우","은서","지호"][(s.template??s.id)-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};
@@ -85,7 +85,7 @@ function customerLoss(g,a){
     const r=g.run;
     if(a.id!=="guest"||r.returned||a.lossAsked||!g.canHearLoss())return;
     if(g.canTalk(a.id,2.6)&&g.elapsed-a.talkedAt>=3.4&&g.elapsed>=(r.bubbles[a.id]?.until||0)&&!g.speechBusy(a.id)){
-        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak(a.id,g.run.case.guestLine);g.recordClue("claim",g.run.case.guestLine);
+        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak(a.id,g.run.case.guestLine+" "+(g.run.case.kind==="sign"?"정확한 안내를 확인해 알려 주세요.":g.run.case.kind==="parcel"?"제 주문을 찾아 전달해 주세요.":"제 분실물을 찾아 돌려주세요."));g.recordClue("claim",g.run.case.guestLine);
     }
 }
 function tickShopper(g,a,dt){
@@ -113,7 +113,7 @@ function tickShopper(g,a,dt){
             if(i.drinks>0){setState(a,"browse",t);break;}
             if(seek(g,a,dt)&&(!a.stockAsked||t-a.talkedAt>9)&&!g.speechBusy(id)){
                 a.stockAsked=true;a.talkedAt=t;
-                g.speak(id,"저기요, "+g.stage.drink+" 진열대가 비었는데 재고 더 있나요?");
+                g.speak(id,"저기요, "+g.stage.drink+" 진열대가 비었어요. 창고에서 재고를 가져와 진열해 주세요.");
             }
             customerLoss(g,a);
             break;
@@ -188,7 +188,7 @@ function tickExtra(g,a,dt){
         if(a.state==="enter"){setState(a,"argue",t);a.deadline=t+11;}
         if(a.state==="argue"){
             seek(g,a,dt);
-            if(!a.reported&&g.canTalk(a.id,3.2)){a.reported=true;a.deadline=Math.max(a.deadline,t+5);g.speak(a.id,"저기요! 왜 이렇게 기다리게 해요? 지금 좀 와 봐요!");}
+            if(!a.reported&&g.canTalk(a.id,3.2)){a.reported=true;a.deadline=Math.max(a.deadline,t+5);g.speak(a.id,"저기요! 왜 이렇게 기다리게 해요? 지금 와서 제 요청을 확인해 주세요!");}
             if(t>=a.deadline){
                 r.disruptions++;addMess(g,"broken",a.x,a.z);
                 g.speak(a.id,"됐어요! 다시는 여기 안 와요!");milestone(g,"disruption","항의 손님이 상품을 떨어뜨리고 퇴장함");

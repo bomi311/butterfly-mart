@@ -1,5 +1,5 @@
-import {campaignSummary} from "./systems/campaign.js?v=26";
-import {STAGES} from "./stages/index.js?v=26";
+import {campaignSummary} from "./systems/campaign.js?v=27";
+import {STAGES} from "./stages/index.js?v=27";
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const FUTURES=[

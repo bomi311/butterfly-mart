@@ -1,5 +1,5 @@
-import {movementAxis} from "./movement.js?v=26";
-import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=26";
+import {movementAxis} from "./movement.js?v=27";
+import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=27";
 export class InputController{
     constructor(game,ui,renderer){
         this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.pressed=new Set();this.serial=game.serial;this.phase=game.phase;
@@ -14,7 +14,7 @@ export class InputController{
                 try{const request=canvas.requestPointerLock();request?.catch?.(()=>{game.announce("마우스 시점 고정 불가 · 드래그 또는 방향키 사용");ui.render?.();});}catch{game.announce("마우스 고정 불가 · 방향키 사용");ui.render?.();}
             };
             document.addEventListener("pointerlockchange",()=>{look.textContent=locked()?"Esc · 마우스 해제":"마우스 시점";renderer.clearPointer?.();});
-            document.addEventListener("mousemove",e=>{if(locked()&&game.canMove){game.look(-e.movementX*.003,-e.movementY*.0026);renderer.setPointer?.(renderer.cssW/2,renderer.cssH/2);}});
+            document.addEventListener("mousemove",e=>{if(locked()&&game.canMove){game.look(-e.movementX*(game.data.comfort ? .0018 : .003),-e.movementY*(game.data.comfort ? .0015 : .0026));renderer.setPointer?.(renderer.cssW/2,renderer.cssH/2);}});
         }
         this.releaseLook=()=>{if(locked())document.exitPointerLock?.();};
         window.addEventListener("keydown",e=>{
@@ -46,7 +46,7 @@ export class InputController{
             const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
             if(!drag.dragging&&Math.hypot(dx,dy)<2)return;
             drag.dragging=true;
-            game.look(-dx*.004,-dy*.0035);
+            game.look(-dx*(game.data.comfort ? .0025 : .004),-dy*(game.data.comfort ? .0022 : .0035));
             drag.x=e.clientX;drag.y=e.clientY;
         };
         canvas.addEventListener("pointermove",e=>{

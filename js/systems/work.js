@@ -1,8 +1,9 @@
-import {choreInteraction} from "./chores.js?v=26";
-import {Inventory,itemName} from "../inventory.js?v=26";
-import {checkout} from "../customers.js?v=26";
-import {caseFor,isPaper} from "../cases.js?v=26";
-import {milestone} from "./timeline.js?v=26";
+import {recharge} from "./town.js?v=27";
+import {choreInteraction} from "./chores.js?v=27";
+import {Inventory,itemName} from "../inventory.js?v=27";
+import {checkout} from "../customers.js?v=27";
+import {caseFor,isPaper} from "../cases.js?v=27";
+import {milestone} from "./timeline.js?v=27";
 
 // Shift-local data is reset together. Saved memories never contain current inventory.
 export function createShift(stage,wait,tutorial=false,limit=120,complexity=5,variant=0,clock=null){
@@ -26,9 +27,9 @@ export function workInteraction(g,id){
         case "restroom":{
             if(h){g.announce("먼저 F로 손에 든 물건을 내려놓으세요.");return true;}
             const key=id==="water"?"waterDrunk":"restroomUsed";
-            r[key]=(r[key]||0)+1;
+            r[key]=(r[key]||0)+1;if(id==="water")recharge(g,25);
             milestone(g,id,id==="water"?"생수를 마시고 잠깐 휴식함":"직원 화장실을 이용함");
-            g.announce(id==="water"?"생수 한 잔 · 기분이 상쾌해졌어요.":"화장실 이용 완료 · 다시 업무를 시작하세요.");
+            g.announce(id==="water"?"생수 한 잔 · 체력 +25":"화장실 이용 완료 · 다시 업무를 시작하세요.");
             return true;
         }
         case "stock":

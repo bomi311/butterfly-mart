@@ -1,5 +1,6 @@
 // Source of truth shared by rendering, wayfinding, stock and customer AI.
 // Units approximate metres; positive z is toward the entrance.
+import {CLEANING_RACK,TRASH_BIN} from "../systems/cleaning.js?v=27";
 export const BOUNDS={minX:-8.2,maxX:8.2,minZ:-6.15,maxZ:6.1};
 export const ENTRANCE={x:1.25,z:5.95};
 export const CASHIER={x:6.1,z:4.05};
@@ -59,8 +60,8 @@ export function layoutFor(s){
     return {bounds:BOUNDS,entrance:ENTRANCE,cashier:CASHIER,queue:QUEUE_POINTS,stockDoor:STOCK_DOOR,
         shelves,coolers,partitions,counter,lost,stock,stockSide,bench,hot,water,restroom,points,item,documents,
         guestWait:{x:-3.3,z:4.94},finderWait:{x:5.1,z:.57},customerSnack:{x:snacks.x+snacks.w/2+.26,z:snacks.z+.55},
-        fixtures:[...shelves,...coolers,counter,lost,stock,stockSide,bench,hot,water,restroom],
-        obstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,water,restroom],
-        customerObstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,water,restroom,
+        fixtures:[...shelves,...coolers,counter,lost,stock,stockSide,bench,hot,water,restroom,CLEANING_RACK,TRASH_BIN],
+        obstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,water,restroom,CLEANING_RACK,TRASH_BIN],
+        customerObstacles:[...shelves,...coolerCollision,...partitions,counter,lost,stock,stockSide,bench,hot,water,restroom,CLEANING_RACK,TRASH_BIN,
             {x:-6.44,z:-2.56,w:2.3,d:.20},{x:6.62,z:4.18,w:3.04,d:2.2}]};
 }

@@ -1,6 +1,7 @@
 // Shared world geometry for the connected night neighbourhood.
-import {Mesh} from "./mesh.js?v=26";
-import {BOUNDS} from "./stages/layout.js?v=26";
+import {LANDMARKS} from "./systems/town.js?v=27";
+import {Mesh} from "./mesh.js?v=27";
+import {BOUNDS} from "./stages/layout.js?v=27";
 export const WORLD_SCALE=1.30;
 export const EXIT={id:"exit",name:"퇴근 출입구",x:1.25,z:6.95,y:2.45};
 export const DEPARTURE_BOUNDS={...BOUNDS,maxZ:7.1};
@@ -17,7 +18,7 @@ const blockObstacles=({x,z,dir})=>[{x,z:z+dir,w:17.15,d:10.7,height:4.2},{x:x-6.
 export const STREET_ROADS=[{x:-1.5,z:-3,w:83,d:5.8},{x:-1.5,z:21.5,w:83,d:5.1},{x:14,z:-3,w:5.6,d:55},{x:-16.5,z:10,w:5,d:26},{x:-10,z:-16.5,w:4.6,d:23}];
 export const STREET_PARK={x:-11,z:-7.7,w:5.2,d:3.2};
 export const STREET_FURNITURE=[{x:-11,z:-7.7,w:2.1,d:1.25,height:.65},{x:7.5,z:1.5,w:.9,d:.9,height:3.5},{x:34,z:2,w:.9,d:.9,height:3.5},{x:-36,z:-7.4,w:1.5,d:.9,height:2.1},{x:-39,z:-23,w:.55,d:.55,height:3.5}];
-const worldColliders=[null,null,null,...[3,4,5,6].map(count=>[...STREET_ORIGINS.slice(0,count).flatMap(blockObstacles),...STREET_FURNITURE])];
+const worldColliders=[null,null,null,...[3,4,5,6].map(count=>[...STREET_ORIGINS.slice(0,count).flatMap(blockObstacles),...STREET_FURNITURE,...LANDMARKS.map(p=>({x:p.x,z:24.4,w:1.9,d:.65,height:.8}))])];
 export const streetObstacles=count=>worldColliders[count]||worldColliders[6];
 export const STREET_OBSTACLES=streetObstacles(6);
 export function makeStreet(stages,open=null,showSecret=false,scheduled=open){
@@ -40,10 +41,28 @@ export function makeStreet(stages,open=null,showSecret=false,scheduled=open){
  m.box(-36,1,-7.4,1.5,2,.9,"#344b6b");glow.box(-36,1.42,-6.91,1.15,.76,.09,"#d5c8a8");m.box(-36,.46,-6.88,.7,.20,.12,"#d1a46a");
  for(let x=-43;x<=40;x+=7.5){
   const h=4+((Math.round((x+43)/7.5))%4)*1.35;
-  for(const z of [-35,30]){
+  for(const z of [-35]){
    m.box(x,h/2,z,6.8,h,5.2,"#596778");
    for(let j=0;j<2;j++)for(let k=1;k<h-1;k+=1.6)glow.box(x-1.25+j*2.5,k,z+(z<0?2.62:-2.62),.85,.66,.09,"#e8ca95");
   }
+ }
+ for(const p of LANDMARKS){
+  const x=p.bx,z=p.bz,w=p.w,h=p.h;
+  m.box(x,h/2,z,w,h,5.7,p.color);
+  m.box(x,h+.09,z,w+.3,.22,6.0,"#596b82");
+  if(p.kind==="clinic"){
+   m.box(x,3.0,z-2.90,w-.6,.50,.10,"#649a97");
+   m.box(x,3.72,z-2.94,.34,1.02,.10,"#c65c63");m.box(x,3.72,z-2.95,1.02,.34,.10,"#c65c63");
+   for(const k of [-4,4])glow.box(x+k,1.7,z-2.91,2.1,1.45,.08,"#b0d5d6");
+  }else if(p.kind==="apartment"){
+   for(let floor=0;floor<4;floor++)for(let j=0;j<4;j++){const xx=x-5.1+j*3.4,yy=1.65+floor*2.05;glow.box(xx,yy,z-2.9,1.75,1.18,.08,"#c8bfa5");m.box(xx,yy-.65,z-3.05,2.05,.17,.40,"#7789a1");m.box(xx,yy-.42,z-3.22,2.05,.35,.075,"#adbacb");}
+  }else{
+   for(let j=-2;j<=2;j++){m.box(x,h+.12+(.55*(2-Math.abs(j))),z+j*1.2,w+.45,.23,1.30,"#99725f");}
+   for(const j of [-3.2,3.2]){glow.box(x+j,2.0,z-2.90,1.5,1.15,.08,"#e5c798");m.box(x+j,1.36,z-3.0,1.7,.17,.36,"#b88c6a");}
+  }
+  m.box(x,1.10,z-2.91,1.65,2.2,.08,"#425267");
+  m.box(x,.10,24.4,2.10,.18,.73,"#89969b");m.box(x,.52,24.4,1.85,.14,.58,"#bc956d");for(const d of [-.70,.70])m.box(x+d,.29,24.4,.11,.44,.47,"#596977");
+  signs.push({id:"sign-"+p.id,target:p.id,text:p.short+" · 휴식",x:p.x,y:1.65,z:p.z,type:"street-shop"});
  }
  const colors=["#719e89","#8999b8","#b89a72","#65a8b0","#a87a55","#857da2"];
  stages.forEach((s,i)=>{

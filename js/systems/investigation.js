@@ -1,5 +1,5 @@
-import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=26";
-import {milestone} from "./timeline.js?v=26";
+import {isPaper,paperMatches,noticeText,routeText} from "../cases.js?v=27";
+import {milestone} from "./timeline.js?v=27";
 
 // Inspection views own their temporary state. World movement/shift clocks remain paused.
 export class Investigation{
@@ -79,7 +79,7 @@ export class Investigation{
     }
     claim(){
         const g=this.g,a=this.r.actors.guest;
-        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak("guest",this.c.guestLine);g.recordClue("claim",this.c.guestLine);
+        a.lossAsked=true;a.talkedAt=g.elapsed;g.speak("guest",this.c.guestLine+" "+(this.c.kind==="sign"?"정확한 안내를 확인해 알려 주세요.":this.c.kind==="parcel"?"제 주문을 찾아 전달해 주세요.":"제 분실물을 찾아 돌려주세요."));g.recordClue("claim",this.c.guestLine);
     }
     guest(){
         const g=this.g,r=this.r,h=r.inventory.hand,a=r.actors.guest,c=this.c;
@@ -98,8 +98,8 @@ export class Investigation{
             r.inventory.consume();this.solve(c.kind==="parcel"?"제 주문이 맞네요! 생일 선물을 가져갈 수 있겠어요.":"제 물건이 맞아요! 정말 고맙습니다.");return;
         }
         if(g.canHearLoss()&&!r.returned)this.claim();
-        else if(a.state==="seekStock")g.speak("guest",this.s.drink+" 더 있나요?");
-        else if(a.basket&&!a.paid)g.speak("guest","계산대에서 결제할게요.");
+        else if(a.state==="seekStock")g.speak("guest","진열대의 "+this.s.drink+"가 비었어요. 창고에서 가져와 채워 주세요.");
+        else if(a.basket&&!a.paid)g.speak("guest","계산대로 와서 결제해 주세요.");
         else g.speak("guest","상품 먼저 둘러볼게요.");
     }
     finder(){

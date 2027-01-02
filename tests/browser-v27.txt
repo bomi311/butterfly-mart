@@ -1,0 +1,1 @@
+V27: Node 실제 게임 로직 및 모의 DOM/Canvas 검사 수행. Chromium 실행 파일 없음(/usr/lib/chromium/chromium); 실제 PC 해상도·10분 연속 브라우저·콘솔·가독성·멀미·두 기기 WebRTC 연결 미확인.

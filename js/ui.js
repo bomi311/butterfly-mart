@@ -1,16 +1,17 @@
-import {SALES_TARGET,PACK_PRICE,grossSales,won} from "./systems/economy.js?v=26";
-import {eventPoints,ENCOUNTERS} from "./systems/street-events.js?v=26";
-import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=26";
-import {workMessages} from "./systems/story.js?v=26";
-import {StoryView} from "./story-view.js?v=26";
-import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=26";
-import {STREET_ORIGINS,STREET_ROADS,streetDoor,EXIT} from "./street.js?v=26";
-import {FinaleView} from "./finale-view.js?v=26";
-import {campaignSummary} from "./systems/campaign.js?v=26";
-import {isPaper} from "./cases.js?v=26";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=26";
-import {STAGES} from "./stages/index.js?v=26";
-import {decode} from "./storage.js?v=26";
+import {LANDMARKS} from "./systems/town.js?v=27";
+import {SALES_TARGET,PACK_PRICE,grossSales,won} from "./systems/economy.js?v=27";
+import {eventPoints,ENCOUNTERS} from "./systems/street-events.js?v=27";
+import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=27";
+import {workMessages} from "./systems/story.js?v=27";
+import {StoryView} from "./story-view.js?v=27";
+import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=27";
+import {STREET_ORIGINS,STREET_ROADS,streetDoor,EXIT} from "./street.js?v=27";
+import {FinaleView} from "./finale-view.js?v=27";
+import {campaignSummary} from "./systems/campaign.js?v=27";
+import {isPaper} from "./cases.js?v=27";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=27";
+import {STAGES} from "./stages/index.js?v=27";
+import {decode} from "./storage.js?v=27";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -45,6 +46,7 @@ export class UI {
             else game.start();this.render();
         };
         $("secondary-start").onclick=()=>{
+            if(game.storyMode&&!game.tutorial&&game.phase==="failure"){game.retryLastShift();this.render();return;}
             if(game.storyMode&&!game.tutorial){game.goHome();this.storyView.show("home");return;}
             if(game.phase==="success")game.start();
             else if(game.tutorial)game.exitTutorial();
@@ -95,23 +97,25 @@ export class UI {
         $("previous-stage").disabled=!!g.tutorial||g.phase==="inspecting"||g.stageIndex===0;
         $("next-stage").disabled=!!g.tutorial||g.phase==="inspecting"||g.stageIndex===STAGES.length-1;
         const time=Math.ceil(Math.max(0,g.limit-g.elapsed));
-        $("time").textContent=g.travelling?"이동 · ∞":g.tutorial?"연습 · ∞":String(Math.floor(time/60)).padStart(2,"0")+":"+String(time%60).padStart(2,"0");
-        $("time-bar").style.width=g.travelling||g.tutorial?"100%":(time/g.limit*100)+"%";
-        $("time-bar").classList.toggle("urgent",!g.travelling&&!g.tutorial&&time<=15);
+        $("time").textContent=g.visiting?"손님 · ∞":g.travelling?"이동 · ∞":g.tutorial?"연습 · ∞":String(Math.floor(time/60)).padStart(2,"0")+":"+String(time%60).padStart(2,"0");
+        $("time-bar").style.width=g.visiting||g.travelling||g.tutorial?"100%":(time/g.limit*100)+"%";
+        $("time-bar").classList.toggle("urgent",!g.visiting&&!g.travelling&&!g.tutorial&&time<=15);
         $("loop").textContent=g.data.loops;
         $("money").textContent=money(grossSales(r))+" / "+money(SALES_TARGET);
         $("wallet").textContent=money(g.activeStory?.wallet||0);
         $("wallet-stat").hidden=!g.storyMode||!!g.tutorial;
+        $("energy-stat").hidden=!g.storyMode||!!g.tutorial;$("energy-value").textContent=Math.round(g.energy)+"%";$("energy-bar").style.width=Math.round(g.energy)+"%";
+        this.renderHistory();
         $("revenue-stat").hidden=g.scene==="street";
-        $("status").textContent={offDuty:"퇴근",street:"거리 이동",ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료",home:"대기"}[g.phase];
-        $("mission-description").textContent=g.travelling?(g.scene==="street"?"자유롭게 걸어 다음 매장에 입장하세요.":"근무가 완료됐어요. 출입구를 통과해 밖으로 나가세요."):g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?(g.storyMode?"근무 종료 · 이전 행동에 따라 이야기가 이어져요.":"근무 종료 · 다시 시작할 수 있어요."):r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
-        $("inventory").textContent=g.scene==="street"?(g.activeStory?.street?.status==="carrying"?ENCOUNTERS[g.activeStory.street.kind].object:"빈손"):g.hand;
-        const kind=g.scene==="street"?(g.activeStory?.street?.status==="carrying"?"paper":"empty"):i?.hand||"empty";
+        $("status").textContent={visiting:"손님 방문",offDuty:"퇴근",street:"거리 이동",ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료",home:"대기"}[g.phase];
+        $("mission-description").textContent=g.visiting?"손님으로 방문 중 · 상품 선택 후 계산하세요.":g.travelling?(g.scene==="street"?"자유롭게 걸어 다음 매장에 입장하세요.":"근무가 완료됐어요. 출입구를 통과해 밖으로 나가세요."):g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?(g.storyMode?"근무 종료 · 이전 행동에 따라 이야기가 이어져요.":"근무 종료 · 다시 시작할 수 있어요."):r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
+        $("inventory").textContent=g.visiting?(g.visit?.basket==="drink"?"음료 (미결제)":g.visit?.basket==="snack"?"간식 (미결제)":"빈손"):g.scene==="street"?(g.activeStory?.street?.status==="carrying"?ENCOUNTERS[g.activeStory.street.kind].object:"빈손"):g.hand;
+        const kind=g.visiting?g.visit?.basket||"empty":g.scene==="street"?(g.activeStory?.street?.status==="carrying"?"paper":"empty"):i?.hand||"empty";
         $("held-visual").dataset.kind=kind.startsWith("paper-")?"paper":kind==="delivery-box"?"box":kind.toLowerCase().includes("drink")?"drink":kind.toLowerCase().includes("snack")?"snack":kind;
         $("inspect-held").hidden=!i?.hand||g.phase!=="running";
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][(g.stage.template??g.stage.id)-1])+"개";
         $("queue-count").textContent="계산 대기 "+(r?.queue.length||0)+"명";
-        $("hand-metrics").hidden=g.travelling;
+        $("hand-metrics").hidden=g.travelling||g.visiting;
         $("tutorial").textContent=g.storyMode?(g.tutorial?"튜토리얼 종료":"튜토리얼"):(g.tutorial?"연습 종료":"연습하기");
         $("tutorial").disabled=!g.tutorial&&["running","paused","inspecting"].includes(g.phase);
         this.renderGuide();this.renderMap();
@@ -127,10 +131,18 @@ export class UI {
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
+        document.body.classList.toggle("fixed-labels",!g.data.worldNames);
+        document.body.classList.toggle("comfort",g.data.comfort);
         document.body.classList.toggle("story-home",g.storyMode&&g.phase==="home");
         this.renderDialogue();this.renderOverlay();this.renderInspection();if(g.storyMode){$("finale").hidden=true;this.storyView.render();}else this.finale.render();
     }
 
+    renderHistory(){
+        const g=this.g,h=$("shift-history"),path=g.activeStory?.path||[];
+        h.hidden=!g.storyMode||g.tutorial||!path.length||g.phase==="home";
+        const sig=JSON.stringify(path.map(o=>[o.store,o.resolved]));if(h.dataset.sig===sig)return;h.dataset.sig=sig;h.replaceChildren();
+        for(const o of path){const e=node("span",(g.stores[o.store]?.store||"매장")+" · "+(o.resolved?"성공":"실패"),o.resolved?"shift-ok":"shift-fail");h.append(e);}
+    }
     performInteraction(id=this.g.interactionTarget()?.id){
         const p=id&&this.g.point(id);
         if(!this.g.canInteract(p)||id==="exit")return false;
@@ -160,11 +172,12 @@ export class UI {
         if(!running)return;
         const label=$("guide-label"),title=$("guide-title"),desc=$("guide-text"),target=$("guide-target");
         target.hidden=true;$("case-progress").hidden=true;
+        if(g.visiting){label.textContent="손님 방문";title.textContent="상품을 골라 계산하세요";desc.textContent=g.visit?.basket?"계산대 앞에 가서 E · 결제 후 먹거나 마시기":"음료 500원 (체력 +35) · 간식 350원 (체력 +20)";target.hidden=false;target.textContent="출입구를 직접 통과하면 마을로 돌아가요";return;}
         if(g.travelling){
             if(g.storyMode){
                label.textContent=g.scene==="street"?"나비길":"퇴근";
                title.textContent=g.scene==="street"?"다음 편의점을 찾아보세요":"출입구로 걸어 나가세요";
-               desc.textContent=g.scene==="street"?"근무 연락(P)과 지도에서 열린 매장을 확인하세요. 거리의 주민을 돕거나 지원 물품을 살 수도 있어요.":"근무가 끝났어요. 밖으로 나가세요.";
+               desc.textContent=g.scene==="street"?"근무 연락(P)과 지도에서 열린 매장을 확인하세요. 주민을 돕거나 매장에 손님으로 방문할 수 있어요. 체력이 낮으면 벤치에서 쉬세요.":"근무가 끝났어요. 밖으로 나가세요.";
                target.hidden=false;
                target.textContent=g.scene==="street"?(g.activeStory?.street?.vendorBought?"지원 물품 구매 완료 · 다음 매장 음료 +1":"내 지갑 "+won(g.activeStory?.wallet)+" · 자판기 "+won(PACK_PRICE)+" → 다음 매장 음료 +1"):"WASD로 출입구까지 걸어가세요";return;
             }
@@ -192,7 +205,10 @@ export class UI {
               $("shift-goals").hidden=false;
               for(const [id,ok,name] of goals){const e=$(id);e.dataset.done=String(!!ok);e.textContent=(ok?"✓ ":"○ ")+name;}
               const hand=r.inventory.hand;
-              if(hand==="box")desc.textContent="음료 냉장고로 가서 E로 진열하세요.";
+              if(hand==="broom")desc.textContent="먼지·떨어진 상품에서 E로 두 번 쓸고 도구를 반납하세요.";
+              else if(hand==="mop")desc.textContent="마감의 얼룩에서 E로 세 번 물걸레질하세요.";
+              else if(hand==="trash-bag")desc.textContent="쓰레기통까지 가져가 E로 버리세요.";
+              else if(hand==="box")desc.textContent="음료 냉장고로 가서 E로 진열하세요.";
               else if(hand==="delivery-box")desc.textContent="창고로 가서 E로 물류를 적재하세요.";
               else if(hand==="gift")desc.textContent=g.stage.finder.name+"에게 가까이 가서 E로 전달하세요.";
               else if(isPaper(hand))desc.textContent=r.case.kind==="parcel"&&!r.labelled[hand]?"계산대에서 E로 픽업 라벨을 발급하세요.":"사건 손님에게 E로 건네세요.";
@@ -247,6 +263,7 @@ export class UI {
                 this.mapStage=streetKey;f.replaceChildren();
                 const zone=(x,z,w,d,label,kind)=>{const e=node("div",label,"map-zone "+kind);e.style.left=streetX(x)+"%";e.style.top=streetZ(z)+"%";e.style.width=(w/span*100)+"%";e.style.height=(d/depth*100)+"%";f.append(e);};
                 for(const road of STREET_ROADS)zone(road.x,road.z,road.w,road.d,"","map-road");
+                for(const p of LANDMARKS)zone(p.x,p.z,9,2.4,p.short,"staff");
                 g.stores.forEach((stage,i)=>{if(g.storyMode&&i===5&&!g.story.secrets.includes("store")&&!g.availableStores.includes(5))return;const lit=g.availableStores.includes(i),p=STREET_ORIGINS[i];zone(p.x,p.z+p.dir,17.15,10.7,stage.store,lit?"counter":"staff");});
                 for(const p of points)zone(p.x,p.z,3.1,3.1,p.id==="street-vendor"?"₩":p.id==="street-object"?"!":"?","map-encounter");
                 this.mapTarget=node("div","◎","map-target");f.append(this.mapTarget);this.mapPlayer=node("div","▲","map-player");f.append(this.mapPlayer);
@@ -270,7 +287,7 @@ export class UI {
             box(-6.65,-4.48,3.65,3.9,"창고","staff");
             box(l.stock.x,l.stock.z,2.25,1.1,g.stage.drink+" 재고","stock");
             for(const o of l.coolers)box(o.x,o.z,o.w,o.d,o.id==="coffee"?g.stage.drink:o.id==="food"?"간편식":"음료",o.id==="coffee"?"coffee":"cool");
-            box(l.water.x,l.water.z,l.water.w,l.water.d,"생수","cool");box(l.restroom.x,l.restroom.z,1.4,1.10,"화장실","staff");
+            box(-7.55,-1.30,1.45,.80,"청소도구","staff");box(-4.45,5.66,1.15,.52,"쓰레기통","staff");box(l.water.x,l.water.z,.9,.6,"생수","cool");box(l.restroom.x,l.restroom.z,1.4,1.10,"화장실","staff");
             for(const o of l.shelves)box(o.x,o.z,o.w,o.d,({noodles:"라면",snacks:"과자",supplies:"생활",gift:"시즌",bread:"빵"})[o.id],"shelf");
             box(l.counter.x,l.counter.z,l.counter.w,l.counter.d,"계산대","counter");
             box(l.entrance.x,6.0,2,.42,"입구","door");
@@ -297,11 +314,11 @@ export class UI {
         const g=this.g,a=g.run?.aftermath;
         const reaction=a?.remaining>0?a.lines[Math.min(a.lines.length-1,Math.floor((a.total-a.remaining)/a.total*a.lines.length))]:null;
         const d=reaction||g.line;
-        const visible=!!reaction||g.phase==="running"&&d&&d.until>g.elapsed;
+        const visible=!!reaction||g.phase==="running"&&!!d;
         $("subtitle").hidden=!visible;
         if(!visible)return;
-        $("speaker-name").textContent=d.name;
-        $("dialogue").textContent=d.text;
+        const speaker="최근 대화 · "+d.name;if($("speaker-name").textContent!==speaker)$("speaker-name").textContent=speaker;
+        if($("dialogue").textContent!==d.text)$("dialogue").textContent=d.text;
     }
 
     renderOverlay(){
@@ -321,29 +338,28 @@ export class UI {
             desc="진술을 듣고, 증거를 비교하고, 직접 전달하는 방법을 익혔어요. 이제 "+g.data.limit+"초 실전에서 스스로 단서를 찾으세요. 연습은 플레이 기록에 포함되지 않습니다.";
             btn=g.storyMode&&["work","travel"].includes(g.activeStory?.phase)?"처음 화면으로":"실전 근무 시작";secondary.hidden=false;secondary.textContent=g.storyMode?"처음 화면으로 돌아가기":"스테이지 선택으로 돌아가기";
         }
-        if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.travelling?"거리 이동을 잠시 멈췄어요.":g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(g.limit-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.travelling?"이동 계속":g.tutorial?"연습 계속":"근무 계속";}
+        if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.visiting?"손님 방문을 잠시 멈췄어요.":g.travelling?"거리 이동을 잠시 멈췄어요.":g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(g.limit-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.visiting?"방문 계속":g.travelling?"이동 계속":g.tutorial?"연습 계속":"근무 계속";}
         if(g.storyMode&&!g.tutorial&&["success","failure"].includes(g.phase)){
             if(g.activeStory?.phase!=="travel"){$("overlay").hidden=true;return;}
             title=r.result.result==="완벽"?"완벽한 근무 완료!":g.phase==="success"?"근무 성공!":"근무 실패";
             desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점\n"+(penaltyText(g.activeStory.path.at(-1)?.penalty)||"추가 인수인계 없이 퇴근합니다.")+"\n근무 연락을 확인하고 출입구로 나가세요.";
             const o=g.activeStory.path.at(-1);
             desc+="\n매출 "+won(o.revenue)+" / "+won(SALES_TARGET)+(o.salesTargetMet?" · 목표 달성: 다음 매장 물류 +1":"")+"\n알바비 +"+won(o.wage)+" · 내 지갑 "+won(g.activeStory.wallet);
-            btn="퇴근하기 · 출입구로 이동";chain.hidden=false;
-            for(const e of r.result.chain)chain.append(node("li",e.time+"초 · "+e.text));
+            btn="퇴근하기 · 출입구로 이동";chain.hidden=true;
+            if(g.phase==="failure"){desc="실패 원인\n"+r.result.reason;secondary.hidden=false;secondary.textContent="같은 근무 다시 하기";}
+            else desc=r.result.reason+"\n알바비 +"+won(o.wage)+" · 내 지갑 "+won(g.activeStory.wallet);
             $("overlay-eyebrow").textContent=s.store;$("overlay-title").textContent=title;$("overlay-description").textContent=desc;$("start").textContent=btn;return;
         }
         if(g.phase==="success"||g.phase==="failure"){
             title=r.result.result==="완벽"?"완벽한 시간선":g.phase==="success"?"미래가 바뀌었다!":"오늘은 끝나지 않았다";
             desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점";
             btn="같은 매장 다시 근무";
-            const keyEvents=r.result.chain.filter(e=>!["sale-regular","sale-visitor"].includes(e.type));
-            chain.hidden=false;
-            if(keyEvents.length===1)chain.append(node("li","단서와 행동이 미래로 이어지지 않았어요."));
-            for(const e of keyEvents)chain.append(node("li",String(e.time).padStart(2,"0")+"초 · "+e.text));
+            chain.hidden=true;
             if(g.phase==="success"){
                 btn="퇴근하기 · 출입구로 이동 →";secondary.hidden=false;secondary.textContent="같은 매장 다시 근무";
+            }else{
+                title="근무 실패";desc="실패 원인\n"+r.result.reason;btn="같은 매장 다시 근무";
             }
-            if(g.stage.id>=2)desc+="\n추가 업무: 물류 "+r.delivered+" · 청소 "+r.cleaned+" · 항의 응대 "+r.calm+" · 소란 "+r.disruptions;
             if(!g.data.reduced){$("flash").classList.remove("active");void $("flash").offsetWidth;$("flash").classList.add("active");}
         }
         $("overlay-eyebrow").textContent=s.store+" · "+s.title;
@@ -382,7 +398,7 @@ export class UI {
             content.append(node("p",g.tutorial?"연습 중 발견한 단서는 본편에 저장되지 않습니다.":"발견한 단서는 다음 시간선에도 남습니다."));
         }
         if(type==="help"&&g.storyMode){
-            for(const t of ["캐릭터를 골라 첫 편의점에서 근무하세요. 손님을 응대하고 상품을 정리하면서 사건을 발견하세요.","WASD로 전후좌우 이동, ←/→로 좌우 회전, ↑/↓로 전진·후진, PgUp/PgDn으로 위·아래 보기, Shift 달리기, E 상호작용, Q 손에 든 물건 조사, F 내려놓기, V 시점 변경, P 근무 연락, ESC 일시정지. 마우스 시점 버튼을 한 번 누르면 마우스 이동만으로 회전하고 Esc로 해제해요. 드래그로도 회전할 수 있어요. 바닥 클릭으로 이동하지 않아요. 대상 가까이에서 E 또는 대상 위·화면 아래의 행동 버튼을 누르세요.","2분 동안 사건 해결, 사건 손님 결제, 목격자 부탁을 모두 마치면 즉시 퇴근해요. 사건을 해결하면 성공입니다. 계산대 안에서 계산하고 재고가 비면 창고에서 상자를 가져와 진열하세요. 오픈·마감 청소는 선택 업무로 각각 300점 보너스, 직원 화장실과 생수대는 빈손으로 E를 눌러 이용할 수 있어요. 손님의 말과 실제 물건을 확인해 스스로 판단하세요. 조사 화면에서는 시간이 멈춰요.","매출 3,000원 달성 시 다음 매장 물류 상자 +1과 알바비 보너스 500원을 받아요. 알바비는 지갑에 쌓이고, 거리 자판기에서 700원으로 다음 매장 음료 +1을 살 수 있어요. 근무가 끝나면 출입구로 나가세요. 이전 행동에 따라 갈 수 있는 편의점이 달라집니다. 상단의 근무 연락과 매장 간판을 확인하세요. 게임 속 시간이 흐르며 새벽상점은 00:00~06:00에만 근무할 수 있어요. 문 앞에서 E로 다음 근무 시간까지 기다리고 다시 E로 입장하세요. 미해결 사건, 미결제 손님, 소란은 추가 시간과 다음 매장 재고에 영향을 줍니다. 두 번 연속 아무 업무도 해결하지 못하면 이야기가 끊길 수 있어요.","이야기 하나가 끝나면 다른 캐릭터나 같은 캐릭터로 새로 시작할 수 있어요. 발견한 엔딩과 기록은 같은 브라우저에 남습니다. 진행 중인 근무와 이전 근무의 결과는 자동 저장됩니다. 저장된 값이 손상되면 해당 근무만 다시 시작할 수 있어요."])content.append(node("p",t));
+            for(const t of ["캐릭터를 골라 첫 편의점에서 근무하세요. 손님을 응대하고 상품을 정리하면서 사건을 발견하세요.","WASD로 전후좌우 이동, ←/→로 좌우 회전, ↑/↓로 전진·후진, PgUp/PgDn으로 위·아래 보기, Shift 달리기, E 상호작용, Q 손에 든 물건 조사, F 내려놓기, V 시점 변경, P 근무 연락, ESC 일시정지. 마우스 시점 버튼을 한 번 누르면 마우스 이동만으로 회전하고 Esc로 해제해요. 드래그로도 회전할 수 있어요. 바닥 클릭으로 이동하지 않아요. 대상 가까이에서 E 또는 고정된 화면 아래 행동 버튼을 누르세요. 설정에서 대상 위 이름표를 선택할 수도 있어요.","2분 동안 사건 해결, 사건 손님 결제, 목격자 부탁을 모두 마치면 즉시 퇴근해요. 사건을 해결하면 성공입니다. 계산대 안에서 계산하고 재고가 비면 창고에서 상자를 가져와 진열하세요. 오픈 청소는 도구 보관대의 빗자루로 두 번 쓸고 모은 쓰레기를 주워 쓰레기통에 버리세요. 마감 청소는 물걸레로 세 번 닦습니다. 각 청소는 선택 업무로 300점 보너스, 직원 화장실과 생수대는 빈손으로 E를 눌러 이용할 수 있어요. 손님의 말과 실제 물건을 확인해 스스로 판단하세요. 조사 화면에서는 시간이 멈춰요.","매출 3,000원 달성 시 다음 매장 물류 상자 +1과 알바비 보너스 500원을 받아요. 알바비는 지갑에 쌓이고, 거리 자판기에서 700원으로 다음 매장 음료 +1을 살 수 있어요. 근무가 끝나면 출입구로 나가세요. 이전 행동에 따라 갈 수 있는 편의점이 달라집니다. 상단의 근무 연락과 매장 간판을 확인하세요. 게임 속 시간이 흐르며 새벽상점은 00:00~06:00에만 근무할 수 있어요. 문 앞에서 E로 다음 근무 시간까지 기다리고 다시 E로 입장하세요. 미해결 사건, 미결제 손님, 소란은 추가 시간과 다음 매장 재고에 영향을 줍니다. 두 번 연속 아무 업무도 해결하지 못하면 이야기가 끊길 수 있어요.","이야기 하나가 끝나면 다른 캐릭터나 같은 캐릭터로 새로 시작할 수 있어요. 발견한 엔딩과 기록은 같은 브라우저에 남습니다. 진행 중인 근무와 이전 근무의 결과는 자동 저장됩니다. 저장된 값이 손상되면 해당 근무만 다시 시작할 수 있어요."])content.append(node("p",t));
         }else if(type==="help"){
             for(const t of [
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
@@ -425,6 +441,9 @@ export class UI {
             walkSelect.onchange=()=>{g.data.walkFactor=validWalkFactor(Number(walkSelect.value));g.save();this.render();};
             walkRow.append(node("span","걷기 속도"),walkSelect);
             content.append(turnRow,walkRow,node("p","WASD는 전후좌우 이동, 방향키 ←/→는 좌우 회전, ↑/↓는 전진·후진입니다. 마우스 드래그는 시점 회전만 합니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row);
+            for(const [key,label,info] of [["comfort","편안한 움직임","마우스 감도를 낮추고 걷는 몸·손의 흔들림을 제거합니다."],["worldNames","대상 위 움직이는 이름표","기본은 꺼짐. 고정된 하단 안내만 표시합니다."]]){
+                const group=node("label","","setting"),toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!!g.data[key];toggle.onchange=()=>{g.data[key]=toggle.checked;g.save();this.render();};group.append(node("span",label),toggle);content.append(group,node("p",info));
+            }
             const explanation=node("details","","setting-explanation");
             explanation.append(node("summary","어떤 효과가 줄어드나요?"),node("p","켜면 걷는 캐릭터의 흔들림과 결과 화면의 빛 번쩍임 같은 시각 효과를 줄입니다. 이동 속도, 회전 속도, 제한 시간과 난이도는 그대로예요."));
             content.append(explanation);

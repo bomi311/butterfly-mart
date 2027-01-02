@@ -1,6 +1,7 @@
 // Optional real store duties: physically carry deliveries, clean after diners,
 // and respond to a disruptive customer before the incident escalates.
-import {milestone} from "./timeline.js?v=26";
+import {clean,cleaningPoints} from "./cleaning.js?v=27";
+import {milestone} from "./timeline.js?v=27";
 export const LOAD={id:"delivery",name:"외부 물류 · 하역 상자",x:4.2,z:8.65,y:.95};
 export const DELIVERY_STOCK={id:"delivery-stock",name:"창고 물류 적재대",x:-6.65,z:-4.6,y:1.4};
 export const SHIFT_BOUNDS={minX:-8.2,maxX:8.2,minZ:-6.15,maxZ:10.45};
@@ -12,10 +13,11 @@ export function addMess(g,kind,x,z){
 }
 export function chorePoints(g){
  const r=g.run;if(!r||g.tutorial)return [];
- return [...r.mess,...(g.stage.id>=2&&r.deliveries>0?[LOAD]:[]),...(r.inventory.hand==="delivery-box"?[DELIVERY_STOCK]:[])];
+ return [...r.mess,...cleaningPoints(g),...(g.stage.id>=2&&r.deliveries>0?[LOAD]:[]),...(r.inventory.hand==="delivery-box"?[DELIVERY_STOCK]:[])];
 }
 export function choreInteraction(g,id){
  const r=g.run,i=r.inventory;
+ if(clean(g,id))return true;
  if(id==="delivery"){
    if(i.hand)g.announce("손에 든 물건을 먼저 내려놓으세요.");
    else if(r.deliveries>0){r.deliveries--;i.take("delivery-box");g.announce("물류 상자를 집었어요. 창고에 직접 운반하세요.");}

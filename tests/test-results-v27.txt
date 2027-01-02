@@ -1,0 +1,98 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> butterfly-mart@27.0.0 test
+> node tests/controls.test.mjs && node tests/cases.test.mjs && node tests/logic.test.mjs && node tests/tutorial.test.mjs && node tests/screen.test.mjs && node tests/label-visibility.test.mjs && node tests/neighbourhood.test.mjs && node tests/aisles.test.mjs && node tests/follow-heading.test.mjs && node tests/story.test.mjs && node tests/clock.test.mjs && node tests/audio.test.mjs && node tests/sky.test.mjs && node tests/economy-street.test.mjs && node tests/v26.test.mjs && node tests/v27.test.mjs
+
+PASS unified E/Q/F/Tab/Esc controls, key repeat, held item inspection, sprint, keyboard modal access
+PASS both mouse drags, no click movement on canvas or world labels, WASD move, arrow yaw/forward/back, PageUp/Down pitch
+PASS real input handler: ten short taps with repeated key events, key release, and no stuck steering on refocus
+PASS case-specific clue gates, label issuance, editable signage, memory persistence and world reset
+PASS 18 generated case configurations, unique correct evidence, cancelled-route rejection
+Stage 1 success actions completed at 34.0 s
+Stage 2 success actions completed at 26.7 s
+Stage 3 success actions completed at 27.6 s
+PASS ordinary shopper leaves queue, walks to missing cashier, requests checkout, returns and pays
+PASS storage, 10 event calls, pause/restart, carry/drop, perspective camera
+PASS wrong-document rejection, dropped paper recovery, reinspection
+PASS 600 seconds simulated time and ten consecutive rounds
+PASS partial success remains playable until the deadline
+PASS all three evidence sites are reachable and inspectable before courier/guest checkout; reserved shelf is separate
+PASS stage 2 cocoa boxes are independently keyboard-accessible beside reserved cakes
+PASS untimed practice, all 14 steps, evidence comparison, dropped item recovery, completion, stage restore, replay/skip and separate records
+PASS mock DOM, contextual speech, canvas fallback, two camera viewport sizes, pause, stage switch
+PASS first-start tutorial, guide and direct main-game option in mock DOM
+PASS mock DOM tray inspection, front/back click, take, reinspection and close
+PASS mock DOM sign editor dial, missing-clue gate, close
+PASS early result panel, actual completion time and restart
+PASS actual cocoa shelf label renders in the stockroom, independently of entrance/cake signs
+PASS result actions outside the scrollable area, replay and next-shift buttons
+PASS elevated close follow-camera window signage, view switching, informational map and E inspection
+PASS actual label renderer: 80 rapid edge changes, one stock label, no alternate popup
+PASS all-branch finale, replay, reopen, persistable best results
+PASS wide stockroom corridor render and synced 180-degree camera/character turn
+PASS visible keyboard corner followed by actual camera heading
+PASS settings speed selection and clear shift count/timeline explanation
+PASS rendered eye-height view, fixed pivot while turning, and three view modes
+PASS first-entry tutorial, skip and replay, persistent preference, five blind normal endings, hidden ending only after discovery and preserved story
+PASS immediate shift result and story ending while customer reaction is still playing
+PASS V26 on-object click is one real action with immediately updated fixed bottom prompt and warehouse inventory
+PASS label dwell under 480 rapidly fluctuating frames, exact ray occlusion
+PASS expanded world, physical loading route and stock transfer, bounded patio, post-shift street walk, no remote entry, paused travel, dining and cleanup, de-escalation and mess, angry exit and frozen result
+PASS stage 1 stock corridor width 1.95 scaled 2.54 both directions; central aisles and camera-body sync
+PASS stage 2 stock corridor width 1.95 scaled 2.54 both directions; central aisles and camera-body sync
+PASS stage 3 stock corridor width 1.95 scaled 2.54 both directions; central aisles and camera-body sync
+PASS bounded short taps, continuous turn, release stop, separate movement and arrow yaw, combined steering, frame rates, both views/settings, saved sensitivity and internal path camera
+PASS rigid camera pose, no release drift, instant pointer look, precise circular motion, eye-level camera and keyboard pitch
+PASS four walking speed choices, persistence, invalid setting recovery, unchanged yaw
+PASS independent left/right strafe, normalized diagonals, PageUp/Down pitch, camera heading and all frame rates
+SOLVED 밤비마트 25.1
+SOLVED 달빛24 26.8
+SOLVED 나비길 심야점 20.5
+SOLVED 골목마트 24.1
+PASS secret path, real travel, secret ending, new character and persistent discoveries
+SOLVED 밤비마트 24.7
+SOLVED 별빛 픽업점 24.4
+SOLVED 새벽상점 27.6
+PASS branch-dependent entry, normal ending, choices after failure, alternate starting locations
+PASS exact shift checkpoint, usable actor/inventory methods, malformed snapshot recovery
+PASS world clock, opening boundaries, pause/restore, closed-door wait, shortage penalties and alternative failed route
+PASS original audio assets, gesture gating, music repetition, independent volume/mute, milestone deduplication, visibility and storage recovery
+PASS sunlight, moon and stars, dawn/evening palettes, cyclic clock, actual camera-aligned projection
+PASS actual Canvas rendered outdoor polygons become darker at night
+PASS manual WASD exit, manual entrance approach, E starts next shift, original logo asset
+PASS all 30 store-to-store street paths, revenue vs wage, one-time payouts, wallet spend, optional incident and persisted location, supplies/patience effects, Enter/Space and default rotation migration
+PASS V26 120s, old settings migration, water/restroom, opening and closing cleaning and restore, differentiated food displays, watertight scalp and symmetrical eye geometry
+PASS V27 retry rollback, clear customer request, street rest and pedestrians, real guest purchase/return, energy persistence, and two-player room shared stock protocol
+PASS V27 physical trash carry checkpoint and single reward after reloading
+
+--- Final V27 screen retest (after result-screen simplification) ---
+PASS mock DOM, contextual speech, canvas fallback, two camera viewport sizes, pause, stage switch
+PASS first-start tutorial, guide and direct main-game option in mock DOM
+PASS mock DOM tray inspection, front/back click, take, reinspection and close
+PASS mock DOM sign editor dial, missing-clue gate, close
+PASS early result panel, actual completion time and restart
+PASS actual cocoa shelf label renders in the stockroom, independently of entrance/cake signs
+PASS result actions outside the scrollable area, replay and next-shift buttons
+PASS elevated close follow-camera window signage, view switching, informational map and E inspection
+PASS actual label renderer: 80 rapid edge changes, one stock label, no alternate popup
+PASS all-branch finale, replay, reopen, persistable best results
+PASS wide stockroom corridor render and synced 180-degree camera/character turn
+PASS visible keyboard corner followed by actual camera heading
+PASS settings speed selection and clear shift count/timeline explanation
+PASS rendered eye-height view, fixed pivot while turning, and three view modes
+PASS first-entry tutorial, skip and replay, persistent preference, five blind normal endings, hidden ending only after discovery and preserved story
+PASS immediate shift result and story ending while customer reaction is still playing
+PASS V26 on-object click is one real action with immediately updated fixed bottom prompt and warehouse inventory
+PASS V27 fixed labels default and explicit failure-only reason, retry, history badges
+
+--- Final V27 story retest ---
+SOLVED 밤비마트 25.1
+SOLVED 달빛24 26.8
+SOLVED 나비길 심야점 20.5
+SOLVED 골목마트 24.1
+PASS secret path, real travel, secret ending, new character and persistent discoveries
+SOLVED 밤비마트 24.7
+SOLVED 별빛 픽업점 24.4
+SOLVED 새벽상점 27.6
+PASS branch-dependent entry, normal ending, choices after failure, alternate starting locations
+PASS exact shift checkpoint, usable actor/inventory methods, malformed snapshot recovery

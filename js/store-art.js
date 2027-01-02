@@ -1,4 +1,5 @@
-import {Mesh} from "./mesh.js?v=26";
+import {CLEANING_RACK,TRASH_BIN} from "./systems/cleaning.js?v=27";
+import {Mesh} from "./mesh.js?v=27";
 const colors=["#d88367","#e6b955","#729e86","#78aaca","#b99cc4","#e8ddc4"];
 const coffeeColors=["#a86b43","#caa17a","#e6d2b4","#657f70"];
 export function product(m,type,x,y,z,c,axis="z"){
@@ -256,6 +257,21 @@ export function makeStore(s,l){
     });
     if((s.template??s.id)===2)signs.push({id:"sign-reserved",text:s.item+" 보관대",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide",target:"evidence"});
     if((s.template??s.id)!==2)signs.push({id:"sign-supplies",text:"비품 · 업무 대상 아님",x:l.stockSide.x,y:1.92,z:l.stockSide.z,type:"aisle",fixture:"stockSide"});
+    // Real stainless waste bin with open dark slot and foot pedal.
+    if(true){
+      const b=TRASH_BIN;const m=new Mesh();
+      m.box(b.x,.40,b.z,b.w,.78,b.d,"#657586");
+      m.box(b.x,.78,b.z,b.w+.025,.075,b.d+.025,"#a5b7c0");
+      m.box(b.x,.824,b.z,.35,.017,.28,"#293b44");
+      m.box(b.x,.075,b.z-.265,.16,.034,.11,"#9eaeb6");
+      m.box(b.x,.48,b.z-.24,.19,.15,.016,"#638f78");
+      fixtures.push({...b,mesh:m});
+      const a=CLEANING_RACK,holder=new Mesh();
+      holder.box(a.x,.14,a.z,.42,.24,.88,"#73808c");
+      holder.box(a.x,.90,a.z,.06,.10,.90,"#61738b");
+      fixtures.push({...a,mesh:holder});
+      signs.push({id:"sign-trash-bin",target:"trash-bin",text:"쓰레기통",x:b.x,y:1.12,z:b.z-.25,type:"aisle",fixture:"trash-bin"});
+    }
     add(l.water,(m,o)=>{
         m.box(o.x,.48,o.z,.51,.89,.39,"#dbe8ec");m.box(o.x,.93,o.z,.56,.10,.45,"#627c96");
         m.cylinder(o.x,1.16,o.z,.18,.18,.43,"#80b8d1",12);m.cylinder(o.x,1.40,o.z,.095,.095,.08,"#c4e4f0",12);

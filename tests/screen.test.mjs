@@ -303,12 +303,16 @@ const forceDeadline=()=>{
  assert(storyGame.run.aftermath?.remaining>0,"reaction is still active");
 };
 forceDeadline();assert.equal(storyGame.phase,"failure");assert.equal(ids.get("overlay").hidden,false);assert.equal(ids.get("overlay-title").textContent,"근무 실패");
+assert.equal(ids.get("overlay-description").textContent,"실패 원인\n"+storyGame.run.result.reason);
+assert.equal(ids.get("result-chain").hidden,true);assert.equal(ids.get("secondary-start").textContent,"같은 근무 다시 하기");
+assert.equal(ids.get("shift-history").hidden,false);assert(tags(ids.get("shift-history")).some(t=>t.endsWith("· 실패")));
+
 assert.equal(storyGame.elapsed,120);ids.get("start").onclick();assert.equal(storyGame.phase,"offDuty");assert.equal(storyGame.run.aftermath.remaining,0);
 storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
 const fallback=storyGame.availableStores[0];storyGame.navigate("store-"+fallback);for(let n=0;n<65*30&&storyGame.phase==="street"&&storyGame.pending;n++)storyGame.tick(1/30);
 if(storyGame.phase==="street"){if(!storyGame.storeOpen(fallback))storyGame.interact("store-"+fallback);storyGame.interact("store-"+fallback);}
 assert.equal(storyGame.phase,"running");forceDeadline();
-assert.equal(storyGame.activeStory.phase,"dead");assert.equal(ids.get("story-screen").hidden,false);assert(tags(storyContents).includes("막다른 길"));assert(findButton(storyContents,"새 이야기 시작"));
+assert.equal(storyGame.activeStory.phase,"dead");assert.equal(ids.get("story-screen").hidden,false);assert(tags(storyContents).includes("막다른 길"));assert(findButton(storyContents,"새 이야기 시작"));assert(findButton(storyContents,"같은 근무 다시 하기"));assert(tags(storyContents).includes("실패 원인"));
 console.log("PASS immediate shift result and story ending while customer reaction is still playing");
 const intuitiveGame=new Game(defaults());intuitiveGame.enableStory();intuitiveGame.chooseCharacter("dohyun");
 const intuitiveUI=new UI(intuitiveGame),intuitiveRenderer=new Renderer(canvas,ids.get("world-labels"),intuitiveGame);
@@ -329,3 +333,7 @@ assert.equal(intuitiveGame.inputCount,initialInputs+1);
 assert(ids.get("inventory").textContent.includes("코코아"));
 assert(ids.get("interaction-hint").textContent.includes("손 비우기"));
 console.log("PASS V26 on-object click is one real action with immediately updated fixed bottom prompt and warehouse inventory");
+
+assert.equal(intuitiveGame.data.worldNames,false);assert.equal(intuitiveGame.data.comfort,true);
+assert(fs.readFileSync(new URL("../css/theme.css",import.meta.url),"utf8").includes(".fixed-labels #world-labels .world-label"));
+console.log("PASS V27 fixed labels default and explicit failure-only reason, retry, history badges");

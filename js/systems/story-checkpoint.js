@@ -1,13 +1,13 @@
-import {Player} from "../player.js?v=26";
-import {Inventory} from "../inventory.js?v=26";
-import {actorIds} from "../customers.js?v=26";
-import {caseFor,isPaper} from "../cases.js?v=26";
+import {Player} from "../player.js?v=27";
+import {Inventory} from "../inventory.js?v=27";
+import {actorIds} from "../customers.js?v=27";
+import {caseFor,isPaper} from "../cases.js?v=27";
 const finite=(v,min=-100,max=100)=>Number.isFinite(v)&&v>=min&&v<=max;
 const whole=(v,min=0,max=1000000)=>Number.isInteger(v)&&v>=min&&v<=max;
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const clone=v=>JSON.parse(JSON.stringify(v));
 const isPoint=p=>obj(p)&&finite(p.x,-100,100)&&finite(p.z,-100,100);
-const item=k=>k===null||isPaper(k)||["delivery-box","box","drink","paidDrink","gift","lost","snack","paidSnack","decoy"].includes(k);
+const item=k=>k===null||isPaper(k)||["delivery-box","box","drink","paidDrink","gift","lost","snack","paidSnack","decoy","broom","mop","trash-bag"].includes(k);
 const booleans=["held","returned","gifted","foundAvailable","finderTalked","windowChecked","signSaved"];
 const counts=["restocked","wrongReturns","deliveries","delivered","cleaned","calm","disruptions"];
 const actorStates=new Set(["enter","browse","looking","seekStock","queue","seekCashier","afterPay","checkBag","seekLost","waitStory","deliver","report","waitGift","toSeat","eating","argue","leaving"]);
@@ -21,7 +21,7 @@ export function captureShift(g){
   player:{x:g.player.x,z:g.player.z,face:g.player.face},pitch:g.cameraPitch,
   inventory:r.inventory,actors:r.actors,present:r.present,arrived:r.arrived,served:r.served,queue:r.queue,
   clues:r.clues,observed:r.observed,taken:r.taken,labelled:r.labelled,sign:r.sign,milestones:r.milestones,mess:r.mess,complaints:r.complaints,
-  guestLeftAt:r.guestLeftAt,waterDrunk:r.waterDrunk,restroomUsed:r.restroomUsed,notes:r.tutorialNotes,recalled:r.recalled,
+  guestLeftAt:r.guestLeftAt,waterDrunk:r.waterDrunk,restroomUsed:r.restroomUsed,trashSource:r.trashSource??null,notes:r.tutorialNotes,recalled:r.recalled,
   ...Object.fromEntries([...booleans,...counts].map(k=>[k,r[k]]))});
 }
 export function usableSnapshot(s){
@@ -39,7 +39,7 @@ export function usableSnapshot(s){
  }
  if(Object.entries(s.present).some(([id,value])=>value&&!s.actors[id]))return false;
  if(!Array.isArray(s.milestones)||s.milestones.length>100||!s.milestones.every(m=>obj(m)&&typeof m.type==="string"&&typeof m.text==="string"&&finite(m.time,0,120)))return false;
- if(!Array.isArray(s.mess)||s.mess.length>10||!s.mess.every(m=>isPoint(m)&&["trash","broken","opening","closing"].includes(m.kind)&&typeof m.id==="string"&&typeof m.name==="string"&&finite(m.y,0,3)))return false;
+ if(!Array.isArray(s.mess)||s.mess.length>10||!s.mess.every(m=>isPoint(m)&&["trash","broken","opening","closing","pile"].includes(m.kind)&&typeof m.id==="string"&&typeof m.name==="string"&&finite(m.y,0,3)))return false;
  if(!Array.isArray(s.complaints)||s.complaints.length>30||!s.complaints.every(m=>obj(m)&&actorIds.includes(m.id)&&typeof m.name==="string"&&typeof m.text==="string"))return false;
  if(!Array.isArray(s.notes)||s.notes.length>100||s.notes.some(n=>typeof n!=="string"||n.length>500))return false;
  return true;
@@ -66,7 +66,7 @@ export function restoreShift(g,s){
  }
  const fields=["present","arrived","served","queue","clues","observed","taken","labelled","milestones","mess","complaints",...booleans,...counts];
  for(const k of fields)r[k]=clone(s[k]);
- r.waterDrunk=whole(s.waterDrunk)?s.waterDrunk:0;r.restroomUsed=whole(s.restroomUsed)?s.restroomUsed:0;r.case=c;r.inventory=i;r.actors=actors;r.elapsed=s.elapsed;r.sign=c.kind==="sign"?clone(s.sign):null;r.tutorialNotes=clone(s.notes);
+ r.trashSource=obj(s.trashSource)&&typeof s.trashSource.id==="string"&&typeof s.trashSource.name==="string"?clone(s.trashSource):null;r.waterDrunk=whole(s.waterDrunk)?s.waterDrunk:0;r.restroomUsed=whole(s.restroomUsed)?s.restroomUsed:0;r.case=c;r.inventory=i;r.actors=actors;r.elapsed=s.elapsed;r.sign=c.kind==="sign"?clone(s.sign):null;r.tutorialNotes=clone(s.notes);
  if(finite(s.guestLeftAt,0,120))r.guestLeftAt=s.guestLeftAt;
  if(obj(s.recalled))r.recalled=Object.fromEntries(Object.entries(s.recalled).filter(([k,v])=>actorIds.includes(k)&&v===true));
  p.x=s.player.x;p.z=s.player.z;p.face=s.player.face;g.cameraPitch=s.pitch;g.pending=null;g.inspection=null;g.phase="running";return true;

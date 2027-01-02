@@ -1,5 +1,5 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=26";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=26";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=27";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=27";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -51,6 +51,7 @@ export class StoryView{
     if(playing)actions.append(button("새로 시작하기",()=>this.choose()));
     actions.append(button("튜토리얼",practice));
    }
+   actions.append(button("친구와 함께하기",()=>{location.href="./friends.html";}));
    actions.append(button("나의 엔딩",()=>this.show("endings")));
    if(g.story.secrets.length)actions.append(button("나의 비밀 컬렉션",()=>this.show("secrets")));
    actions.append(button("게임 방법",()=>this.ui.open("help")),button("플레이 테스트",()=>this.ui.open("test")),button("설정",()=>this.ui.open("settings")));
@@ -101,10 +102,17 @@ export class StoryView{
    actions.append(button("돌아가기",back));panel.append(actions);
   }else if(page==="result"){
    const dead=a.phase==="dead",e=g.story.endings.find(e=>e.fingerprint===a.ending);
-   heading(dead?"막다른 길":ENDINGS[e?.key]?.title||"이야기 종료",dead?"두 번의 근무에서 손님과 사건의 연결이 끊겼어요. 새로운 이야기에서 다른 행동을 해 보세요.":ENDINGS[e?.key]?.text);
-   if(e)panel.append(this.endingCard(e,false));
-   else{const list=node("div","","story-record");for(const shift of a.path)list.append(node("p",g.stores[shift.store].store+" · "+shift.reason));panel.append(list);}
-   if(e)panel.append(node("p","나의 엔딩에 기록되었습니다.", "story-lead"));
+   const history=node("div","","result-badges");
+   for(const shift of a.path)history.append(node("span",g.stores[shift.store].store+" · "+(shift.resolved?"성공":"실패"),shift.resolved?"shift-ok":"shift-fail"));
+   panel.append(history);
+   if(g.phase==="failure"){
+    heading(dead?"막다른 길":"근무 실패","");
+    panel.append(node("strong","실패 원인"),node("p",g.run?.result?.reason||a.path.at(-1)?.reason||"사건을 해결하지 못했어요.","story-record"));
+   }else{
+    heading(ENDINGS[e?.key]?.title||"이야기 종료",ENDINGS[e?.key]?.text);
+    if(e)panel.append(node("p","나의 엔딩에 기록되었습니다.","story-lead"));
+   }
+   if(g.phase==="failure"&&g.retryState)actions.append(button("같은 근무 다시 하기",()=>{g.retryLastShift();this.ui.render();},"primary"));
    actions.append(button("새 이야기 시작",()=>{g.goHome();this.show("characters");},"primary"),button("처음 화면",()=>{g.goHome();this.show("home");}));panel.append(actions);
   }
  }
@@ -113,11 +121,13 @@ export class StoryView{
   if(title)card.append(node("h3",ending.title),node("p",ending.text));
   card.append(node("small",personBy(e.character)?.name+"의 이야기 · "+e.path.map(p=>g.stores[p.store].store).join(" → ")));
   card.append(node("p","총 매출 ₩"+e.path.reduce((n,p)=>n+(p.revenue||0),0).toLocaleString("ko-KR")+" · 남은 알바비 ₩"+(e.wallet||0).toLocaleString("ko-KR")));
-  for(const shift of e.path){
-   const detail=node("details","","story-detail"),summary=node("summary",g.stores[shift.store].store+" · "+(shift.resolved?"사건 해결":"근무 종료"));
-   detail.append(summary,node("p",shift.reason),node("p","매출 ₩"+(shift.revenue||0).toLocaleString("ko-KR")+" · 알바비 ₩"+(shift.wage||0).toLocaleString("ko-KR")));if(shift.streetHelp)detail.append(node("p","퇴근길에 주민을 도왔습니다."));const penalty=penaltyText(shift.penalty,shift!==e.path.at(-1));if(penalty)detail.append(node("p",penalty));
-   for(const event of shift.chain.filter(x=>x.text!==shift.reason))detail.append(node("p",event.time+"초 · "+event.text));
-   card.append(detail);
+  const history=node("div","","result-badges");
+  for(const shift of e.path)history.append(node("span",g.stores[shift.store].store+" · "+(shift.resolved?"성공":"실패"),shift.resolved?"shift-ok":"shift-fail"));
+  card.append(history);
+  for(const shift of e.path.filter(o=>!o.resolved)){
+   const reason=node("div","","story-detail");
+   reason.append(node("strong",g.stores[shift.store].store+" · 실패 원인"),node("p",shift.reason));
+   card.append(reason);
   }
   return card;
  }

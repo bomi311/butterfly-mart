@@ -9,8 +9,13 @@ assert.equal(decode(JSON.stringify({...defaults(),limit:45})).limit,120);
 const reach=id=>{const p=g.point(id);assert(p);g.player.x=p.x;g.player.z=p.z;assert(g.canInteract(p));};
 reach("water");g.setHover("water");let n=g.inputCount;g.interact();assert.equal(g.inputCount,n+1);assert.equal(g.run.waterDrunk,1);
 reach("restroom");g.setHover("restroom");g.interact();assert.equal(g.run.restroomUsed,1);
-reach("mess-opening");let reward=g.run.inventory.money;g.interact("mess-opening");assert.equal(g.run.inventory.money,reward+300);assert(!g.point("mess-opening"));
-g.run.elapsed=60;g.tick(.02);reach("mess-closing");g.interact("mess-closing");g.tick(.01);assert(!g.point("mess-closing"));
+reach("broom");g.interact("broom");assert.equal(g.run.inventory.hand,"broom");
+reach("mess-opening");let reward=g.run.inventory.money;
+g.interact("mess-opening");g.interact("mess-opening");assert.equal(g.point("mess-opening").kind,"pile");
+reach("broom");g.interact("broom");reach("mess-opening");g.interact("mess-opening");assert.equal(g.run.inventory.hand,"trash-bag");
+reach("trash-bin");g.interact("trash-bin");assert.equal(g.run.inventory.money,reward+300);assert(!g.point("mess-opening"));
+g.run.elapsed=60;g.tick(.02);reach("mop");g.interact("mop");reach("mess-closing");for(let i=0;i<3;i++)g.interact("mess-closing");g.tick(.01);assert(!g.point("mess-closing"));
+reach("mop");g.interact("mop");
 assert.equal(g.run.cleaned,2);
 g.save();const saved=decode(JSON.stringify(g.data)),next=new Game(saved);next.enableStory();assert(next.continueStory());assert.equal(next.run.waterDrunk,1);assert.equal(next.run.restroomUsed,1);assert.equal(next.run.cleaned,2);assert.equal(next.limit,120);
 for(const stage of g.stores){const store=makeStore(stage, (await import("../js/stages/layout.js")).layoutFor(stage));assert(store.signs.some(p=>p.id==="sign-warm-food"));assert(store.signs.some(p=>p.id==="sign-water"));assert(store.signs.some(p=>p.id==="sign-restroom"));}
