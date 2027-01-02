@@ -1,7 +1,27 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Butterfly Mart · 친구 근무</title><link rel="stylesheet" href="./css/friends.css?v=27"></head>
-<body><header><a href="./index.html">← Butterfly Mart</a><strong>친구와 함께하기</strong><span id="connection">연결 전</span></header>
-<main id="lobby"><section class="intro"><h1>둘이서 만드는 편의점</h1><p>같은 Wi-Fi 등 직접 통신이 가능한 환경에서 친구와 3D 매장에 접속하고 음료 두 상자를 함께 진열하세요.</p><p class="notice">서버 없이 직접 연결합니다. 서로 다른 네트워크에서는 연결이 실패할 수 있어요. 아래 코드는 믿을 수 있는 친구에게만 보내세요. 기존 싱글플레이 기록과는 분리됩니다.</p></section>
-<div class="two-col"><section><h2>내 친구 목록</h2><label for="friend-name">친구 별명 (이 브라우저에만 저장)</label><div class="row"><input id="friend-name" maxlength="20" placeholder="친구의 별명"><button id="add-friend">추가</button></div><ul id="friend-list"></ul></section><section><h2>1. 연결 만들기</h2><div class="row"><button id="host">초대 코드 만들기</button><button id="join">초대 받고 접속</button></div><label for="incoming">친구가 보내 준 초대 / 응답 코드</label><textarea id="incoming" rows="4" spellcheck="false"></textarea><button id="accept">초대한 사람: 응답 코드 적용</button></section></div>
-<section><h2>2. 내 코드를 친구에게 전달</h2><textarea id="outgoing" rows="4" readonly spellcheck="false" aria-label="내 연결 코드"></textarea><button id="copy">코드 복사</button><p id="feedback" role="status">초대하는 사람은 초대 코드를 생성하고 친구에게 보냅니다. 참가자는 초대 코드를 입력한 뒤 응답 코드를 다시 보내 주세요.</p></section></main>
-<main id="room" hidden><div class="playtop"><div><strong id="room-goal">음료 0 / 6개</strong><p id="room-status">창고에서 상자를 집고 음료 냉장고에 진열하세요.</p></div><div class="row"><button id="look">마우스 시점</button><button id="leave">나가기</button></div></div><div id="friend-viewport"><div id="sky"><span id="sky-sun"></span><span id="sky-moon"></span><span id="sky-stars"></span></div><canvas id="world" aria-label="공동 편의점"></canvas><div id="world-labels"><button id="world-action" hidden></button></div><div class="friend-map">창고: 매장 왼쪽 뒤<br>음료: 매장 오른쪽 뒤</div></div><div class="playbar"><span>WASD 이동 · ←/→ 회전 · E 행동</span><button id="room-action">가까이 이동하세요</button></div></main>
-<script type="module" src="./js/friends.js?v=27"></script></body></html>
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Butterfly Mart · 친구 로비</title><link rel="icon" href="./assets/emblem.png"><link rel="stylesheet" href="./css/friends.css?v=28"></head>
+<body>
+<header><a class="brand" href="./index.html"><img src="./assets/emblem.png" alt="">Butterfly Mart</a><span id="connection" role="status">친구 로비</span><a class="quiet-link" href="./index.html">나의 로비</a></header>
+<main id="lobby">
+ <div class="lobby-hero"><div><p class="kicker">친구 근무 · 2–4명</p><h1 id="lobby-title">친구와 함께 근무하기</h1><p id="lobby-desc">같은 편의점에서 음료 상자를 옮기고 진열하세요.</p></div><img src="./assets/characters/yuna.png" alt=""></div>
+ <section id="entry"><h2>친구 로비</h2><label for="my-name">내 별명</label><input id="my-name" maxlength="20" value="알바생" autocomplete="off"><div class="entry-actions"><button id="create-room">방 만들기</button><button id="show-join" class="secondary">초대받은 방 입장</button></div>
+  <div id="join-form" hidden><label for="invite-input">친구에게 받은 초대 링크</label><div class="row"><input id="invite-input" placeholder="초대 링크 붙여넣기"><button id="join-link">참가하기</button></div></div>
+  <details class="recent-friends"><summary>최근 함께한 친구</summary><p id="recent-friends">아직 연결한 친구가 없어요.</p></details><div id="invite-ready" hidden><p>친구의 초대를 받았어요. 별명을 적고 참가하세요.</p><button id="join-invite">친구 방 참가하기</button></div>
+ </section>
+ <section id="host-room" hidden>
+  <div class="section-top"><div><p class="kicker">나의 방</p><h2>참가자 <span id="host-count">1 / 4</span></h2></div><button id="close-host" class="secondary">방 닫기</button></div>
+  <div class="seats" id="seats"></div>
+  <div class="reply-box"><label for="answer-input">친구가 보내준 응답 링크</label><div class="row"><input id="answer-input" placeholder="응답 링크 붙여넣기"><button id="accept-reply">연결하기</button></div><p>친구의 응답 링크를 받으면 여기에 붙여넣거나 같은 브라우저에서 링크를 열면 돼요.</p></div>
+  <button id="start-room" class="primary wide" disabled>함께 근무 시작하기 · 2명 이상</button>
+ </section>
+ <section id="guest-room" hidden>
+  <div class="section-top"><h2 id="guest-heading">친구 방 참가</h2><button id="leave-guest" class="secondary">나가기</button></div>
+  <div id="reply-ready" hidden><p class="instruction">초대한 친구에게 응답 링크를 보내면 연결됩니다.</p><button id="copy-reply" class="wide">응답 링크 복사</button><details><summary>복사가 어려울 때 링크 보기</summary><textarea id="reply-url" rows="3" readonly></textarea></details></div>
+  <div id="guest-wait" hidden><h3>방에 입장했어요!</h3><p>방장이 근무를 시작하면 자동으로 매장에 들어갑니다.</p><div id="guest-seats" class="seats"></div></div>
+ </section>
+ <section id="answer-page" hidden><h2>응답 링크 전달</h2><p id="answer-status">기존 방 탭에 응답을 전달하는 중입니다.</p><button id="copy-answer">응답 링크 복사</button><a href="./friends.html">친구 로비</a></section>
+ <p id="feedback" role="status"></p>
+ <details class="help"><summary>연결이 안 될 때 · GitHub Pages 직접 연결 안내</summary><p>별도 서버 없이 링크를 사용하므로 초대 링크와 응답 링크를 각각 한 번 교환해야 합니다. 초대자는 방 탭을 계속 열어 두세요. 친구마다 다른 초대 링크가 필요합니다. 같은 Wi-Fi에서 사용하는 것을 권장하며, 다른 네트워크에서는 연결되지 않을 수 있습니다. 초대·응답 링크는 믿을 수 있는 친구에게만 보내세요.</p></details>
+</main>
+<main id="room" hidden><div class="playtop"><div><strong id="room-goal">음료 0 / 12개</strong><p id="room-status">창고에서 상자를 집고 음료 냉장고에 진열하세요.</p></div><div id="room-members"></div><div class="row"><button id="look" class="secondary">마우스 시점</button><button id="leave" class="secondary">친구 로비</button></div></div><div id="friend-viewport"><div id="sky"><span id="sky-sun"></span><span id="sky-moon"></span><span id="sky-stars"></span></div><canvas id="world" aria-label="공동 편의점"></canvas><div id="world-labels"><button id="world-action" hidden></button></div><div class="friend-map"><strong>매장 안내</strong><p id="room-stock">창고 · 4상자</p><p id="room-drinks">냉장고 · 0 / 12개</p><p>창고: 왼쪽 뒤<br>냉장고: 오른쪽 뒤</p></div><div id="finish-room" hidden><h2>협동 근무 완료!</h2><p>함께 음료 12개를 진열했어요.</p><button id="finish-return">친구 로비로 돌아가기</button></div></div><div class="playbar"><span>WASD 이동 · ←/→ 회전 · E 행동</span><button id="room-action">대상 가까이 이동하세요</button></div></main>
+<script type="module" src="./js/friends.js?v=28"></script></body></html>

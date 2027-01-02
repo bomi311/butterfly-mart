@@ -337,3 +337,13 @@ console.log("PASS V26 on-object click is one real action with immediately update
 assert.equal(intuitiveGame.data.worldNames,false);assert.equal(intuitiveGame.data.comfort,true);
 assert(fs.readFileSync(new URL("../css/theme.css",import.meta.url),"utf8").includes(".fixed-labels #world-labels .world-label"));
 console.log("PASS V27 fixed labels default and explicit failure-only reason, retry, history badges");
+const townGame=new Game(defaults());townGame.enableStory();townGame.chooseCharacter("yuna");
+const townUI=new UI(townGame),townRenderer=new Renderer(canvas,ids.get("world-labels"),townGame);
+townUI.render();assert.equal(ids.get("fixed-directory").hidden,false);assert(tags(ids.get("directory-list")).includes("창고"));assert(tags(ids.get("directory-list")).includes(townGame.stage.drink+" 냉장고"));
+townGame.run.returned=townGame.run.gifted=townGame.run.served.guest=true;townGame.run.inventory.revenue=3200;townGame.finish();townGame.depart();townGame.enterStreet();townUI.render();
+assert(tags(ids.get("directory-list")).includes("병원"));
+const door=townGame.point("enter-town-hospital");Object.assign(townGame.player,{x:door.x,z:door.z});townGame.interact(door.id);townUI.render();townRenderer.draw();
+assert.equal(ids.get("guide-title").textContent,"나비길 병원");assert.equal(ids.get("store-name").textContent,"나비길 병원");assert(tags(ids.get("directory-list")).includes("병원 안내 데스크"));assert(pixels.data.some((v,i)=>i%4===3&&v===255));
+townGame.goHome();townUI.storyView.show("home");assert.equal(ids.get("story-screen").dataset.lobby,"true");assert(tags(storyContents).includes("나비길 로비"));assert(tags(storyContents).includes("₩1,820"));assert(findButton(storyContents,"이어하기"));
+findButton(storyContents,"이어하기").onclick();townUI.render();assert.equal(townGame.phase,"facility");assert.equal(townGame.facility.id,"town-hospital");
+console.log("PASS V28 fixed name directory, room interior Canvas rendering, persistent lobby dashboard, saved facility continuation");

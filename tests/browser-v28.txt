@@ -1,0 +1,1 @@
+V28: Node 로직·모의 DOM/Canvas·모의 WebRTC 3개 독립 연결 검사 수행. chromium 실행 파일 없음(/usr/lib/chromium/chromium); 실제 1366×768/1920×1080 해상도·10분 브라우저·콘솔·가독성·멀미·4기기 연결 미확인.

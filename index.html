@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#0b1221">
     <title>Butterfly Mart</title>
     <link rel="icon" href="./assets/emblem.png" type="image/png">
-    <link rel="stylesheet" href="./css/style.css?v=27">
-    <link rel="stylesheet" href="./css/game.css?v=27">
-    <link rel="stylesheet" href="./css/finale.css?v=27">
-    <link rel="stylesheet" href="./css/story.css?v=27">
-    <link rel="stylesheet" href="./css/theme.css?v=27">
+    <link rel="stylesheet" href="./css/style.css?v=28">
+    <link rel="stylesheet" href="./css/game.css?v=28">
+    <link rel="stylesheet" href="./css/finale.css?v=28">
+    <link rel="stylesheet" href="./css/story.css?v=28">
+    <link rel="stylesheet" href="./css/theme.css?v=28">
 </head>
 <body>
     <header class="header">
@@ -23,7 +23,7 @@
             </div>
         </div>
         <nav class="header-actions" aria-label="게임 메뉴">
-            <button id="home-button" hidden>처음 화면</button>
+            <button id="home-button" hidden>로비</button>
             <button id="finale-open" disabled>사건 해결 0/3</button>
             <button id="work-phone" hidden>P · 근무 연락</button>
             <button id="notes">Tab · 기억 노트</button>
@@ -44,8 +44,8 @@
                     <div class="progress"><div id="time-bar"></div></div>
                 </div>
                 <div class="stat"><small>근무 횟수</small><strong id="loop">0</strong></div>
-                <div class="stat" id="revenue-stat"><small>가게 매출 / 목표</small><strong id="money">₩0 / ₩3,000</strong></div>
-                <div class="stat" id="energy-stat"><small>체력</small><strong id="energy-value">100%</strong><div class="energy-track"><span id="energy-bar"></span></div></div><div class="stat" id="wallet-stat"><small>알바비 · 거리 자판기</small><strong id="wallet">₩0</strong></div>
+                <div class="stat" id="revenue-stat"><small>추가 보너스 매출</small><strong id="money">₩0 / ₩3,000</strong><small id="sales-benefit" title="매출 목표는 선택이며 실패 조건이 아닙니다.">달성 시 +500원 · 상자 +1</small></div>
+                <div class="stat" id="energy-stat"><small>체력</small><strong id="energy-value">100%</strong><div class="energy-track"><span id="energy-bar"></span></div></div><div class="stat" id="wallet-stat"><small>내 지갑 · 사용 가능</small><strong id="wallet">₩0</strong></div>
                 <div class="stat"><small>상태</small><strong id="status">대기</strong></div>
             </div>
             <div class="game-viewport" id="viewport">
@@ -57,7 +57,7 @@
                     <span id="sky-cloud-4" class="sky-cloud" hidden></span><span id="sky-cloud-5" class="sky-cloud" hidden></span>
                 </div>
                 <canvas id="world" aria-label="3D 편의점 매장"></canvas>
-                <div id="world-labels"><button type="button" id="world-action" hidden></button></div>
+                <div id="world-labels"><span id="target-marker" aria-hidden="true" hidden></span><button type="button" id="world-action" hidden></button></div>
                 <div id="crosshair" aria-hidden="true" hidden>+</div>
                 <div class="location-badge" id="store-name">밤비마트</div>
                 <div id="shift-history" class="shift-history" hidden></div>
@@ -75,7 +75,7 @@
                     <div class="map-title"><span id="map-heading">매장 안내도</span><button id="map-toggle" aria-label="지도 접기">접기 −</button></div>
                     <div id="map-floor" class="map-floor"></div>
                     <section id="warehouse-board" hidden><strong>창고 재고</strong><p id="warehouse-boxes"></p><p id="warehouse-reserved"></p><small>상자 1개 → 음료 3개 보충</small></section>
-                    <div id="map-shortcuts" class="map-shortcuts"><span id="map-window">창문 안내문</span><span id="map-delivery" hidden>물류 하역장</span></div>
+                    <section id="fixed-directory" class="fixed-directory"><button id="directory-toggle" type="button" aria-expanded="true">주변 안내 접기</button><div id="directory-list"></div></section><div id="map-shortcuts" class="map-shortcuts"><span id="map-window">창문 안내문</span><span id="map-delivery" hidden>물류 하역장</span></div>
                 </div>
                 <div class="subtitle" id="subtitle" hidden role="status">
                     <strong id="speaker-name"></strong><p id="dialogue"></p>
@@ -185,6 +185,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=27"></script>
+    <script type="module" src="./js/main.js?v=28"></script>
 </body>
 </html>
