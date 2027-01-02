@@ -1,7 +1,7 @@
-import {Player} from "../player.js?v=9.0";
-import {Inventory} from "../inventory.js?v=9.0";
-import {actorIds} from "../customers.js?v=9.0";
-import {caseFor,isPaper} from "../cases.js?v=9.0";
+import {Player} from "../player.js?v=20";
+import {Inventory} from "../inventory.js?v=20";
+import {actorIds} from "../customers.js?v=20";
+import {caseFor,isPaper} from "../cases.js?v=20";
 const finite=(v,min=-100,max=100)=>Number.isFinite(v)&&v>=min&&v<=max;
 const whole=(v,min=0,max=1000000)=>Number.isInteger(v)&&v>=min&&v<=max;
 const obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -45,7 +45,7 @@ export function usableSnapshot(s){
 }
 export function restoreShift(g,s){
  if(!usableSnapshot(s)||s.store!==g.stageIndex||s.variant!==g.activeStory.variant)return false;
- const r=g.run,p=g.player,c=caseFor(g.stage,s.complexity,s.variant),allowed=new Set(c.papers.map(p=>p.id));
+ const r=g.run,p=g.player,c=caseFor(g.stage,s.complexity,s.variant,g.activeStory.caseClock?g.activeStory.clock:null),allowed=new Set(c.papers.map(p=>p.id));
  if(Object.keys(s.observed).some(k=>!allowed.has(k)||!obj(s.observed[k])||Object.entries(s.observed[k]).some(([side,v])=>!["code","mark"].includes(side)||c.papers.find(p=>p.id===k)[side]!==v)))return false;
  for(const key of ["taken","labelled"])if(Object.keys(s[key]).some(k=>!allowed.has(k)||typeof s[key][k]!=="boolean"))return false;
  if(Object.values(s.clues).some(v=>typeof v!=="string"||v.length>2000)||Object.keys(s.clues).some(k=>!["claim","notice","witness","route"].includes(k)))return false;

@@ -1,18 +1,21 @@
 // One keyboard action map. No hidden competing Q/R camera keys.
-export const CONTROLS=Object.freeze({interact:"e",inspect:"q",drop:"f",notes:"tab",pause:"escape",sprint:"shift",view:"v"});
+export const CONTROLS=Object.freeze({interact:"e",inspect:"q",drop:"f",notes:"tab",pause:"escape",sprint:"shift",view:"v",phone:"p"});
 export const MOVEMENT_KEYS=new Set(["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","pageup","pagedown",CONTROLS.sprint]);
 export const CONTROL_KEYS=new Set([...MOVEMENT_KEYS,...Object.values(CONTROLS)]);
 export function handleKey(game,ui,key,{modalOpen=false,modalType="",repeated=false}={}){
     if(!CONTROL_KEYS.has(key))return false;
     if(game.storyMode&&key===CONTROLS.notes)return false;
+    if(key===CONTROLS.phone&&!game.storyMode)return false;
     // Let native modal focus navigation work in settings and help.
     if(modalOpen&&modalType!=="notes"&&key==="tab")return false;
     if(repeated)return true;
     if(modalOpen){
         if(key===CONTROLS.notes&&modalType==="notes")ui.toggleNotes();
+        if(key===CONTROLS.phone&&modalType==="phone")ui.togglePhone?.();
         return key!=="escape"; // native dialog Escape closes it
     }
     if(key===CONTROLS.notes){ui.toggleNotes();return true;}
+    if(key===CONTROLS.phone){if(game.activeStory&&!game.tutorial&&!["home","inspecting"].includes(game.phase))ui.togglePhone?.();return true;}
     if(game.phase==="inspecting"){
         if(key===CONTROLS.pause||key===CONTROLS.inspect)game.closeInspection();
         else if(key===CONTROLS.interact)game.flipInspection();

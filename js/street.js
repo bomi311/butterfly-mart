@@ -1,6 +1,6 @@
 // Shared world geometry for the connected night neighbourhood.
-import {Mesh} from "./mesh.js?v=9.0";
-import {BOUNDS} from "./stages/layout.js?v=9.0";
+import {Mesh} from "./mesh.js?v=20";
+import {BOUNDS} from "./stages/layout.js?v=20";
 export const WORLD_SCALE=1.30;
 export const EXIT={id:"exit",name:"퇴근 출입구",x:1.25,z:6.95,y:2.45};
 export const DEPARTURE_BOUNDS={...BOUNDS,maxZ:7.1};
@@ -10,7 +10,7 @@ export const STREET_CENTERS=[-22,0,22,44,-44,66];
 export const streetDoor=(i)=>({x:STREET_CENTERS[i]+1.25,z:7.12});
 export const FRONT_WALLS=[{x:-3.98,z:6.44,w:9.15,d:.18,height:3.08,type:"wall"},{x:5.42,z:6.44,w:6.26,d:.18,height:3.08,type:"wall"}];
 export const STREET_OBSTACLES=STREET_CENTERS.flatMap(x=>[{x:x-6.5,z:10.1,w:1.1,d:.8,height:.8},{x:x+7.1,z:11.1,w:.75,d:.75,height:3.6}]);
-export function makeStreet(stages,open=null,showSecret=false){
+export function makeStreet(stages,open=null,showSecret=false,scheduled=open){
  const m=new Mesh(),signs=[],wide=stages.length>3,span=wide?140:74,center=wide?11:0;
  m.box(center,-.1,12,span,.2,12,"#b3b9ad");
  m.box(center,-.09,15.6,span,.16,4.7,"#53656a");
@@ -25,7 +25,7 @@ export function makeStreet(stages,open=null,showSecret=false){
  for(let x=wide?-57:-35;x<(wide?79:36);x+=3.3)m.box(x,.006,15.6,1.6,.015,.10,"#d5cf8e");
  const colors=["#719e89","#8999b8","#b89a72","#65a8b0","#a87a55","#857da2"];
  stages.forEach((s,i)=>{
-   const x=STREET_CENTERS[i],c=colors[i],lit=!open||open.includes(i);
+   const x=STREET_CENTERS[i],c=colors[i],eligible=!open||open.includes(i),lit=!scheduled||scheduled.includes(i);
    if(i===5&&!showSecret){m.box(x,2,1,17.15,4,10.7,"#56666a");return;}
    m.box(x,1.96,1,17.15,3.92,10.7,"#d8d6c1");
    m.box(x,4.0,1.1,17.7,.35,11.1,c);
@@ -47,7 +47,7 @@ export function makeStreet(stages,open=null,showSecret=false){
    m.sphere(x+7.1,3.2,11.1,.85,.82,.85,"#638e77");
    m.box(x-8.9,1.9,11.2,.10,3.8,.10,"#53666b");
    m.box(x-8.9,3.85,11.2,.65,.18,.45,"#fff0ba");
-   signs.push({id:"street-sign-"+i,target:lit?"store-"+i:null,text:s.store+(open?(lit?" · 영업 중":" · 닫힘"):""),x:x+1.25,z:6.89,y:3.4,type:"street-shop"});
+   signs.push({id:"street-sign-"+i,target:eligible?"store-"+i:null,text:s.store+(open?(lit?" · 근무 가능":eligible?" · 근무 전":" · 모집 없음"):""),x:x+1.25,z:6.89,y:3.4,type:"street-shop"});
  });
  return {mesh:m,signs};
 }

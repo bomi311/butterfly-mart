@@ -1,4 +1,5 @@
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=9.0";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=20";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=20";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -45,7 +46,7 @@ export class StoryView{
     const portrait=node("div","","story-portrait");portrait.style.setProperty?.("--uniform",p.color);
     // A small original badge in the worker's uniform color, not a locked silhouette.
     const avatar=node("img","","story-avatar");avatar.src="./assets/characters/"+p.id+".png";avatar.alt="";portrait.append(avatar);
-    card.append(portrait,node("strong",p.name),node("small",p.role),node("span",g.stores[p.start].store,"story-shop"),node("p",p.description));
+    card.append(portrait,node("strong",p.name),node("small",p.role),node("span",g.stores[p.start].store+" · "+clockLabel(START_CLOCK[p.id]),"story-shop"),node("p",p.description));
     cards.append(card);
    }
    panel.append(cards);actions.append(button("돌아가기",back));panel.append(actions);
@@ -72,7 +73,7 @@ export class StoryView{
   card.append(node("small",personBy(e.character)?.name+"의 이야기 · "+e.path.map(p=>g.stores[p.store].store).join(" → ")));
   for(const shift of e.path){
    const detail=node("details","","story-detail"),summary=node("summary",g.stores[shift.store].store+" · "+(shift.resolved?"사건 해결":"근무 종료"));
-   detail.append(summary,node("p",shift.reason));
+   detail.append(summary,node("p",shift.reason));const penalty=penaltyText(shift.penalty,shift!==e.path.at(-1));if(penalty)detail.append(node("p",penalty));
    for(const event of shift.chain.filter(x=>x.text!==shift.reason))detail.append(node("p",event.time+"초 · "+event.text));
    card.append(detail);
   }

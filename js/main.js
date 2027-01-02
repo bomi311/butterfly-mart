@@ -1,7 +1,7 @@
-import {Game} from "./game.js?v=9.0";
-import {Renderer} from "./renderer.js?v=9.0";
-import {UI} from "./ui.js?v=9.0";
-import {InputController} from "./input.js?v=9.0";
+import {Game} from "./game.js?v=20";
+import {Renderer} from "./renderer.js?v=20";
+import {UI} from "./ui.js?v=20";
+import {InputController} from "./input.js?v=20";
 const game=new Game();game.enableStory();
 const renderer=new Renderer(document.getElementById("world"),document.getElementById("world-labels"),game);
 const ui=new UI(game),input=new InputController(game,ui,renderer);
@@ -15,7 +15,7 @@ function frame(now){
         renderer.draw(Math.min(.15,(now-lastDraw)/1000));lastDraw=now;
     }
     if(now-lastUI>=100){ui.render();lastUI=now;}
-    if(game.storyMode&&game.phase==="running"&&now-lastSave>=2000){game.save();lastSave=now;}
+    if(game.storyMode&&game.canMove&&now-lastSave>=2000){game.save();lastSave=now;}
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

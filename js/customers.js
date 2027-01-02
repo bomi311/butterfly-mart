@@ -1,9 +1,9 @@
-import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=9.0";
-import {addMess,PATIO_WALLS} from "./systems/chores.js?v=9.0";
+import {EXIT,DEPARTURE_BOUNDS} from "./street.js?v=20";
+import {addMess,PATIO_WALLS} from "./systems/chores.js?v=20";
 // Customer behaviour is independent from player interaction. All routes use the
 // store's collision geometry. Conversation occurs only after an actual need.
-import {milestone} from "./systems/timeline.js?v=9.0";
-import {Player} from "./player.js?v=9.0";
+import {milestone} from "./systems/timeline.js?v=20";
+import {Player} from "./player.js?v=20";
 export const actorIds=["regular","guest","finder","visitor","diner","rude"];
 export function actorInfo(s,id){
     if(id==="regular")return {name:s.id===4?"나래":["현우","은서","지호"][(s.template??s.id)-1],role:"일반 손님",color:"#a6b5d9",arrival:1.5};

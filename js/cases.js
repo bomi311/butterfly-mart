@@ -21,7 +21,7 @@ const SHUTTLES=[
 export const isPaper=id=>typeof id==="string"&&/^paper-[a-e]$/.test(id);
 export const paperLabel=(id,stage)=>((stage?.template??stage?.id)===2?"상자 ":"서류 ")+id.slice(-1).toUpperCase();
 export const markSymbol=mark=>({"별":"★","달":"☾","물결":"≈","꽃":"✿","딸기":"🍓","초코":"🍫","바닐라":"🍰"})[String(mark).split(" · ")[0]]||"";
-export function caseFor(stage,complexity=3,variant=0){
+function rawCaseFor(stage,complexity=3,variant=0){
  const hard=complexity===5,v=((variant%3)+3)%3;
  if((stage.template??stage.id)===3){
   const a=SHUTTLES[v],routes=a.routes.map(row=>[...row]);
@@ -54,6 +54,15 @@ export function caseFor(stage,complexity=3,variant=0){
   guestLine:stage.id===4?a.requested+"에 디저트를 예약했어요. 주문 라벨이 바뀌었어요. 어떤 맛인지는 배달 기사님이 아세요.":stage.id===5?"촬영 확인서를 잃어버렸어요. "+a.requested+" 예약에 "+a.mark+" 도장이 있었어요.":v===0&&!hard?stage.guest.line:doc?"오디션 확인서를 잃어버렸어요. "+a.requested+" 예약에 "+a.mark+" 도장이었어요. 접수 번호는 기억이 안 나요.":a.requested+"에 픽업하는 생일 케이크를 예약했어요. 라벨이 바뀌었어요. 맛은 친구가 주문해서 모르겠어요.",
   finderLine:stage.id===4?"디저트는 "+a.mark+" 맛이에요. "+(hard?"픽업 승인 태그도 확인하세요. ":"")+"예약표의 번호와 상자를 비교한 뒤 새 라벨을 발급하세요.":stage.id===5?"촬영 서류가 보관대에 있어요. "+(hard?"원본 확인서여야 해요. ":"")+"창문 접수표에서 번호를 확인하세요.":v===0&&!hard?stage.finder.line:doc?"분실 서류가 보관대에 있어요. "+(hard?"반드시 사본이 아닌 원본 확인서여야 해요. ":"")+"창문 접수표로 번호를 확인하세요.":"케이크는 "+a.mark+" 맛이에요. "+(hard?"픽업 취소 태그가 아니라 픽업 승인 태그인지도 확인하세요. ":"")+"창문 예약표로 번호를 확인해 새 라벨을 발급해 주세요.",
   papers:variants.map((p,i)=>({...p,id:"paper-"+"abcde"[i],label:c.object+" "+"ABCDE"[i]}))};
+}
+export function caseFor(stage,complexity=3,variant=0,clock=null){
+ const c=rawCaseFor(stage,complexity,variant);
+ if(!Number.isFinite(clock))return c;
+ const shift=(Math.floor(clock/60)+2)*60;
+ const change=v=>typeof v==="string"?v.replace(/\b(\d{2}):(\d{2})\b/g,(_,h,m)=>{
+  const t=(Number(h)*60+Number(m)+shift)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+ }):Array.isArray(v)?v.map(change):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,change(x)])):v;
+ return change(c);
 }
 export function paperMatches(c,p){return !!p&&p.code===c.code&&p.mark===c.mark;}
 export const noticeText=c=>c.kind==="sign"?"기존 셔틀 안내판 · "+c.initial.time+" / "+c.initial.stop:c.noticeTitle+" · "+c.rows.map(([a,b])=>a+" → "+b).join(" / ");

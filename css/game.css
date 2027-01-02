@@ -193,3 +193,10 @@ button.world-sign{pointer-events:auto;cursor:pointer;}
 #guide-text{white-space:pre-line;}
 .world-sign.street-shop{background:#314f4b;color:#fff2c7;border:1px solid #a7c7ae;}
 .world-sign.boundary{background:#244c56;color:#d1ffff;border:1px solid #99dbd9;}
+
+/* Time-of-day lighting changes without animated flashes or changing input. */
+#viewport[data-period="dawn"] #world{filter:brightness(.91) saturate(.91);}
+#viewport[data-period="morning"] #world{filter:brightness(1.05) saturate(1.04);}
+#viewport[data-period="day"] #world{filter:brightness(1.12) saturate(1.08);}
+#viewport[data-period="night"] #world{filter:brightness(.97) saturate(.95);}
+#world-clock{font-variant-numeric:tabular-nums;}

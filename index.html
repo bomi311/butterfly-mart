@@ -6,10 +6,10 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#152e30">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=9.0">
-    <link rel="stylesheet" href="./css/game.css?v=9.0">
-    <link rel="stylesheet" href="./css/finale.css?v=9.0">
-    <link rel="stylesheet" href="./css/story.css?v=9.0">
+    <link rel="stylesheet" href="./css/style.css?v=20">
+    <link rel="stylesheet" href="./css/game.css?v=20">
+    <link rel="stylesheet" href="./css/finale.css?v=20">
+    <link rel="stylesheet" href="./css/story.css?v=20">
 </head>
 <body>
     <header class="header">
@@ -23,6 +23,7 @@
         <nav class="header-actions" aria-label="게임 메뉴">
             <button id="home-button" hidden>처음 화면</button>
             <button id="finale-open" disabled>사건 해결 0/3</button>
+            <button id="work-phone" hidden>P · 근무 연락</button>
             <button id="notes">Tab · 기억 노트</button>
             <button id="pause">일시정지</button>
             <button id="settings">설정</button>
@@ -56,7 +57,7 @@
                     <div id="case-progress" class="case-progress" hidden><span id="progress-claim">발견</span><span id="progress-evidence">조사</span><span id="progress-action">해결</span></div>
                     <button id="guide-target" hidden></button>
                 </section>
-                <div class="weather-badge">☾ 비 오는 밤</div>
+                <div class="weather-badge" id="world-clock">☾ 비 오는 밤</div>
                 <div class="minimap" id="minimap" aria-label="편의점 안내도">
                     <div class="map-title"><span>매장 안내도</span><button id="map-toggle" aria-label="지도 접기">접기 −</button></div>
                     <div id="map-floor" class="map-floor"></div>
@@ -143,6 +144,7 @@
                 <span><kbd>PgUp/PgDn</kbd> 위·아래 보기</span>
                 <span><kbd>Q</kbd> 든 물건 조사</span>
                 <span><kbd>F</kbd> 내려놓기</span>
+                <span id="phone-key" hidden><kbd>P</kbd> 근무 연락</span>
                 <span id="notes-key"><kbd>Tab</kbd> 기억 노트</span>
                 <span><kbd>ESC</kbd> 닫기·일시정지</span>
                 <span>마우스 오른쪽 드래그 · 방향 조정 / 클릭 · 이동·행동</span>
@@ -161,6 +163,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=9.0"></script>
+    <script type="module" src="./js/main.js?v=20"></script>
 </body>
 </html>

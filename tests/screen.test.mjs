@@ -253,7 +253,8 @@ storyUI.render();assert.equal(storyGame.activeStory.phase,"travel");assert.equal
 ids.get("start").onclick();storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
 assert.equal(storyGame.phase,"street");storyUI.render();storyRenderer.draw();assert.equal(ids.get("guide-title").textContent,"다음 편의점을 찾아보세요");
 assert(!storyRenderer.street.signs.some(p=>p.id==="street-sign-5"));
-const target=storyGame.availableStores[0];storyGame.navigate("store-"+target);for(let n=0;n<65*30&&storyGame.phase==="street";n++)storyGame.tick(1/30);
+const target=storyGame.availableStores[0];storyGame.navigate("store-"+target);for(let n=0;n<65*30&&storyGame.phase==="street"&&storyGame.pending;n++)storyGame.tick(1/30);
+if(storyGame.phase==="street"){if(!storyGame.storeOpen(target)){storyGame.interact("store-"+target);assert(storyGame.storeOpen(target));}storyGame.interact("store-"+target);}
 assert.equal(storyGame.stageIndex,target);storyUI.render();storyRenderer.draw();assert(pixels.data.some((v,i)=>i%4===3&&v===255));
 storyGame.goHome();storyUI.storyView.show("home");assert(tags(storyContents).includes("이어하기"));
 storyGame.story.secrets.push("store");storyUI.storyView.sig="";storyUI.render();assert(tags(storyContents).includes("나의 비밀 컬렉션"));

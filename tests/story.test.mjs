@@ -40,7 +40,11 @@ function travel(g,i){
  assert.equal(g.enterStore(i),false,"cannot enter a distant shop");
  const closed=[0,1,2,3,4,5].find(j=>!g.availableStores.includes(j));
  assert.equal(g.point("store-"+closed),null);
- g.navigate("store-"+i);until(g,()=>g.phase==="running"&&g.stageIndex===i,65);
+ g.navigate("store-"+i);until(g,()=>g.phase==="running"&&g.stageIndex===i||g.phase==="street"&&!g.pending&&Math.hypot(g.player.x-streetDoor(i).x,g.player.z-streetDoor(i).z)<1.45,65);
+ if(g.phase==="street"){
+   assert(!g.storeOpen(i));const before=g.worldClock;g.interact("store-"+i);assert(g.storeOpen(i));assert(g.worldClock>before);assert.equal(g.phase,"street");g.interact("store-"+i);
+ }
+ assert.equal(g.phase,"running");
  assert.equal(g.activeStory.store,i);
 }
 const g=fresh();

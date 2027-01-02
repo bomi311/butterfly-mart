@@ -1,20 +1,21 @@
-import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=9.0";
-import {STORY_STORES} from "./stages/story-stores.js?v=9.0";
-import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=9.0";
-import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=9.0";
-import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=9.0";
-import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=9.0";
-import {STAGES,layoutFor} from "./stages/index.js?v=9.0";
-import {Player} from "./player.js?v=9.0";
-import {itemName} from "./inventory.js?v=9.0";
-import {actionHint} from "./dialogue.js?v=9.0";
-import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=9.0";
-import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=9.0";
-import {Investigation} from "./systems/investigation.js?v=9.0";
-import {createShift,workInteraction} from "./systems/work.js?v=9.0";
-import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=9.0";
-import {Tutorial} from "./tutorial.js?v=9.0";
-import {load,save,defaults} from "./storage.js?v=9.0";
+import {WORK_RATE,STREET_RATE,isOpen,nextOpening,clockLabel,scheduleLabel,penaltyFor} from "./systems/clock.js?v=20";
+import {captureShift,restoreShift} from "./systems/story-checkpoint.js?v=20";
+import {STORY_STORES} from "./stages/story-stores.js?v=20";
+import {availablePeople,beginStory,personBy,finishShift,shiftOutcome,arrive,newStory} from "./systems/story.js?v=20";
+import {AvatarMovement,wrapAngle,turnRate} from "./movement.js?v=20";
+import {chorePoints,SHIFT_BOUNDS,PATIO_WALLS} from "./systems/chores.js?v=20";
+import {EXIT,DEPARTURE_BOUNDS,STREET_BOUNDS,STORY_STREET_BOUNDS,STREET_CENTERS,STREET_OBSTACLES,FRONT_WALLS,streetDoor} from "./street.js?v=20";
+import {STAGES,layoutFor} from "./stages/index.js?v=20";
+import {Player} from "./player.js?v=20";
+import {itemName} from "./inventory.js?v=20";
+import {actionHint} from "./dialogue.js?v=20";
+import {actorIds,actorInfo,tickCustomers,payable,tickAftermath,tickDepartures} from "./customers.js?v=20";
+import {isPaper,evidenceName,evidenceAvailable} from "./cases.js?v=20";
+import {Investigation} from "./systems/investigation.js?v=20";
+import {createShift,workInteraction} from "./systems/work.js?v=20";
+import {DURATION,finishTimeline,milestone,allGoalsComplete} from "./systems/timeline.js?v=20";
+import {Tutorial} from "./tutorial.js?v=20";
+import {load,save,defaults} from "./storage.js?v=20";
 export {DURATION};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Game{
@@ -33,6 +34,9 @@ export class Game{
     get activeStory(){return this.story?.active;}
     get character(){return this.storyMode&&!this.tutorial?personBy(this.activeStory?.character):null;}
     get availableStores(){return this.storyMode?this.activeStory?.next||[]:STAGES.map((_,i)=>i);}
+    get worldClock(){const a=this.activeStory;return (a?.clock??0)+(a?.phase==="work"&&!this.tutorial?this.elapsed*WORK_RATE:0);}
+    get scheduledStores(){return this.availableStores.filter(i=>this.storeOpen(i));}
+    storeOpen(i){return !this.storyMode||isOpen(i,this.worldClock);}
     get streetBounds(){return this.storyMode?STORY_STREET_BOUNDS:STREET_BOUNDS;}
     enableStory(){this.storyMode=true;this.data.story??=newStory();this.stageIndex=this.activeStory?.store??0;this.layout=layoutFor(this.stage);this.phase="home";this.run=null;this.serial++;}
     goHome(){
@@ -49,7 +53,7 @@ export class Game{
         this.switchStage(a.store);
         if(a.phase==="work"){const checkpoint=a.snapshot;this.start();if(checkpoint&&!restoreShift(this,checkpoint)){a.snapshot=null;this.announce("저장된 근무 상태를 복구할 수 없어 이 매장만 다시 시작해요.");}this.save();return true;}
         this.scene="street";this.phase="street";this.player.x=STREET_CENTERS[a.store]+EXIT.x;this.player.z=7.35;this.player.bounds=this.streetBounds;this.player.face=Math.PI;
-        this.announce("이전 근무의 결과로 다음 편의점이 열렸어요.");this.serial++;return true;
+        this.announce("근무 연락과 매장 공고를 확인하세요.");this.serial++;return true;
     }
     finishStoryShift(){
         if(!this.storyMode||this.tutorial||!this.activeStory)return;
@@ -74,10 +78,17 @@ export class Game{
     enterStreet(){
         this.scene="street";this.phase="street";this.movement.reset();this.player.x+=STREET_CENTERS[this.stageIndex];this.player.z=Math.max(7.0,this.player.z);this.player.bounds=this.streetBounds;this.player.route=[];this.pending=null;this.nearestId=null;this.serial++;
         const next=this.nextStore;this.cameraAngle=next<0?Math.PI:next>this.stageIndex?-Math.PI/2:Math.PI/2;
-        this.announce(this.storyMode?"문이 열린 편의점에 직접 들어가세요.":this.nextStore<0?"모든 사건 해결! 마을을 자유롭게 둘러보세요.":"다음 근무지 · "+this.stores[this.nextStore].store);
+        this.announce(this.storyMode?"근무 연락을 확인하고 매장 문으로 이동하세요.":this.nextStore<0?"모든 사건 해결! 마을을 자유롭게 둘러보세요.":"다음 근무지 · "+this.stores[this.nextStore].store);
     }
-    enterStore(index){
+    enterStore(index,wait=false){
         if(this.phase!=="street"||!this.stores[index]||!this.availableStores.includes(index)||dist(this.player,streetDoor(index))>1.45)return false;
+        if(this.storyMode&&!this.storeOpen(index)){
+            const next=nextOpening(index,this.worldClock);
+            this.pending=null;this.player.route=[];
+            if(wait){this.activeStory.clock=next;this.save();this.announce(clockLabel(next)+" · 근무 시작 시간이 됐어요. E를 눌러 입장하세요.");}
+            else this.announce("근무 시간 "+scheduleLabel(index)+" · E로 시작 시간까지 기다리기");
+            return false;
+        }
         const newlyFound=this.storyMode&&index===5&&!this.story.secrets.includes("store");
         if(this.storyMode&&!arrive(this.story,index))return false;
         this.switchStage(index);this.start();this.player.x=EXIT.x;this.player.z=5.82;this.player.face=Math.PI;if(newlyFound)this.announce("새로운 장소를 발견했어요. 나의 비밀 컬렉션에 기록되었습니다.");return true;
@@ -124,16 +135,19 @@ export class Game{
     beginRun(tutorial=false,variant=0){
         this.scene="store";this.inspection=null;this.player=new Player();this.player.clearance=.26;this.movement=new AvatarMovement();this.cameraAngle=0;this.cameraPitch=-.23;this.nearestId=null;
         this.pending=null;this.events=[];this.toast="";this.serial++;
-        this.run=createShift(this.stage,this.data.wait,tutorial,this.data.limit,this.data.complexity??5,variant);
+        this.run=createShift(this.stage,this.data.wait,tutorial,this.data.limit,this.data.complexity??5,variant,this.storyMode&&!tutorial&&this.activeStory?.caseClock?this.activeStory.clock:null);
         this.storyResult=null;
         if(this.storyMode&&!tutorial){
             const prev=this.activeStory?.path.at(-1);
             if(prev?.delivered||prev?.restocked)this.run.inventory.drinks=Math.min(6,this.run.inventory.drinks+1);
-            if(prev?.disruptions)this.run.inventory.boxes=Math.max(1,this.run.inventory.boxes-1);
+            const penalty=prev?.penalty??(prev?penaltyFor(prev):null);
+            if(penalty?.boxes)this.run.inventory.boxes=Math.max(1,this.run.inventory.boxes-penalty.boxes);
+            if(penalty?.drinks)this.run.inventory.drinks=Math.max(0,this.run.inventory.drinks-penalty.drinks);
             if(prev?.helped)this.run.wait+=3;
             // A previous delivery or kindness changes tangible starting conditions.
             if(prev?.delivered||prev?.restocked)this.log("이전 매장의 물류가 도착해 음료 재고가 한 개 늘었다.");
-            if(prev?.disruptions)this.log("이전 매장의 소란으로 예정 재고가 한 상자 줄었다.");
+            if(penalty?.boxes)this.log("이전 근무의 미처리 업무로 예정 재고가 한 상자 줄었다.");
+            if(penalty?.drinks)this.log("이전 사건 미해결로 진열 음료가 한 개 줄었다 (최소 0개).");
         }
         this.phase="running";if(this.patioOpen&&!tutorial)this.player.bounds=SHIFT_BOUNDS;this.log("새 근무 시작");
     }
@@ -206,7 +220,7 @@ export class Game{
         return d?{...d,name:itemName(d.kind,this.stage),y:.27}:null;
     }
     points(){if(this.scene==="street")return this.availableStores.map(i=>this.point("store-"+i)).filter(Boolean);if(this.travelling)return [EXIT];return [...(this.receiptPoint()?["old-receipt"]:[]),...chorePoints(this).map(p=>p.id),...Object.keys(this.layout.points),"evidence",...actorIds,...(this.run?.inventory.dropped||[]).map(d=>d.id)].map(id=>this.point(id)).filter(Boolean);}
-    hint(id){return id==="old-receipt"?"영수증 읽기":id==="delivery"?"물류 상자 집기":id==="delivery-stock"?"창고에 적재":id?.startsWith("mess-")?"청소하기":id==="rude"?"손님 진정시키기":id==="diner"?"취식 손님 응대":id==="exit"?"밖으로 나가기":id?.startsWith("store-")?"매장 입장 · 근무 시작":actionHint(this,id);}
+    hint(id){return id==="old-receipt"?"영수증 읽기":id==="delivery"?"물류 상자 집기":id==="delivery-stock"?"창고에 적재":id?.startsWith("mess-")?"청소하기":id==="rude"?"손님 진정시키기":id==="diner"?"취식 손님 응대":id==="exit"?"밖으로 나가기":id?.startsWith("store-")?(this.storeOpen(Number(id.split("-")[1]))?"매장 입장 · 근무 시작":"근무 시작 시간까지 기다리기"):actionHint(this,id);}
     inRange(p,radius=1.28){
         if(this.travelling)return dist(this.player,p)<=radius;
         if(p.id==="counter")return this.atRegister();
@@ -256,7 +270,7 @@ export class Game{
     }
     interact(id=this.nearest()?.id){
         if(!this.canMove||!id)return;
-        if(this.travelling){const p=this.point(id);if(!p||!this.inRange(p,1.45))return;if(id==="exit")this.navigate(id);else this.enterStore(Number(id.split("-")[1]));return;}
+        if(this.travelling){const p=this.point(id);if(!p||!this.inRange(p,1.45))return;if(id==="exit")this.navigate(id);else this.enterStore(Number(id.split("-")[1]),true);return;}
         const p=this.point(id);if(!p||!this.inRange(p,1.5)){this.announce("조금 더 가까이 가세요.");return;}
         this.inputCount++;this.lastInteraction=id;this.pending=null;this.player.route=[];
         if(id==="old-receipt"){if(this.receiptPoint()){this.activeStory.receipt=true;this.announce("낡은 영수증 · 나비길 끝, 자정 이후. 뒷면에 배달원의 이름이 적혀 있다.");this.log("골목 주소가 적힌 오래된 영수증을 발견했다.");milestone(this,"receipt","오래된 영수증을 조사했다.");this.save();}return;}
@@ -269,7 +283,7 @@ export class Game{
             if(pitch)this.cameraPitch=Math.max(-1.15,Math.min(.65,this.cameraPitch+pitch*dt*.85));
         }
         if(this.run?.aftermath?.remaining>0&&["success","failure"].includes(this.phase)){tickAftermath(this,dt);return;}
-        if(this.canMove&&this.travelling){if(this.phase==="offDuty")tickDepartures(this,dt);this.walkTravel(dt,keys);return;}
+        if(this.canMove&&this.travelling){if(this.storyMode&&this.activeStory?.phase==="travel")this.activeStory.clock+=dt*STREET_RATE;if(this.phase==="offDuty")tickDepartures(this,dt);this.walkTravel(dt,keys);return;}
         if(this.phase!=="running"){this.movement.reset();return;}
         const r=this.run;r.elapsed=this.tutorial?r.elapsed+dt:Math.min(r.limit,r.elapsed+dt);
         if(!this.tutorial&&r.elapsed>=r.limit){this.finish();return;}

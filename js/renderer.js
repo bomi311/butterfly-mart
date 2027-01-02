@@ -1,13 +1,13 @@
-import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=9.0";
-import {STAGES} from "./stages/index.js?v=9.0";
-import {LOAD} from "./systems/chores.js?v=9.0";
-import {Mesh} from "./mesh.js?v=9.0";
-import {makeStore,product} from "./store-art.js?v=9.0";
-import {person,prop,shadow,viewmodel} from "./characters.js?v=9.0";
-import {actorIds} from "./customers.js?v=9.0";
-import {Camera,segmentBox} from "./camera.js?v=9.0";
-import {Graphics} from "./graphics.js?v=9.0";
-import {labelVisible} from "./label-visibility.js?v=9.0";
+import {makeStreet,EXIT,STREET_CENTERS,WORLD_SCALE} from "./street.js?v=20";
+import {STAGES} from "./stages/index.js?v=20";
+import {LOAD} from "./systems/chores.js?v=20";
+import {Mesh} from "./mesh.js?v=20";
+import {makeStore,product} from "./store-art.js?v=20";
+import {person,prop,shadow,viewmodel} from "./characters.js?v=20";
+import {actorIds} from "./customers.js?v=20";
+import {Camera,segmentBox} from "./camera.js?v=20";
+import {Graphics} from "./graphics.js?v=20";
+import {labelVisible} from "./label-visibility.js?v=20";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Renderer{
     constructor(canvas,labels,game){
@@ -27,8 +27,9 @@ export class Renderer{
         if(g.scene==="street"){
             const open=g.storyMode?g.availableStores:null;
             const visibleSecret=!!g.storyMode&&(open.includes(5)||g.story.secrets.includes("store"));
-            const streetKey=JSON.stringify([!!g.storyMode,open,visibleSecret]);
-            if(this.streetKey!==streetKey){this.graphics.clearCache();this.street=makeStreet(g.stores||STAGES,open,visibleSecret);this.streetKey=streetKey;}this.visibleFixtures=[];
+            const scheduled=g.storyMode?g.scheduledStores:null;
+            const streetKey=JSON.stringify([!!g.storyMode,open,visibleSecret,scheduled]);
+            if(this.streetKey!==streetKey){this.graphics.clearCache();this.street=makeStreet(g.stores||STAGES,open,visibleSecret,scheduled);this.streetKey=streetKey;}this.visibleFixtures=[];
             this.camera.update(g,this.cssW/this.cssH,dt);
             const m=new Mesh(),foreground=new Mesh();shadow(m,g.player.x,g.player.z);
             if(this.camera.firstPerson)viewmodel(foreground,this.camera,g,s);

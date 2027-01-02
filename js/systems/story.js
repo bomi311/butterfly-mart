@@ -1,6 +1,7 @@
-import {usableSnapshot} from "./story-checkpoint.js?v=9.0";
+import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=20";
+import {usableSnapshot} from "./story-checkpoint.js?v=20";
 // A single continuing story, separate from per-shift measurements and practice.
-import {STORY_STORES} from "../stages/story-stores.js?v=9.0";
+import {STORY_STORES} from "../stages/story-stores.js?v=20";
 export const PEOPLE=[
  {id:"yuna",name:"유나",role:"첫 출근",description:"낯선 밤, 새로운 인연을 만난다.",start:0,color:"#80aa8b",hair:"#59453f"},
  {id:"dohyun",name:"도현",role:"경력직",description:"익숙한 손님들 사이에서 뜻밖의 일을 마주한다.",start:1,color:"#8b9ec2",hair:"#353d4e"},
@@ -23,28 +24,33 @@ export const SECRETS={
 export const personBy=id=>PEOPLE.find(p=>p.id===id);
 export const newStory=()=>({active:null,endings:[],secrets:[]});
 export const availablePeople=story=>PEOPLE.filter(p=>!p.secret||story.secrets.includes("jun"));
-export const beginStory=id=>({character:id,store:personBy(id).start,path:[],next:[],receipt:false,phase:"work",variant:null});
+export const beginStory=id=>({character:id,store:personBy(id).start,path:[],next:[],receipt:false,phase:"work",variant:null,clock:START_CLOCK[id],caseClock:true});
 export const findSecret=(story,id)=>{if(SECRETS[id]&&!story.secrets.includes(id))story.secrets.push(id);};
 export function shiftOutcome(g){
  const r=g.run;
  return {store:g.stageIndex,resolved:!!r.returned,helped:!!r.gifted,guestPaid:!!r.served.guest,
   sales:Object.values(r.served).filter(Boolean).length,restocked:r.restocked,delivered:r.delivered,cleaned:r.cleaned,calm:r.calm,disruptions:r.disruptions,
-  reason:r.result.reason,chain:r.result.chain.map(e=>({time:e.time,text:e.text})),score:r.result.score};
+  elapsed:r.elapsed,reason:r.result.reason,chain:r.result.chain.map(e=>({time:e.time,text:e.text})),score:r.result.score};
 }
 const untouched=o=>!o.resolved&&!o.helped&&!o.sales&&!o.restocked&&!o.delivered&&!o.cleaned&&!o.calm;
 const uniq=a=>[...new Set(a)];
 const ROUTES=[[1,2,3,4],[4,3,2,0],[4,1,3,0],[2,4,0,1],[0,2,1,3]];
-export function whyOpen(active,i){
- const o=active?.path.at(-1);if(!o)return "";
- if(i===5)return "영수증 뒷면에 적힌 골목에 불이 켜졌다.";
+export function workMessages(active,stores){
+ const o=active?.path.at(-1);if(!o)return [];
  const b=ROUTES[o.store]||[];
- if(i===b[0]&&o.resolved)return "사건을 해결한 손님이 다음 근무지를 소개했다.";
- if(i===b[1]&&o.helped)return "도움을 받은 배달원이 다음 지점의 연락을 전했다.";
- if(i===b[2]&&(o.restocked||o.delivered||o.cleaned||o.calm))return "근무 중 처리한 업무로 다른 지점에서 지원을 요청했다.";
- return "퇴근길에 다른 지점의 근무 안내를 발견했다.";
+ return active.next.map(i=>{
+  const destination=stores[i].store, hours=scheduleLabel(i);
+  let from="나비길 구인 게시판",message=destination+"에서 단기 근무자를 찾습니다. 매장 문 앞 공고를 확인해 주세요.";
+  if(i===5){from="낡은 영수증";message="나비길 끝의 심야점. 자정 이후에 찾아오세요. 잠깐의 도움이 필요합니다.";}
+  else if(i===b[0]&&o.resolved){from=stores[o.store].guest.name;message="아까 정말 고마웠어요. "+destination+" 사장님도 직원을 찾고 계신대요. 들러 보세요!";}
+  else if(i===b[1]&&o.helped){from=stores[o.store].finder.name;message="덕분에 배송 잘 마쳤어요. "+destination+"에 사람이 필요하다고 하네요. 제 이름을 말해 주세요.";}
+  else if(i===b[2]&&(o.restocked||o.delivered||o.cleaned||o.calm)){from=destination+" 점장";message="업무 지원 부탁드립니다. 근무하실 수 있으면 매장으로 와 주세요.";}
+  return {from,message,hours};
+ });
 }
 export function nextChoices(active){
  const o=active.path.at(-1);if(!o)return [];
+ if(active.path.length===2&&active.path.every(untouched))return active.receipt?[5]:[];
  const visited=new Set(active.path.map(p=>p.store)),options=[];
  const add=i=>{if(!visited.has(i)&&!options.includes(i))options.push(i);};
  // A receipt is only meaningful after a second act of help, not a menu unlock.
@@ -59,10 +65,11 @@ export function nextChoices(active){
 export function finishShift(story,o){
  const a=story.active;
  if(!a||a.phase!=="work"||a.store!==o.store)return null;
+ o.penalty=penaltyFor(o);a.clock=(a.clock??START_CLOCK[a.character])+(Number.isFinite(o.elapsed)?o.elapsed:45)*WORK_RATE+o.penalty.delay;
  a.path.push(o);a.snapshot=null;
  const p=a.path,dead=p.length>=2&&p.slice(-2).every(untouched);
  const options=nextChoices(a);
- if(dead){a.phase="dead";a.next=[];return {dead:true};}
+ if(dead&&!options.length){a.phase="dead";a.next=[];return {dead:true};}
  // A regular route lasts three shifts, except a discovered special destination
  // can be visited for a fourth. The hidden store itself closes the story.
  if(o.store===5||p.length>=4||p.length>=3&&!options.includes(5)||!options.length){
@@ -82,7 +89,7 @@ export function finishShift(story,o){
 function activeCross(a){return a.path.some(p=>p.helped&&p.store!==personBy(a.character).start&&PEOPLE.some(x=>x.id!==a.character&&x.start===p.store))&&a.path.length>=3;}
 export function arrive(story,i){
  const a=story.active;if(!a||a.phase!=="travel"||!a.next.includes(i))return false;
- a.store=i;a.phase="work";a.next=[];a.variant=null;a.snapshot=null;
+ a.store=i;a.phase="work";a.caseClock=true;a.next=[];a.variant=null;a.snapshot=null;
  if(i===5)findSecret(story,"store");return true;
 }
 // Explicit validation keeps malformed saved story data away from routing code.
@@ -91,7 +98,7 @@ const cleanText=(x,max=300)=>typeof x==="string"?x.slice(0,max):"";
 const cleanOutcome=o=>{
  if(!o||!integer(o.store,0,5))return null;
  const n=k=>integer(o[k],0,1000000)?o[k]:0;
- return {store:o.store,resolved:o.resolved===true,helped:o.helped===true,guestPaid:o.guestPaid===true,sales:n("sales"),restocked:n("restocked"),delivered:n("delivered"),cleaned:n("cleaned"),calm:n("calm"),disruptions:n("disruptions"),score:n("score"),reason:cleanText(o.reason),chain:Array.isArray(o.chain)?o.chain.slice(0,30).filter(e=>e&&integer(e.time,0,60)&&typeof e.text==="string").map(e=>({time:e.time,text:cleanText(e.text)})):[]};
+ return {store:o.store,resolved:o.resolved===true,helped:o.helped===true,guestPaid:o.guestPaid===true,sales:n("sales"),restocked:n("restocked"),delivered:n("delivered"),cleaned:n("cleaned"),calm:n("calm"),disruptions:n("disruptions"),elapsed:Number.isFinite(o.elapsed)&&o.elapsed>=0&&o.elapsed<=45?o.elapsed:45,penalty:penaltyFor(o),score:n("score"),reason:cleanText(o.reason),chain:Array.isArray(o.chain)?o.chain.slice(0,30).filter(e=>e&&integer(e.time,0,60)&&typeof e.text==="string").map(e=>({time:e.time,text:cleanText(e.text)})):[]};
 };
 export function decodeStory(v){
  const out=newStory();if(!v||typeof v!=="object")return out;
@@ -106,7 +113,7 @@ export function decodeStory(v){
  const a=v.active;if(!a||!canUse(a.character)||!integer(a.store,0,5)||!["work","travel","ending","dead"].includes(a.phase)||!Array.isArray(a.path)||a.path.length>4)return out;
  const path=a.path.map(cleanOutcome);if(path.some(p=>!p)||new Set(path.map(p=>p.store)).size!==path.length)return out;
  if(a.phase==="work"&&path.some(p=>p.store===a.store)||a.phase!=="work"&&path.at(-1)?.store!==a.store)return out;
- const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[]};
+ const active={character:a.character,store:a.store,path,phase:a.phase,receipt:a.receipt===true,variant:integer(a.variant,0,2999)?a.variant:null,next:[],clock:Number.isFinite(a.clock)&&a.clock>=0&&a.clock<=1e8?a.clock:nextOpening(a.store,START_CLOCK[a.character]+path.length*135),caseClock:a.caseClock===true};
  if(a.phase==="travel"){active.next=nextChoices(active);if(!active.next.length)return out;}
  if(a.phase==="ending"){if(!out.endings.some(e=>e.fingerprint===a.ending))return out;active.ending=a.ending;}
  if(a.phase==="work"&&usableSnapshot(a.snapshot)&&a.snapshot.store===a.store&&a.snapshot.variant===active.variant)active.snapshot=a.snapshot;
