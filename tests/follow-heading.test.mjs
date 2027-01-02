@@ -11,10 +11,10 @@ const settle=(c,g)=>{for(let i=0;i<180;i++)c.update(g,16/9,.033);};
 assert.equal(TURN_RATE,120*Math.PI/180);
 // Every interval must be identical from the start, including past the old ramp.
 for(const hz of [30,60,120]){
- for(const keys of [["w"],["s"],["w","shift"],["s","shift"]]){
+ for(const keys of [["arrowup"],["arrowdown"],["arrowup","shift"],["arrowdown","shift"]]){
   const g=start();g.player.bounds={minX:-100,maxX:100,minZ:-100,maxZ:100};
   const speed=keys.includes("shift")?6.2*1.48:5.58;
-  const sign=keys[0]==="w"?-1:1;
+  const sign=keys[0]==="arrowup"?-1:1;
   for(let i=0;i<hz;i++){
    const z=g.player.z;
    g.movement.step(g.player,new Set(keys),1/hz,[],g.turnRate);
@@ -22,15 +22,15 @@ for(const hz of [30,60,120]){
   }
  }
 }
-for(const hz of [30,60,120])for(const key of ["w","s"]){
+for(const hz of [30,60,120])for(const key of ["arrowup","arrowdown"]){
  const g=start(),z=g.player.z,heading=g.player.face;
  tick(g,[key],hz/10,1/hz);
- assert(Math.abs(Math.abs(g.player.z-z)-0.558)<1e-8,"short W/S tap must move only 0.558 units");
+ assert(Math.abs(Math.abs(g.player.z-z)-0.558)<1e-8,"short up/down tap must move only 0.558 units");
  assert(near(g.player.face,heading));const stop=g.player.z;tick(g,[],60);assert.equal(g.player.z,stop);
 }
 
 for(const view of ["close","eye","third"])for(const reduced of [false,true]){
- for(const [key,sign] of [["a",1],["d",-1],["arrowleft",1],["arrowright",-1]]){
+ for(const [key,sign] of [["a",1],["d",-1]]){
    const g=start({view,reduced});const c=new Camera();c.update(g,16/9);
    const p={x:g.player.x,z:g.player.z,face:g.player.face};
    // A short 100ms tap rotates just 12 degrees then stops forever.
@@ -51,14 +51,14 @@ for(const view of ["close","eye","third"])for(const reduced of [false,true]){
    else assert((c.eye[0]-g.player.x)*Math.sin(heading)+(c.eye[2]-g.player.z)*Math.cos(heading)<0);
  }
  const g=start({view,reduced});const c=new Camera();c.update(g,16/9);
- const p={x:g.player.x,z:g.player.z,face:g.player.face};tick(g,["w"],8);
+ const p={x:g.player.x,z:g.player.z,face:g.player.face};tick(g,["arrowup"],8);
  assert(g.player.z<p.z);assert(Math.abs(g.player.x-p.x)<1e-8);assert(near(g.player.face,p.face));
- const z=g.player.z;tick(g,["s"],8);assert(g.player.z>z);assert(near(g.player.face,p.face),"S never turns the body");
+ const z=g.player.z;tick(g,["arrowdown"],8);assert(g.player.z>z);assert(near(g.player.face,p.face),"backpedal never turns the body");
  c.update(g,16/9,.15);assert(near(c.angle,0),"backpedal does not turn the camera");
- tick(g,["arrowup","arrowright"],10);
+ tick(g,["arrowup","d"],10);
  assert(near(g.player.face,p.face-TURN_RATE*(1/6)));assert(g.player.x>p.x&&g.player.z<p.z);
  const old={x:g.player.x,z:g.player.z,face:g.player.face};
- tick(g,["w","s","a","d"],20);assert.equal(g.player.x,old.x);assert.equal(g.player.z,old.z);assert(near(g.player.face,old.face));
+ tick(g,["arrowup","arrowdown","arrowleft","arrowright","w","s","a","d"],20);assert.equal(g.player.x,old.x);assert.equal(g.player.z,old.z);assert(near(g.player.face,old.face));
 }
 // Exact same elapsed time produces the same yaw at various frame rates/settings.
 for(const speed of TURN_SPEEDS)for(const hz of [30,60,120]){
@@ -85,7 +85,7 @@ for(const reduced of [false,true]){
  const before=cam.angle;cam.update(path,16/9,.033);assert(Math.abs(delta(cam.angle,before))<=AUTO_TURN_RATE*.033+1e-9);
  settle(cam,path);assert(near(cam.angle,path.player.face-Math.PI));
 }
-console.log("PASS 12-degree short taps, continuous turn, release stop, separate W/S and A/D, combined steering, frame rates, both views/settings, saved sensitivity and click camera");
+console.log("PASS 12-degree short taps, continuous turn, release stop, separate arrow movement and A/D, combined steering, frame rates, both views/settings, saved sensitivity and click camera");
 
 for(const view of ["close","eye","third"]){
  const g=start({view}),cam=new Camera();cam.update(g,16/9);
@@ -102,7 +102,7 @@ for(const view of ["close","eye","third"]){
 for(const hz of [30,60,120]){
  const g=start(),p=g.player;
  p.x=0;p.z=0;p.bounds={minX:-100,maxX:100,minZ:-100,maxZ:100};
- for(let i=0;i<hz;i++)g.movement.step(p,new Set(["w","d"]),1/hz,[],g.turnRate);
+ for(let i=0;i<hz;i++)g.movement.step(p,new Set(["arrowup","d"]),1/hz,[],g.turnRate);
  const r=5.58/g.turnRate;
  assert(Math.abs(p.x-r*(1-Math.cos(g.turnRate)))<1e-6);
  assert(Math.abs(p.z+r*Math.sin(g.turnRate))<1e-6);
@@ -116,7 +116,7 @@ console.log("PASS rigid camera pose, no release drift, instant pointer look, pre
 // Adjustable walking speed persists and never changes sprint or yaw.
 for(const factor of WALK_FACTORS){
  const g=start({walkFactor:factor});
- for(const key of ["w","s"]){
+ for(const key of ["arrowup","arrowdown"]){
   g.player.x=0;g.player.z=4.0;const z=g.player.z;
   tick(g,[key],6);assert(Math.abs(Math.abs(g.player.z-z)-.1*6.2*factor)<1e-8);
  }
@@ -125,3 +125,19 @@ for(const factor of WALK_FACTORS){
 }
 for(const value of [undefined,null,-1,99,".9"])assert.equal(decode(JSON.stringify({...defaults(),walkFactor:value})).walkFactor,DEFAULT_WALK_FACTOR);
 console.log("PASS four walking speed choices, persistence, invalid setting recovery, unchanged yaw");
+
+for(const hz of [30,60,120])for(const view of ["close","eye","third"]){
+ const g=start({view});g.player.x=0;g.player.z=4.95;g.cameraAngle=0;
+ const p={x:g.player.x,z:g.player.z,face:g.player.face},camera=new Camera();
+ tick(g,["arrowright"],hz/10,1/hz);assert(Math.abs(g.player.x-p.x-.558)<1e-8);
+ assert(Math.abs(g.player.z-p.z)<1e-8);assert(near(g.player.face,p.face));
+ tick(g,["arrowleft"],hz/10,1/hz);assert(Math.abs(g.player.x-p.x)<1e-8);
+ tick(g,["arrowup","arrowright"],hz/10,1/hz);
+ assert(Math.abs(Math.hypot(g.player.x-p.x,g.player.z-p.z)-.558)<1e-8,"diagonal normalized");
+ assert(near(g.player.face,p.face));camera.update(g,16/9);
+ assert(near(camera.angle,0),"strafe does not rotate camera");
+ const pos=[g.player.x,g.player.z],pitch=g.cameraPitch;
+ tick(g,["w"],hz/10,1/hz);assert(g.cameraPitch>pitch);assert.deepEqual([g.player.x,g.player.z],pos);
+ tick(g,["s"],hz/10,1/hz);assert(Math.abs(g.cameraPitch-pitch)<1e-8);assert.deepEqual([g.player.x,g.player.z],pos);
+}
+console.log("PASS independent left/right strafe, normalized diagonals, WASD pitch, camera heading and all frame rates");

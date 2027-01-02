@@ -21,7 +21,7 @@ handleKey(g,ui,"escape");assert.equal(g.phase,"paused");handleKey(g,ui,"escape")
 assert.equal(handleKey(g,ui,"r"),false);
 const walk=new Game(defaults()),run=new Game(defaults());walk.start();run.start();
 for(const g of [walk,run]){g.player.x=0;g.player.z=4.95;g.cameraAngle=0;}
-for(let j=0;j<8;j++){walk.tick(1/30,new Set(["w"]));run.tick(1/30,new Set(["w","shift"]));}
+for(let j=0;j<8;j++){walk.tick(1/30,new Set(["arrowup"]));run.tick(1/30,new Set(["arrowup","shift"]));}
 assert(Math.abs(run.player.z-4.95)>Math.abs(walk.player.z-4.95));
 console.log("PASS unified E/Q/F/Tab/Esc controls, key repeat, held item inspection, sprint, keyboard modal access");
 
@@ -36,7 +36,11 @@ const keyboardGame=new Game(defaults());keyboardGame.start();keyboardGame.player
 const keySurface=eventSurface(),docSurface=eventSurface(),canvas=eventSurface(),labelSurface=eventSurface();
 globalThis.window=keySurface;
 globalThis.document={...docSurface,hidden:false,getElementById(id){return id==="modal"?{open:false}:labelSurface;}};
-const input=new InputController(keyboardGame,{...ui,modalType:""},{canvas});
+canvas.getBoundingClientRect=()=>({left:0,top:0});
+canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};
+let picks=0,navigations=0,groundCalls=0;
+keyboardGame.navigate=()=>{navigations++;};
+const input=new InputController(keyboardGame,{...ui,modalType:""},{canvas,pick:()=>{picks++;return {id:"counter"};},ground:()=>{groundCalls++;return {x:0,z:0};}});
 function event(type,key,repeat=false){keySurface.emit(type,{key,repeat,target:{matches:()=>false},preventDefault(){}});}
 function frames(n){for(let i=0;i<n;i++)keyboardGame.tick(1/60,input.update());}
 const face0=keyboardGame.player.face;
@@ -59,5 +63,26 @@ assert(Math.abs(Math.atan2(Math.sin(keyboardGame.player.face-beforeRepress-keybo
 frames(4);keySurface.emit("blur");const face=keyboardGame.player.face;
 frames(60);assert.equal(keyboardGame.phase,"paused");assert.equal(keyboardGame.player.face,face);
 keyboardGame.resume();frames(60);assert.equal(keyboardGame.player.face,face,"focus loss clears held keys");
+// Both button drags rotate, and only a short left click navigates.
+const pointer=(type,x,y,button=0,pointerId=1)=>canvas.emit(type,{button,pointerId,clientX:x,clientY:y,preventDefault(){}});
+const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+let yaw=keyboardGame.cameraAngle,pitch=keyboardGame.cameraPitch;
+pointer("pointerdown",100,100);assert.equal(navigations,0);
+pointer("pointermove",130,80);pointer("pointerup",130,80);
+assert(Math.abs(delta(keyboardGame.cameraAngle,yaw)+.12)<1e-8);assert(keyboardGame.cameraPitch>pitch);assert.equal(picks,0);assert.equal(navigations,0);
+yaw=keyboardGame.cameraAngle;pointer("pointerdown",100,100,2);pointer("pointermove",80,120,2);pointer("pointerup",80,120,2);
+assert(Math.abs(delta(keyboardGame.cameraAngle,yaw)-.08)<1e-8);assert.equal(picks,0);
+pointer("pointerdown",100,100);pointer("pointermove",102,100);pointer("pointerup",102,100);
+assert.equal(picks,1);assert.equal(navigations,1);
+pointer("pointerdown",100,100);pointer("pointercancel",100,100);pointer("pointerup",100,100);assert.equal(navigations,1);
+// Real arrow tap axis is independent from A/D turning and W/S pitch.
+keyboardGame.player.x=0;keyboardGame.player.z=4.95;keyboardGame.cameraAngle=0;
+event("keydown","ArrowRight");event("keyup","ArrowRight");keyboardGame.tick(.2,input.update());
+assert(Math.abs(keyboardGame.player.x-.093)<1e-8);
+assert.equal(keyboardGame.player.z,4.95);
+const pos=[keyboardGame.player.x,keyboardGame.player.z],beforePitch=keyboardGame.cameraPitch;
+event("keydown","w");event("keyup","w");keyboardGame.tick(.2,input.update());
+assert(keyboardGame.cameraPitch>beforePitch);assert.deepEqual([keyboardGame.player.x,keyboardGame.player.z],pos);
+console.log("PASS left and right drag, click threshold, cancel, independent arrow/pitch tap");
 delete globalThis.window;delete globalThis.document;
 console.log("PASS real input handler: ten short taps with repeated key events, key release, and no stuck steering on refocus");

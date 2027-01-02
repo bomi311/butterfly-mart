@@ -1,7 +1,7 @@
-import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=21";
-import {usableSnapshot} from "./story-checkpoint.js?v=21";
+import {START_CLOCK,WORK_RATE,nextOpening,penaltyFor,scheduleLabel} from "./clock.js?v=22";
+import {usableSnapshot} from "./story-checkpoint.js?v=22";
 // A single continuing story, separate from per-shift measurements and practice.
-import {STORY_STORES} from "../stages/story-stores.js?v=21";
+import {STORY_STORES} from "../stages/story-stores.js?v=22";
 export const PEOPLE=[
  {id:"yuna",name:"유나",role:"첫 출근",description:"낯선 밤, 새로운 인연을 만난다.",start:0,color:"#80aa8b",hair:"#59453f"},
  {id:"dohyun",name:"도현",role:"경력직",description:"익숙한 손님들 사이에서 뜻밖의 일을 마주한다.",start:1,color:"#8b9ec2",hair:"#353d4e"},

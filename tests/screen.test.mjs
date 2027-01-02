@@ -3,6 +3,7 @@ import fs from "node:fs";
 import {Game} from "../js/game.js";
 import {defaults,decode} from "../js/storage.js";
 import {ENDINGS} from "../js/systems/story.js";
+import {spawn} from "../js/customers.js";
 import {Renderer} from "../js/renderer.js";
 import {UI} from "../js/ui.js";
 class Element{
@@ -260,8 +261,7 @@ storyContents.children.find(e=>e.className==="story-characters").children[1].onc
 storyUI.render();storyRenderer.draw();assert.equal(storyGame.stageIndex,1);assert.equal(ids.get("story-screen").hidden,true);
 assert.equal(ids.get("episode").textContent,"도현");assert.equal(ids.get("notes").hidden,true);
 for(let n=0;n<45*30+3;n++)storyGame.tick(1/30);
-for(let n=0;n<10*30;n++)storyGame.tick(1/30);
-storyUI.render();assert.equal(storyGame.activeStory.phase,"travel");assert.equal(ids.get("start").textContent,"퇴근하기 · 출입구로 이동");
+storyUI.render();assert.equal(storyGame.activeStory.phase,"travel");assert.equal(ids.get("overlay").hidden,false);assert.equal(ids.get("start").textContent,"퇴근하기 · 출입구로 이동");
 ids.get("start").onclick();storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
 assert.equal(storyGame.phase,"street");storyUI.render();storyRenderer.draw();assert.equal(ids.get("guide-title").textContent,"다음 편의점을 찾아보세요");
 assert(!storyRenderer.street.signs.some(p=>p.id==="street-sign-5"));
@@ -282,3 +282,21 @@ storyUI.storyView.show("endings");assert.equal(catalogue().children.length,6);as
 storyUI.storyView.show("home");findButton(storyContents,"튜토리얼").onclick();assert.equal(storyGame.story.active,previousStory);
 storyGame.completeTutorial();storyUI.render();ids.get("start").onclick();assert.equal(storyGame.phase,"home");assert.equal(storyGame.story.active,previousStory);assert(findButton(storyContents,"이어하기"));
 console.log("PASS first-entry tutorial, skip and replay, persistent preference, five blind normal endings, hidden ending only after discovery and preserved story");
+
+// Explicitly force a complaint at the deadline: results and buttons must
+// be usable on the first render, before the background reaction has expired.
+storyGame.goHome();storyUI.storyView.show("home");storyGame.chooseCharacter("yuna");
+const forceDeadline=()=>{
+ if(!storyGame.run.actors.guest)spawn(storyGame,"guest");
+ storyGame.run.actors.guest.state="waitStory";storyGame.run.actors.guest.deadline=100;
+ storyGame.run.elapsed=44.99;storyGame.tick(.02);storyUI.render();
+ assert(storyGame.run.aftermath?.remaining>0,"reaction is still active");
+};
+forceDeadline();assert.equal(storyGame.phase,"failure");assert.equal(ids.get("overlay").hidden,false);assert.equal(ids.get("overlay-title").textContent,"근무 실패");
+assert.equal(storyGame.elapsed,45);ids.get("start").onclick();assert.equal(storyGame.phase,"offDuty");assert.equal(storyGame.run.aftermath.remaining,0);
+storyGame.navigate("exit");for(let n=0;n<20*30&&storyGame.phase!=="street";n++)storyGame.tick(1/30);
+const fallback=storyGame.availableStores[0];storyGame.navigate("store-"+fallback);for(let n=0;n<65*30&&storyGame.phase==="street"&&storyGame.pending;n++)storyGame.tick(1/30);
+if(storyGame.phase==="street"){if(!storyGame.storeOpen(fallback))storyGame.interact("store-"+fallback);storyGame.interact("store-"+fallback);}
+assert.equal(storyGame.phase,"running");forceDeadline();
+assert.equal(storyGame.activeStory.phase,"dead");assert.equal(ids.get("story-screen").hidden,false);assert(tags(storyContents).includes("막다른 길"));assert(findButton(storyContents,"새 이야기 시작"));
+console.log("PASS immediate shift result and story ending while customer reaction is still playing");

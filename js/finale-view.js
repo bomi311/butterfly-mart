@@ -1,5 +1,5 @@
-import {campaignSummary} from "./systems/campaign.js?v=21";
-import {STAGES} from "./stages/index.js?v=21";
+import {campaignSummary} from "./systems/campaign.js?v=22";
+import {STAGES} from "./stages/index.js?v=22";
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const FUTURES=[
@@ -24,7 +24,7 @@ export class FinaleView{
   $("finale-open").textContent=s.count===3?"엔딩 다시 보기":"사건 해결 "+s.count+"/3";
   $("finale-open").disabled=running||s.count!==3;
   if(running||s.count!==3||this.openedSerial!==g.serial)this.opened=false;
-  if(g.phase==="success"&&g.run?.finale&&!g.run.aftermath?.remaining&&this.seen!==g.serial){this.seen=g.serial;this.open();}
+  if(g.phase==="success"&&g.run?.finale&&this.seen!==g.serial){this.seen=g.serial;this.open();}
   $("finale").hidden=!this.opened;
   if(!this.opened)return;
   const sig=JSON.stringify(s);if(sig===this.signature)return;this.signature=sig;

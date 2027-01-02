@@ -1,5 +1,5 @@
-import {movementAxis} from "./movement.js?v=21";
-import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=21";
+import {movementAxis} from "./movement.js?v=22";
+import {MOVEMENT_KEYS,handleKey} from "./controls.js?v=22";
 export class InputController{
     constructor(game,ui,renderer){
         this.game=game;this.ui=ui;this.renderer=renderer;this.keys=new Set();this.pressed=new Set();this.serial=game.serial;this.phase=game.phase;
@@ -20,16 +20,33 @@ export class InputController{
         window.addEventListener("blur",suspend);
         document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend();});
         canvas.addEventListener("contextmenu",e=>e.preventDefault());
+        // A click is committed on pointerup, only if the pointer was not dragged.
+        // Either mouse button (or touch/trackpad drag) rotates the view.
         canvas.addEventListener("pointerdown",e=>{
-            if(!game.canMove)return;
-            if(e.button===2){drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);return;}
-            if(e.button!==0)return;
+            if(!game.canMove||drag||![0,2].includes(e.button))return;
+            drag={id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,dragging:e.button===2};
+            try{canvas.setPointerCapture?.(e.pointerId);}catch{}
+        });
+        const rotateDrag=e=>{
+            if(!drag||e.pointerId!==drag.id||!game.canMove)return;
+            const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+            if(!drag.dragging&&Math.hypot(dx,dy)<5)return;
+            drag.dragging=true;
+            game.look(-dx*.004,-dy*.0035);
+            drag.x=e.clientX;drag.y=e.clientY;
+        };
+        canvas.addEventListener("pointermove",rotateDrag);
+        canvas.addEventListener("pointerup",e=>{
+            if(!drag||e.pointerId!==drag.id)return;
+            rotateDrag(e);
+            const click=drag.button===0&&!drag.dragging&&game.canMove;drag=null;
+            try{canvas.releasePointerCapture?.(e.pointerId);}catch{}
+            if(!click)return;
             const b=canvas.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,p=renderer.pick(x,y);
             if(p)game.navigate(p.id);
             else{const q=renderer.ground(x,y);if(q)game.moveTo(q.x,q.z);}
         });
-        canvas.addEventListener("pointermove",e=>{if(drag){if(game.canMove)game.look(-(e.clientX-drag.x)*.004,-(e.clientY-drag.y)*.0035);drag.x=e.clientX;drag.y=e.clientY;}});
-        for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,()=>{drag=null;});
+        for(const event of ["pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
         document.getElementById("world-labels").addEventListener("click",e=>{
             const id=e.target.closest("[data-id]")?.dataset.id;if(id)game.navigate(id);
         });

@@ -1,14 +1,14 @@
-import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=21";
-import {workMessages} from "./systems/story.js?v=21";
-import {StoryView} from "./story-view.js?v=21";
-import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=21";
-import {STREET_CENTERS,EXIT} from "./street.js?v=21";
-import {FinaleView} from "./finale-view.js?v=21";
-import {campaignSummary} from "./systems/campaign.js?v=21";
-import {isPaper} from "./cases.js?v=21";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=21";
-import {STAGES} from "./stages/index.js?v=21";
-import {decode} from "./storage.js?v=21";
+import {clockLabel,period,PERIOD_NAMES,scheduleLabel,penaltyText} from "./systems/clock.js?v=22";
+import {workMessages} from "./systems/story.js?v=22";
+import {StoryView} from "./story-view.js?v=22";
+import {TURN_SPEEDS,validTurnSpeed,WALK_FACTORS,validWalkFactor} from "./movement.js?v=22";
+import {STREET_CENTERS,EXIT} from "./street.js?v=22";
+import {FinaleView} from "./finale-view.js?v=22";
+import {campaignSummary} from "./systems/campaign.js?v=22";
+import {isPaper} from "./cases.js?v=22";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=22";
+import {STAGES} from "./stages/index.js?v=22";
+import {decode} from "./storage.js?v=22";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -95,7 +95,7 @@ export class UI {
         $("loop").textContent=g.data.loops;
         $("money").textContent=money(i?.money||0);
         $("status").textContent={offDuty:"퇴근",street:"거리 이동",ready:"대기",running:"근무 중",paused:"일시정지",inspecting:"조사 중",success:"성공",failure:"실패",tutorialComplete:"연습 완료",home:"대기"}[g.phase];
-        $("mission-description").textContent=g.travelling?(g.scene==="street"?"자유롭게 걸어 다음 매장에 입장하세요.":"근무가 완료됐어요. 출입구를 통과해 밖으로 나가세요."):r?.aftermath?.remaining>0?"손님이 퇴장하고 있어요.":g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?(g.storyMode?"근무 종료 · 이전 행동에 따라 이야기가 이어져요.":"근무 종료 · 다시 시작할 수 있어요."):r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
+        $("mission-description").textContent=g.travelling?(g.scene==="street"?"자유롭게 걸어 다음 매장에 입장하세요.":"근무가 완료됐어요. 출입구를 통과해 밖으로 나가세요."):g.tutorial?"연습에서는 시간이 부족해도 실패하지 않아요.":g.phase==="success"?"근무 완료! 다시 시작하거나 다음 매장으로 이동하세요.":g.phase==="failure"?(g.storyMode?"근무 종료 · 이전 행동에 따라 이야기가 이어져요.":"근무 종료 · 다시 시작할 수 있어요."):r?.returned?"사건 해결! 다른 목표를 완료하면 즉시 근무가 끝나요.":g.limit+"초 근무 · 각 매장의 사건을 해결해 미래를 바꿔요.";
         $("inventory").textContent=g.hand;
         $("inspect-held").hidden=!i?.hand||g.phase!=="running";
         $("stock-count").textContent=s.drink+" "+(i?.drinks??[0,2,1][(g.stage.template??g.stage.id)-1])+"개";
@@ -114,8 +114,8 @@ export class UI {
         $("interact").disabled=!g.canMove||!p;
         $("interact").textContent=p?"E · "+g.hint(p.id):"E · 상호작용";
         $("interaction-hint").classList.toggle("available",!!p&&g.canMove&&!g.pending);
-        $("interaction-hint").textContent=g.pending?"이동 중 · WASD로 취소":
-            p?"[E] "+p.name+" · "+g.hint(p.id):"W/S 전진·후진 · A/D 방향 돌리기 · E 상호작용";
+        $("interaction-hint").textContent=g.pending?"이동 중 · 방향키 또는 WASD로 취소":
+            p?"[E] "+p.name+" · "+g.hint(p.id):"방향키 전후좌우 이동 · WASD 시점 회전 · E 상호작용";
         $("toast").hidden=!g.toast||Date.now()>g.toastUntil;
         $("toast").textContent=g.toast;
         document.body.classList.toggle("reduce",g.data.reduced);
@@ -139,7 +139,7 @@ export class UI {
             const next=g.nextStore;
             label.textContent=g.scene==="street"?"나비길 · 자유 이동":"퇴근";
             title.textContent=g.scene==="street"?(next>=0?"다음 근무지 · "+STAGES[next].store:"모든 시간선 해결!"): "출입구로 걸어 나가세요";
-            desc.textContent=g.scene==="street"?(next>=0?"거리를 걸어 매장 문 앞에서 E로 입장하세요. 이동하는 동안에는 제한 시간이 없어요.":"거리를 둘러보거나 원하는 매장으로 다시 들어갈 수 있어요."):"WASD 또는 출입구 클릭으로 직접 이동하세요. 더 이상 근무 시간이 흐르지 않아요.";
+            desc.textContent=g.scene==="street"?(next>=0?"거리를 걸어 매장 문 앞에서 E로 입장하세요. 이동하는 동안에는 제한 시간이 없어요.":"거리를 둘러보거나 원하는 매장으로 다시 들어갈 수 있어요."):"방향키 또는 출입구 클릭으로 직접 이동하세요. 더 이상 근무 시간이 흐르지 않아요.";
             if(g.scene!=="street"||next>=0){target.hidden=false;target.textContent=g.scene==="street"?"다음 매장까지 걸어가기":"출입구까지 걸어가기";}
             return;
         }
@@ -253,9 +253,9 @@ export class UI {
     }
 
     renderOverlay(){
-        const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops,g.data.tutorialDone,!!g.tutorial,g.serial,g.limit,!!(r?.aftermath?.remaining>0)].join(".");
+        const g=this.g,s=g.stage,r=g.run,sig=[g.phase,s.id,g.data.loops,g.data.tutorialDone,!!g.tutorial,g.serial,g.limit].join(".");
         if(sig===this.overlaySignature)return;this.overlaySignature=sig;
-        $("overlay").hidden=g.phase==="home"||g.canMove||g.phase==="inspecting"||!!(r?.aftermath?.remaining>0);
+        $("overlay").hidden=g.phase==="home"||g.canMove||g.phase==="inspecting";
         let title="",desc="",btn="근무 시작";
         const secondary=$("secondary-start"),chain=$("result-chain");secondary.hidden=true;chain.hidden=true;chain.replaceChildren();
         if(g.phase==="ready"){
@@ -272,8 +272,8 @@ export class UI {
         if(g.phase==="paused"){title="시간이 멈췄어요";desc=g.travelling?"거리 이동을 잠시 멈췄어요.":g.tutorial?"연습을 잠시 멈췄어요. 계속하면 멈춘 시점부터 이어집니다.":"남은 시간 "+Math.ceil(g.limit-g.elapsed)+"초. 계속하면 멈춘 시점부터 이어집니다.";btn=g.travelling?"이동 계속":g.tutorial?"연습 계속":"근무 계속";}
         if(g.storyMode&&!g.tutorial&&["success","failure"].includes(g.phase)){
             if(g.activeStory?.phase!=="travel"){$("overlay").hidden=true;return;}
-            title="오늘의 근무가 끝났어요";
-            desc=r.result.reason+"\n"+(penaltyText(g.activeStory.path.at(-1)?.penalty)||"추가 인수인계 없이 퇴근합니다.")+"\n근무 연락을 확인하고 출입구로 나가세요.";
+            title=r.result.result==="완벽"?"완벽한 근무 완료!":g.phase==="success"?"근무 성공!":"근무 실패";
+            desc=(r.result.early?"모든 목표 달성 · "+r.elapsed.toFixed(1)+"초 만에 조기 종료\n":"")+r.result.reason+" · "+r.result.score.toLocaleString()+"점\n"+(penaltyText(g.activeStory.path.at(-1)?.penalty)||"추가 인수인계 없이 퇴근합니다.")+"\n근무 연락을 확인하고 출입구로 나가세요.";
             btn="퇴근하기 · 출입구로 이동";chain.hidden=false;
             for(const e of r.result.chain)chain.append(node("li",e.time+"초 · "+e.text));
             $("overlay-eyebrow").textContent=s.store;$("overlay-title").textContent=title;$("overlay-description").textContent=desc;$("start").textContent=btn;return;
@@ -290,7 +290,7 @@ export class UI {
                 btn="퇴근하기 · 출입구로 이동 →";secondary.hidden=false;secondary.textContent="같은 매장 다시 근무";
             }
             if(g.stage.id>=2)desc+="\n추가 업무: 물류 "+r.delivered+" · 청소 "+r.cleaned+" · 항의 응대 "+r.calm+" · 소란 "+r.disruptions;
-            if(!g.data.reduced&&!r.aftermath?.remaining){$("flash").classList.remove("active");void $("flash").offsetWidth;$("flash").classList.add("active");}
+            if(!g.data.reduced){$("flash").classList.remove("active");void $("flash").offsetWidth;$("flash").classList.add("active");}
         }
         $("overlay-eyebrow").textContent=s.store+" · "+s.title;
         $("overlay-title").textContent=title;$("overlay-description").textContent=desc;$("start").textContent=btn;
@@ -328,13 +328,13 @@ export class UI {
             content.append(node("p",g.tutorial?"연습 중 발견한 단서는 본편에 저장되지 않습니다.":"발견한 단서는 다음 시간선에도 남습니다."));
         }
         if(type==="help"&&g.storyMode){
-            for(const t of ["캐릭터를 골라 첫 편의점에서 근무하세요. 손님을 응대하고 상품을 정리하면서 사건을 발견하세요.","W/S 전진·후진, A/D 방향 돌리기, Shift 달리기, E 상호작용, Q 손에 든 물건 조사, F 내려놓기, V 시점 변경, P 근무 연락, ESC 일시정지. 물건이나 바닥을 클릭해 직접 이동할 수도 있어요.","계산대 안에서 계산하고, 재고가 비면 창고에서 상자를 가져와 진열하세요. 손님의 말과 실제 물건을 확인해 스스로 판단하세요. 조사 화면에서는 시간이 멈춰요.","근무가 끝나면 출입구로 나가세요. 이전 행동에 따라 갈 수 있는 편의점이 달라집니다. 상단의 근무 연락과 매장 간판을 확인하세요. 게임 속 시간이 흐르며 새벽상점은 00:00~06:00에만 근무할 수 있어요. 문 앞에서 E로 다음 근무 시간까지 기다리고 다시 E로 입장하세요. 미해결 사건, 미결제 손님, 소란은 추가 시간과 다음 매장 재고에 영향을 줍니다. 두 번 연속 아무 업무도 해결하지 못하면 이야기가 끊길 수 있어요.","이야기 하나가 끝나면 다른 캐릭터나 같은 캐릭터로 새로 시작할 수 있어요. 발견한 엔딩과 기록은 같은 브라우저에 남습니다. 진행 중인 근무와 이전 근무의 결과는 자동 저장됩니다. 저장된 값이 손상되면 해당 근무만 다시 시작할 수 있어요."])content.append(node("p",t));
+            for(const t of ["캐릭터를 골라 첫 편의점에서 근무하세요. 손님을 응대하고 상품을 정리하면서 사건을 발견하세요.","방향키로 전후좌우 이동, W/S 위·아래 보기, A/D 좌우 시점 회전, Shift 달리기, E 상호작용, Q 손에 든 물건 조사, F 내려놓기, V 시점 변경, P 근무 연락, ESC 일시정지. 물건이나 바닥 클릭은 직접 이동, 왼쪽 또는 오른쪽 마우스 드래그는 시점 회전이에요.","계산대 안에서 계산하고, 재고가 비면 창고에서 상자를 가져와 진열하세요. 손님의 말과 실제 물건을 확인해 스스로 판단하세요. 조사 화면에서는 시간이 멈춰요.","근무가 끝나면 출입구로 나가세요. 이전 행동에 따라 갈 수 있는 편의점이 달라집니다. 상단의 근무 연락과 매장 간판을 확인하세요. 게임 속 시간이 흐르며 새벽상점은 00:00~06:00에만 근무할 수 있어요. 문 앞에서 E로 다음 근무 시간까지 기다리고 다시 E로 입장하세요. 미해결 사건, 미결제 손님, 소란은 추가 시간과 다음 매장 재고에 영향을 줍니다. 두 번 연속 아무 업무도 해결하지 못하면 이야기가 끊길 수 있어요.","이야기 하나가 끝나면 다른 캐릭터나 같은 캐릭터로 새로 시작할 수 있어요. 발견한 엔딩과 기록은 같은 브라우저에 남습니다. 진행 중인 근무와 이전 근무의 결과는 자동 저장됩니다. 저장된 값이 손상되면 해당 근무만 다시 시작할 수 있어요."])content.append(node("p",t));
         }else if(type==="help"){
             for(const t of [
                 g.limit+"초 동안 편의점에서 일하며 각 매장의 사건을 해결하세요.",
                 "시간선은 한 번의 근무에서 행동으로 만들어진 결과입니다. 같은 매장에 다시 출근하면 다른 미래를 만들 수 있고, 이전 단서는 기억 노트에 남습니다. 상단 근무 횟수는 시작한 실전 근무의 총 횟수예요.",
-                "W는 전진, S는 후진, A/D는 제자리에서 누르는 만큼 회전합니다. 키를 놓으면 회전이 멈춰요. W/S와 A/D를 같이 누르면 방향을 틀며 이동해요. 방향키도 동일합니다. 설정에서 회전 속도를 변경할 수 있어요. Shift 달리기 · E 상호작용.",
-                "마우스 오른쪽 버튼을 누른 채 드래그하면 캐릭터와 카메라 방향을 조정합니다. V로 근접·눈높이·넓은 시점 전환. Page Up/Down으로 위아래를 바라봅니다. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
+                "↑/↓는 전진·후진, ←/→는 옆걸음이에요. W/S는 위·아래 보기, A/D는 좌우 회전입니다. 방향키와 WASD를 함께 눌러 이동하면서 둘러볼 수 있어요. 키를 놓으면 바로 멈춰요. 설정에서 회전 속도를 변경할 수 있어요. Shift 달리기 · E 상호작용.",
+                "마우스 왼쪽 또는 오른쪽 버튼을 누른 채 드래그하면 캐릭터와 카메라 방향을 조정합니다. V로 근접·눈높이·넓은 시점 전환. Page Up/Down으로 위아래를 바라봅니다. 지도에서 창문 위치로 이동할 수 있어요. 바닥 또는 대상 클릭으로 직접 이동/행동할 수도 있어요.",
                 "Q로 손에 든 사건 물건을 확대 조사, F로 내려놓기, Tab으로 기억 노트, ESC로 창 닫기 또는 일시정지.",
                 "근무: 계산대 안쪽에서 E로 결제. 품절되면 창고에서 상자를 집어 냉장고에 진열하세요.",
                 "추리: 실전에서는 시작할 때부터 증거 물건이 매장에 놓여 있어 먼저 조사해도 됩니다. 첫 매장은 분실물 보관대의 서류, 두 번째는 창고 예약 케이크 보관대의 상자, 세 번째는 계산대의 공식 배차표를 조사하세요. 손님·목격자·안내문 정보도 비교하세요.",
@@ -370,7 +370,7 @@ export class UI {
             walkSelect.value=String(validWalkFactor(g.data.walkFactor));
             walkSelect.onchange=()=>{g.data.walkFactor=validWalkFactor(Number(walkSelect.value));g.save();this.render();};
             walkRow.append(node("span","걷기 속도"),walkSelect);
-            content.append(turnRow,walkRow,node("p","W/S는 전진·후진, A/D는 좌우 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
+            content.append(turnRow,walkRow,node("p","방향키는 전후좌우 이동, WASD는 시점 회전입니다. 누르는 동안 일정한 속도로 움직이고 떼면 바로 멈춥니다."),row,button("모든 저장 데이터 초기화",()=>{
                 if(confirm("현재 이야기와 엔딩, 발견 기록, 설정을 모두 지울까요?")){
                     this.resumeOnClose=false;g.resetData();if(g.storyMode)this.storyView.show("home");m.close();
                 }

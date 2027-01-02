@@ -1,5 +1,5 @@
-import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=21";
-import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=21";
+import {START_CLOCK,clockLabel,penaltyText} from "./systems/clock.js?v=22";
+import {availablePeople,ENDINGS,SECRETS,personBy} from "./systems/story.js?v=22";
 const $=id=>document.getElementById(id);
 const node=(tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="")=>{const e=node("button",text,cls);e.type="button";e.onclick=fn;return e;};
@@ -19,7 +19,7 @@ export class StoryView{
   this.g.data.tutorialPromptSeen=true;this.g.save();this.show("characters");
  }
  render(){
-  const g=this.g,a=g.activeStory,root=$("story-screen"),ended=["ending","dead"].includes(a?.phase)&&["success","failure"].includes(g.phase)&&!g.run?.aftermath?.remaining;
+  const g=this.g,a=g.activeStory,root=$("story-screen"),ended=["ending","dead"].includes(a?.phase)&&["success","failure"].includes(g.phase);
   const visible=g.phase==="home"||ended;
   root.hidden=!visible;$("home-button").hidden=g.phase==="home";if(!visible){this.sig="";return;}
   const page=ended?"result":this.page;

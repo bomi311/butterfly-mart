@@ -6,10 +6,10 @@
     <meta name="description" content="작은 행동으로 미래를 바꾸는 3D 시간 반복형 편의점 추리 게임">
     <meta name="theme-color" content="#152e30">
     <title>Butterfly Mart</title>
-    <link rel="stylesheet" href="./css/style.css?v=21">
-    <link rel="stylesheet" href="./css/game.css?v=21">
-    <link rel="stylesheet" href="./css/finale.css?v=21">
-    <link rel="stylesheet" href="./css/story.css?v=21">
+    <link rel="stylesheet" href="./css/style.css?v=22">
+    <link rel="stylesheet" href="./css/game.css?v=22">
+    <link rel="stylesheet" href="./css/finale.css?v=22">
+    <link rel="stylesheet" href="./css/story.css?v=22">
 </head>
 <body>
     <header class="header">
@@ -68,7 +68,7 @@
                 </div>
                 <div class="play-hud">
                     <div class="hand-card"><small>손에 든 물건</small><strong id="inventory">빈손</strong><small id="stock-count">커피 0개</small><small id="queue-count">계산 대기 0명</small><button id="inspect-held" hidden>Q · 든 물건 조사</button></div>
-                    <div id="interaction-hint">W/S 전진·후진 · A/D 방향 돌리기</div>
+                    <div id="interaction-hint">방향키 전후좌우 이동 · WASD 시점 회전</div>
                     <div class="view-controls">
                         <button id="view-mode" title="근접 / 눈높이 / 넓은 시점 전환">V · 근접 시점</button>
                         <button id="rotate-left" title="왼쪽으로 5도 회전" aria-label="왼쪽으로 5도 회전">↶</button>
@@ -137,7 +137,8 @@
                 <div class="action-controls"><button id="drop">F · 내려놓기</button><button id="interact" class="primary">E · 상호작용</button></div>
             </div>
             <div class="keyboard-guide">
-                <span><kbd>W A S D</kbd> 방향 전환·이동</span>
+                <span><kbd>↑ ↓ ← →</kbd> 전후좌우 이동</span>
+                <span><kbd>W A S D</kbd> 상하좌우 시점 회전</span>
                 <span><kbd>Shift</kbd> 달리기</span>
                 <span><kbd>E</kbd> 상호작용</span>
                 <span><kbd>V</kbd> 시점 전환</span>
@@ -147,7 +148,7 @@
                 <span id="phone-key" hidden><kbd>P</kbd> 근무 연락</span>
                 <span id="notes-key"><kbd>Tab</kbd> 기억 노트</span>
                 <span><kbd>ESC</kbd> 닫기·일시정지</span>
-                <span>마우스 오른쪽 드래그 · 방향 조정 / 클릭 · 이동·행동</span>
+                <span>마우스 드래그(좌·우 버튼) · 시점 회전 / 클릭 · 이동·행동</span>
             </div>
         </section>
 
@@ -163,6 +164,6 @@
         </div>
         <div id="modal-content"></div>
     </dialog>
-    <script type="module" src="./js/main.js?v=21"></script>
+    <script type="module" src="./js/main.js?v=22"></script>
 </body>
 </html>
