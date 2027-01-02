@@ -1,11 +1,11 @@
-import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.8";
-import {STREET_CENTERS,EXIT} from "./street.js?v=8.8";
-import {FinaleView} from "./finale-view.js?v=8.8";
-import {campaignSummary} from "./systems/campaign.js?v=8.8";
-import {isPaper} from "./cases.js?v=8.8";
-import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.8";
-import {STAGES} from "./stages/index.js?v=8.8";
-import {decode} from "./storage.js?v=8.8";
+import {TURN_SPEEDS,validTurnSpeed} from "./movement.js?v=8.9";
+import {STREET_CENTERS,EXIT} from "./street.js?v=8.9";
+import {FinaleView} from "./finale-view.js?v=8.9";
+import {campaignSummary} from "./systems/campaign.js?v=8.9";
+import {isPaper} from "./cases.js?v=8.9";
+import {renderInspection,evidenceTable,knownClue} from "./inspection-view.js?v=8.9";
+import {STAGES} from "./stages/index.js?v=8.9";
+import {decode} from "./storage.js?v=8.9";
 
 const $=id=>document.getElementById(id);
 const money=n=>"₩"+n.toLocaleString("ko-KR");
@@ -307,7 +307,7 @@ export class UI {
             const turnSelect=document.createElement("select");
             turnSelect.id="turn-speed";turnSelect.setAttribute?.("aria-label","키보드 회전 속도");
             for(const speed of TURN_SPEEDS){
-                const opt=node("option",({36:"느리게",54:"보통",72:"빠르게"})[speed]+" · "+speed+"°/초");
+                const opt=node("option",({60:"느리게",90:"보통",120:"빠르게",150:"더 빠르게",180:"매우 빠르게"})[speed]+" · "+speed+"°/초");
                 opt.value=String(speed);turnSelect.append(opt);
             }
             turnSelect.value=String(validTurnSpeed(g.data.turnSpeed));

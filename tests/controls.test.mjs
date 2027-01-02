@@ -43,19 +43,19 @@ const face0=keyboardGame.player.face;
 for(let j=0;j<10;j++){
  event("keydown","d");frames(3);event("keydown","d",true);event("keyup","d");frames(3);
 }
-const expected=face0-27*Math.PI/180;
+const expected=face0-45*Math.PI/180;
 assert(Math.abs(keyboardGame.player.face-expected)<1e-8,"ten short taps add only their held durations");
 assert.equal(keyboardGame.player.x,0);assert.equal(keyboardGame.player.z,4.95);
 frames(60);assert(Math.abs(keyboardGame.player.face-expected)<1e-8,"no delayed rotation after key release");
 // A down/up within the same animation frame is still a tiny nudge.
 event("keydown","d");event("keyup","d");const beforeTap=keyboardGame.player.face;
 keyboardGame.tick(.20,input.update());const afterTap=keyboardGame.player.face;
-assert(afterTap<beforeTap&&beforeTap-afterTap<Math.PI/180,"slow frame sub-frame tap is less than one degree");
+assert(afterTap<beforeTap&&Math.abs(beforeTap-afterTap-keyboardGame.turnRate/60)<1e-8,"slow frame sub-frame tap is exactly one 60Hz sample");
 frames(10);assert.equal(keyboardGame.player.face,afterTap);
 // Restarting a turn gives the same displacement as a sustained turn.
 event("keydown","a");frames(30);event("keyup","a");event("keydown","a");
 const beforeRepress=keyboardGame.player.face;frames(1);
-assert(Math.abs(keyboardGame.player.face-beforeRepress-54*Math.PI/180/60)<1e-8);
+assert(Math.abs(keyboardGame.player.face-beforeRepress-90*Math.PI/180/60)<1e-8);
 frames(4);keySurface.emit("blur");const face=keyboardGame.player.face;
 frames(60);assert.equal(keyboardGame.phase,"paused");assert.equal(keyboardGame.player.face,face);
 keyboardGame.resume();frames(60);assert.equal(keyboardGame.player.face,face,"focus loss clears held keys");
